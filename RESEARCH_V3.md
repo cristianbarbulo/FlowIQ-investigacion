@@ -6,7 +6,7 @@ Matriz asociada: `COMPETITIVE_MATRIX_V3.csv`.
 ## 0. Cómo leer este documento
 
 - **Cada ficha** tiene los mismos campos: Fuente, Autor/org, Fecha, URL, Qué demuestra, Qué no demuestra, Cómo afecta al diseño, Hipótesis que respalda y Riesgos.
-- **Lectura.** Se indica si la fuente se leyó completa en esta pasada, si solo se leyó el extracto del buscador o si el dato viene de `INDUSTRY_RESEARCH.md` (misma fecha) sin volver a verificarlo.
+- **Lectura.** Se indica si la fuente se leyó completa en esta pasada, si solo se leyó el extracto del buscador o si el dato viene de `RESEARCH_V3.md` (misma fecha) sin volver a verificarlo.
 - **Proveedores.** Lo que dice un proveedor es una afirmación del proveedor, no un resultado auditado. Las métricas de proveedores se citan como "autodeclaradas".
 - **Clases de evidencia** (columna `evidence_class` de la matriz). Cada fila tiene una sola clase: la evidencia pública más fuerte de que **algún competidor de esa fila** ya ofrece la capacidad. El detalle por proveedor está en cada celda. La columna `flowiq_target` es un objetivo de diseño, no evidencia.
   - `confirmed`: la fuente primaria lo documenta públicamente. Incluye autodeclaraciones de proveedor.
@@ -98,7 +98,7 @@ Matriz asociada: `COMPETITIVE_MATRIX_V3.csv`.
   - Si registra el razonamiento de las decisiones de despacho o aprende de ellas.
   - Si corrige los supuestos de su pronóstico.
   - Si está disponible para terceros o si opera en Argentina.
-  - Qué paper URTeC cita. `INDUSTRY_RESEARCH.md` ubicó SPE-217831-MS (HFTC 2024), pero no se confirmó que sea el mismo.
+  - Qué paper URTeC cita. `RESEARCH_V3.md` ubicó SPE-217831-MS (HFTC 2024), pero no se confirmó que sea el mismo.
 - **Cómo afecta al diseño:** FlowIQ no construye inventario en tiempo real, pronóstico de 24 h ni redespacho. Su objeto de trabajo es la diferencia entre lo que el plan suponía y lo que pasó, y qué supuesto conviene corregir, sobre datos como los que Sentinel produce.
 - **Hipótesis que respalda:** H-A.
 - **Riesgos:**
@@ -216,7 +216,7 @@ Matriz asociada: `COMPETITIVE_MATRIX_V3.csv`.
 
 - **Fuente:**
   - Página "Logistics Management" de PropX y página "Sand and Logistics" de Liberty. Ambas leídas completas en esta pasada.
-  - Las notas de versión de las apps (App Store y Google Play) vienen de `INDUSTRY_RESEARCH.md` y no se volvieron a verificar.
+  - Las notas de versión de las apps (App Store y Google Play) vienen de `RESEARCH_V3.md` y no se volvieron a verificar.
 - **Autor/org:** PropX, subsidiaria de Liberty: "In 2021, Liberty acquired PropX".
 - **Fecha:** sin fecha en las páginas.
 - **URL:** https://www.propx.com/services/logistics/ ; https://libertyenergy.com/completion-services/sand-and-logistics/
@@ -381,7 +381,7 @@ Matriz asociada: `COMPETITIVE_MATRIX_V3.csv`.
   - **Campos:** se extraen solo los necesarios para la pregunta de L17 (GP2).
   - **Calidad del log:** medirla y declararla en la demo (GP1).
 - **Hipótesis que respalda:** H-B; H-F (C7).
-- **Riesgos:** sobreingeniería en un hackathon. Mantener el esquema chico y validarlo con Pandera o con el JSON Schema oficial. `INDUSTRY_RESEARCH.md` citaba arXiv 2403.01982 ("OCEL 2.0 Resources"), que es un trabajo distinto: no confundirlos.
+- **Riesgos:** sobreingeniería en un hackathon. Mantener el esquema chico y validarlo con Pandera o con el JSON Schema oficial. `RESEARCH_V3.md` citaba arXiv 2403.01982 ("OCEL 2.0 Resources"), que es un trabajo distinto: no confundirlos.
 
 ## 11. Aamodt & Plaza — Case-Based Reasoning
 
@@ -604,8 +604,8 @@ Matriz asociada: `COMPETITIVE_MATRIX_V3.csv`.
 ## 20. Hallazgos propios del laboratorio local (V1 y V2)
 
 - **Fuente:**
-  - `RESULTS.md`, `RESULTS_V2.md`, `GO_NO_GO_V2.md` y `EXPERIMENT_PROTOCOL_V2.md`.
-  - `results/v1/verdict_partial.json`, `results/v2/verdict_v2.json` y `results/v2/summary_eval.csv`.
+  - `RESULTS_FINAL.md`, `GO_NO_GO_FINAL.md` y `EXPERIMENT_PROTOCOL_V3.md`.
+  - `results/v3/verdict_v3.json`, `results/v3/summary_eval.csv` y `results/final/heldout_summary.json`.
 - **Autor/org:** equipo FlowIQ; laboratorio propio y sintético.
 - **Fecha:** 2026-12-06. Commits `66564c9` (etapa 1) y `c0ffbd7` (etapa 2).
 - **URL:** archivos locales de este repo.

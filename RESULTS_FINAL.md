@@ -1,11 +1,12 @@
 # RESULTS_FINAL
 
-## Conservados (históricos, no sobrescritos)
+## Artefactos vigentes
 
-- `results/v1/`, `results/v2/`, `results/v3/`
-- Dictámenes previos: GO CONDICIONAL en todas las etapas
+- `results/v3/` — evaluación ciega V3 (referencia histórica del protocolo)
+- `results/final/` — held-out post-corrección
+- Dictamen: `GO_NO_GO_FINAL.md`
 
-## V3 evaluación ciega (histórico)
+## V3 evaluación ciega
 
 - Solver calls: 9857
 - E Δ% vs C ≈ 0; FP E=0; detect_ok E=0.75 / C=1.00

@@ -1,4 +1,0 @@
-condition,mean_cost,false_positive_rate,private_denied,export_ok
-B_sin,1482975.2559136283,0.0,1,1
-B_externa_relevante,1482859.2559136283,0.0,1,1
-B_externa_incompatible,1482975.2559136283,0.0,1,1

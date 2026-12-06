@@ -33,7 +33,7 @@ Hipótesis de producto reforzada:
 | `research-l17-etapa2` | `c0ffbd7` | Etapa 2 — **mejora de supuestos** + fixes de auditoría |
 | `research-l17-v3` | working tree (cambios sin commit) | Spec V3: OR-Tools real, API, UI, comparador de criterios |
 
-**No se borró** el laboratorio anterior. Resultados V1/V2 siguen en `results/v1`, `results/v2`.
+Árbol vigente: solo `results/v3/` + `results/final/`. Etapas 1–2 archivadas en ramas git (`research-l17`, `research-l17-etapa2`), no en el working tree.
 
 ---
 

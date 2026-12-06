@@ -1,4 +1,4 @@
-"""24 escenarios del piloto ciego — familias fijadas en EXPERIMENT_PROTOCOL_V2.md."""
+"""24 escenarios del piloto ciego — familias fijadas en EXPERIMENT_PROTOCOL_V3.md."""
 
 from __future__ import annotations
 

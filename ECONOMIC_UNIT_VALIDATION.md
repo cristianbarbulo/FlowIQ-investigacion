@@ -4,7 +4,7 @@ Fecha: 2026-12-06.
 
 ## Hallazgo
 
-`EXPERIMENT_PROTOCOL_V2.md` documentaba:
+Un protocolo anterior (etapa 2, ya archivado fuera de este árbol) documentaba:
 
 `pending_stages * sand_per_stage_t / stages_per_h * set_idle_usd_per_h`
 
