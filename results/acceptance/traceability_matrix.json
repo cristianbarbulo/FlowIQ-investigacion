@@ -1,0 +1,29 @@
+{
+  "routes": [
+    {
+      "user": "pregunta factual/económica",
+      "frontend": "AssistantPanel Chat",
+      "endpoint": "POST /api/agent/turn",
+      "path": "intent→deterministic_facts→tools→validator→UI",
+      "solver": "no requerido",
+      "status": "VERIFIED"
+    },
+    {
+      "user": "estrategia libre",
+      "frontend": "AssistantPanel / EngineStrategyBox",
+      "endpoint": "POST /api/agent/turn | /api/engine/compile|/evaluate",
+      "path": "LLM investigator→gateway→compile→evaluate_strategy→policy_ortools→SimPy",
+      "solver": "OR-Tools CP-SAT",
+      "status": "VERIFIED"
+    },
+    {
+      "user": "confirmar propuesta",
+      "frontend": "tarjeta Confirmar",
+      "endpoint": "POST /api/agent/turn confirm_proposal",
+      "path": "state machine→evaluate_alternative bundle",
+      "solver": "precomputado o live eval",
+      "status": "CONNECTED"
+    }
+  ],
+  "generated_at": "2026-12-06T20:56:04.041022+00:00"
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "acc_A_crew_stagger",
+    "org": "lab_org",
+    "problem_type": "crew_congestion",
+    "context": {
+      "material": "sand",
+      "kind": "crew_change",
+      "n_active_sets": 3,
+      "duration_h": 4.0,
+      "min_pad_storage_t": 0
+    },
+    "missing_info": [],
+    "decision": "stagger+crew_window+inventory",
+    "policy": "engine_strategy",
+    "expected": {},
+    "observed": {
+      "net_benefit": -2000,
+      "solver_calls": 1
+    },
+    "constraints": {},
+    "evidence_level": "simulated",
+    "model_version": "engine-1-acceptance",
+    "permissions": "private",
+    "notes": "",
+    "tags": []
+  }
+]

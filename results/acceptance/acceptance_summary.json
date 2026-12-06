@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-06T20:56:08.159511+00:00",
+  "optimizer_connected": true,
+  "deficits_changed": true,
+  "expanded": {
+    "n_seeds": 24,
+    "n_rows": 24,
+    "mean_delta_extended_vs_unload": 0.0,
+    "wins": 0,
+    "losses": 0,
+    "ties": 24,
+    "solver_always_invoked": true,
+    "claim_policy": "NO afirmar superioridad comercial. Experimento ampliado de aceptación (24 semillas × 3 mecanismos). Histórico V3 (720) se conserva aparte.",
+    "historical_reference_5pct": "Objetivo histórico 5% se mantiene como referencia, no reducido."
+  },
+  "collective": {
+    "persistence_ok": true,
+    "B_applicable": true,
+    "C_rejected": "material_incompatible"
+  },
+  "composition_combined_net": -2000.0,
+  "dictamen": "GO_CONDICIONAL_ACCEPTANCE",
+  "security_smoke_ok": true,
+  "llm_real": "NOT_TESTED_NO_API_KEY",
+  "pytest": "35_PASS",
+  "agent_regression": "100/100_deterministic"
+}

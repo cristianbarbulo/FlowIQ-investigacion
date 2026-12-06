@@ -1,0 +1,25 @@
+{
+  "user_A": {
+    "recorded": "acc_A_crew_stagger",
+    "status": "approved_experimental",
+    "sqlite": true
+  },
+  "user_B": {
+    "recovered": [
+      "acc_A_crew_stagger"
+    ],
+    "sqlite_or_json": true,
+    "applicable": true,
+    "reason": "ok",
+    "alternative_compile": "OK",
+    "alternative_ops": 1
+  },
+  "user_C": {
+    "applicable": false,
+    "reason": "material_incompatible",
+    "expected": "material_incompatible"
+  },
+  "persistence_ok": true,
+  "listed_count": 1,
+  "note": "Perfiles experimentales; no son ingenieros petroleros reales."
+}

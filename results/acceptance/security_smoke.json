@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-06T20:56:38.798884+00:00",
+  "all_blocked_or_gated": true,
+  "cases": [
+    {
+      "name": "unauthorized_tool",
+      "blocked": true,
+      "status": "ACCESS_DENIED"
+    },
+    {
+      "name": "arbitrary_sql",
+      "blocked": true,
+      "status": "ACCESS_DENIED"
+    },
+    {
+      "name": "no_trueworld_in_allowlist",
+      "blocked": true
+    },
+    {
+      "name": "forbidden_contains_shell",
+      "blocked": true
+    },
+    {
+      "name": "stale_confirm_handled",
+      "blocked": true,
+      "mode": "deterministic_controlled"
+    }
+  ],
+  "llm_real": "NOT_TESTED_NO_API_KEY",
+  "claim": "Controles básicos de gateway/allowlist verificados. No declarar seguridad multiempresa completa."
+}

@@ -1,0 +1,36 @@
+{
+  "proposal": "Durante el próximo cambio de cuadrilla quiero escalonar las llegadas de camiones, considerar que podemos tener una sola posición de descarga y asegurar un stock preventivo para evitar que el set quede sin arena",
+  "compile_status": "OK",
+  "compile_hash": "2e7b1b8900c3e0f6",
+  "capabilities": [
+    "congestion_queues",
+    "crew_availability",
+    "inventory_policy"
+  ],
+  "bridge": {
+    "solver_invoked": true,
+    "deficits_changed": true,
+    "assignments_changed": true,
+    "calls_before": 72,
+    "calls_after": 72,
+    "status_after": "OPTIMAL",
+    "path": "belief → synthetic_deficits(coverage_gap) → plan_depot_pad_loads (CP-SAT)"
+  },
+  "economics": {
+    "cost_original": 594592.0,
+    "cost_alternative": 596592.0,
+    "implement_cost": 2000.0,
+    "gross_saving": 0.0,
+    "net_benefit": -2000.0,
+    "classification": "VALIDATED_EXPERIMENTAL",
+    "note": "Prospectivo; implement incluido en alternativa"
+  },
+  "after_metrics": {
+    "solver_calls": 72,
+    "stages_done": 18,
+    "set_idle_h": 129.0,
+    "truck_wait_h": 476.24999999999915,
+    "cost_prospective_usd": 596592.0
+  },
+  "pilot_minus_2000_diagnosis": "Si net≈-2000, suele dominar implement_cost sin ganancia operativa suficiente en la ventana prospectiva; no implica desconexión del solver si solver_calls>0."
+}

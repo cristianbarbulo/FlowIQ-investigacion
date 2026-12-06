@@ -1,162 +1,140 @@
 # FLOWIQ — FINAL MASTER AUDIT
 
 **Proyecto:** FlowIQ — Collective Engineering Intelligence · L17  
-**Rama:** `research-l17-final-engine`  
+**Rama:** `research-l17-acceptance`  
 **Fecha:** 2026-12-06  
-**Commit base agente:** `c389a93` · extensión engine sobre ese trabajo
+**Alcance:** cierre de integración real (no reconstrucción)
 
 ---
 
 ## 1. Resumen ejecutivo
 
-Se cerró el ciclo de producto **sin reconstruir** el agente conversacional ni la pantalla única: se añadió el **Engineering Engine** tipado (capacidades, estrategias, compilación, evaluación SimPy) y se extendió el modelo operativo para congestión/colas, capacidad de cuadrillas de recepción e inventario preventivo.
-
 | Dictamen | Estado |
 |---|---|
 | GO técnico (lab) | **GO CONDICIONAL** |
 | GO demostración hackathon | **GO CONDICIONAL** |
-| GO científico (superioridad económica vs convencional) | **NO-GO / no afirmado** |
-| GO piloto industrial | **NO-GO** (falta datos/campo) |
+| GO científico (superioridad económica) | **NO-GO / no afirmado** |
+| GO agente LLM real investigador | **CONDICIONAL** — cableado; batería real **NOT_TESTED** (sin API key) |
+| GO piloto industrial | **NO-GO** |
 
-**Qué se consiguió:** motor extensible evaluable; agente integrado; UI 01/02/03; ablación de filtro aislada; regresión agente 100/100; pytest 33 PASS.
+**Cadena verificada en esta aceptación:**  
+compile → belief ampliado → déficits → **OR-Tools CP-SAT** (`policy_ortools`) → SimPy → economía → memoria SQLite/JSON → aplicabilidad.
 
-**Qué falta:** experimento a escala V3 con modelo ampliado; prueba humana; superioridad económica demostrada; logística agua/fractura completa.
+**Qué no se afirma:** superioridad económica comercial; que el 100/100 del agente acredite el LLM; que el piloto −USD 2.000 sea un bug de desconexión del solver.
 
 ---
 
-## 2. Arquitectura definitiva
+## 2. Los cinco problemas — estado
+
+### Problema 1 — LLM investigador (no redactor)
+
+| Ítem | Evidencia |
+|---|---|
+| Código | `flowiq_core/agent/investigator.py` — tool-calling vía `ToolGateway` |
+| Orquestación | `orchestrator.py`: estrategias/diagnóstico → `investigate_with_llm` |
+| Controles | allowlist + gateway + validadores + fallback determinista |
+| Batería 100 | **100/100** con `prefer_llm=False` → **DETERMINISTIC**, no LLM |
+| LLM real | `results/acceptance/llm_status.json` → **NOT_TESTED_NO_API_KEY** |
+
+### Problema 2 — Motor → OR-Tools real
+
+Evidencia embebida (`results/acceptance/optimizer_bridge_evidence.json`):
+
+| Campo | Valor |
+|---|---|
+| compile_status | OK |
+| capabilities | congestion_queues, crew_availability, inventory_policy |
+| solver_invoked | **true** |
+| deficits_changed | **true** |
+| assignments_changed | **true** |
+| solver_calls | 72 / 72 |
+| last_solver_status | OPTIMAL |
+| path | belief → synthetic_deficits(coverage_gap) → plan_depot_pad_loads (CP-SAT) |
+| net_benefit prospectivo | **−2000** (implement_cost; gross_saving=0) |
+
+Diagnóstico piloto −2000: el plan cambia (déficits/asignaciones), pero en la ventana prospectiva no hay ganancia operativa que compense el costo de implementación. **No es desconexión del solver.**
+
+### Problema 3 — Investigación ampliada (no solo 5 semillas)
+
+| Métrica | Valor |
+|---|---|
+| n_seeds | 24 |
+| mecanismos | crew_change, congestion, shift_slow |
+| solver_always_invoked | **true** |
+| mean_delta extended vs unload_only | **0.0** |
+| wins / losses / ties | 0 / 0 / 24 |
+| CSV | `results/acceptance/expanded_experiment.csv` |
+
+Conclusión: con el modelo ampliado, en este protocolo prospectivo, extended ≈ unload_only en neto (−2000). **Hipótesis de superioridad económica no confirmada.** Histórico V3 (720) se conserva aparte; no se reinterpreta +68448 retrospectivo como vigente.
+
+### Problema 4 — Inteligencia colectiva E2E
+
+| Usuario | Resultado |
+|---|---|
+| A | registra `acc_A_crew_stagger` (SQLite + JSON), approved_experimental |
+| B | recupera experiencia; **applicable=true**; propone alternativa compile OK |
+| C | material water → **material_incompatible** |
+| persistence_ok | **true** |
+
+Fuente: `results/acceptance/collective_intelligence.json`. Perfiles experimentales, no ingenieros de campo.
+
+### Problema 5 — Auditoría con evidencia embebida
+
+Esta actualización incorpora tablas y rutas a JSON/CSV de `results/acceptance/`. Evidencia adicional: `results/final_master/`, `results/conversational_agent/`, `results/regression/`.
+
+---
+
+## 3. Matriz de trazabilidad (resumen)
+
+| Acción usuario | Endpoint | Solver | Estado |
+|---|---|---|---|
+| Pregunta factual/económica | POST /api/agent/turn | no | VERIFIED (determinista) |
+| Estrategia libre | /api/agent/turn + /api/engine/* | OR-Tools | VERIFIED (compile+evaluate+bridge) |
+| Confirmar propuesta | confirm_proposal | precomputado/live | CONNECTED |
+
+Detalle: `results/acceptance/traceability_matrix.json`.
+
+---
+
+## 4. Seguridad smoke
+
+| Caso | Resultado |
+|---|---|
+| run_shell | ACCESS_DENIED |
+| execute_sql | ACCESS_DENIED |
+| TrueWorld en allowlist | ausente |
+| Confirmación hash inválido | no inventa 68448 |
+
+`results/acceptance/security_smoke.json` · **No** se declara seguridad multiempresa completa.
+
+---
+
+## 5. Tests
+
+| Suite | Resultado |
+|---|---|
+| pytest | **35 PASS** (incluye `test_optimizer_bridge`) |
+| agent_benchmark prefer_llm=False | **100/100**, critical_fail=0 |
+| acceptance integration | GO_CONDICIONAL_ACCEPTANCE |
+| LLM real / blind 30 / comparación modelos | NOT_TESTED / NOT_RUN |
+
+---
+
+## 6. Arquitectura preservada
 
 ```
-UI pantalla única
-  ├ Fuentes / KPI / 01 Problema / 02 Criterio tipado / 03 Comparación
-  ├ Agente /api/agent/turn (preservado)
-  └ Engine /api/engine/{capabilities,compile,evaluate}
-
-flowiq_core/engine/
-  registry · strategy · compiler · evaluate
-
-simulation/
-  OperationalBelief extendido + SimPy (slots, stagger, crew windows)
+Datos → Agente (intent/gateway/investigator|determinista) → Engine tipado
+  → OR-Tools (policy_ortools) → SimPy independiente → Economía → Memoria → Reuso
 ```
 
-Seguridad: allowlist de tools; sin código arbitrario; TrueWorld solo en evaluador.
+UI pantalla única preservada. Fallback determinista preservado. Sin LangChain / multiagente innecesario.
 
 ---
 
-## 3. Cambios vs versión anterior
+## 7. Dictamen final de aceptación
 
-| Preservado | Ampliado | Descartado |
-|---|---|---|
-| Agente controlado + validadores | Capacidades congestion/crew/inventory | LangChain / frameworks extra |
-| OR-Tools + demo bundle | Estrategias tipadas + composición | Reescribir TMS/ERP |
-| Resultados V3 históricos | Ablación filtro aislada (piloto) | Reinterpretar +68448 como vigente |
-| Identidad visual petrol | Secciones 01–03 en panel central | Dark theme del mock como rediseño total |
+**GO CONDICIONAL** para demo de laboratorio e integración de componentes.
 
----
+**NO-GO** para afirmar: (a) superioridad económica del motor ampliado, (b) validación del LLM investigador con batería real, (c) piloto industrial.
 
-## 4. Datos
-
-Sin cambio de clasificación: Adjunto IV REAL_PUBLIC; logística SIMULATED; costos ASSUMPTION. Engine no inventa fuentes.
-
----
-
-## 5–7. Modelo, capacidades, estrategias
-
-Ver `results/final_master/capability_registry.json` y `flowiq_core/engine/`.
-
-Ops: `SET_PARAMETER`, `SET_CONDITIONAL_PARAMETER`, `SET_AVAILABILITY_WINDOW`, `SET_DISPATCH_POLICY`, `SET_INVENTORY_POLICY`, `KEEP_CURRENT_MODEL`.
-
-UNSUPPORTED explícito: logística integral agua + cuadrillas de fractura.
-
----
-
-## 8–9. Simulación / economía
-
-SimPy: posiciones efectivas, stagger de despacho, ventanas de cuadrilla de recepción, buffer de inventario.  
-Economía: `opportunity_net_benefit` prospectivo; implement cost; no doble conteo deliberado documentado en evaluate.
-
-Piloto (5 semillas): ver `ablation_results.csv`. Composición A/B/A+B no suma beneficios (`combined` evaluado como unidad). En el piloto, nets ≈ −2000 (implement) → **no hay mejora económica fabricada**.
-
----
-
-## 10. Inteligencia conversacional
-
-Auditoría previa: `FLOWIQ_CONVERSATIONAL_AGENT_MASTER_AUDIT.md` · dictamen GO CONDICIONAL.
-
-Regresión post-engine: `results/regression/post_engine_agent.json` → **100/100**, critical_fail=0.
-
-Tools nuevas cableadas al registry/gateway sin romper contratos previos.
-
----
-
-## 11–12. Criterio humano / memoria
-
-Perfiles simulados + comparador conservados. Filtro de aplicabilidad: ablación on/off con mismo corpus (`filter_ablation` en manifest). Water rechazado solo con filtro.
-
----
-
-## 13–16. Protocolo y resultados
-
-Protocolo piloto congelado en `experiment_protocol.json`.  
-No se reabrió el lab 720 para “forzar” un +5%. Resultados V3 históricos intactos: FlowIQ no superó de forma concluyente al convencional; el engine amplía representabilidad, no garantiza rentabilidad.
-
----
-
-## 17. Prueba humana
-
-**NOT TESTED**
-
----
-
-## 18. Seguridad
-
-Sin SQL/shell/TrueWorld al agente. Hard constraints no modificables por conversación. Tests engine + regresión agente.
-
----
-
-## 19–20. Pantalla / E2E
-
-Misma ruta. Centro: 01 problema · 02 criterio tipado (compilador) · 03 comparación. Agente a la derecha. API engine verificada en vivo.
-
----
-
-## 21. Rendimiento
-
-Evaluación engine piloto: segundos por seed en local. Agente determinista sub-segundo.
-
----
-
-## 22. Limitaciones industriales
-
-Sin OT, sin Avancargo/SAP real, sin certificación de campo, sin superioridad económica demostrada a escala.
-
----
-
-## 23. Matriz de aceptación
-
-Ver `results/final_master/acceptance_matrix.json`.
-
----
-
-## 24. Reproducibilidad
-
-```bash
-git checkout research-l17-final-engine
-PYTHONPATH=. .venv/bin/python -m pytest -q
-PYTHONPATH=. .venv/bin/python experiments/agent_benchmark/run_agent_benchmark.py
-PYTHONPATH=. .venv/bin/python experiments/run_engine_ablation_pilot.py
-PYTHONPATH=. .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
-cd web && pnpm dev
-```
-
-Keys opcionales: `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`. Sin cloud DB.
-
----
-
-## 25. Dictamen final
-
-- **Técnico / demo:** GO CONDICIONAL — sistema usable de punta a punta en lab.  
-- **Científico comercial:** no afirmar mejora económica acumulativa.  
-- **Industrial:** NO-GO hasta validación con datos reales.
-
-**El software calcula. El ingeniero valida. La organización aprende.**
+Restauración: rama `research-l17-final-engine` @ `719811d` preservada. Trabajo de aceptación en `research-l17-acceptance`.

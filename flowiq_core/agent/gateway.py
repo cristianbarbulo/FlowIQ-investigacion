@@ -68,7 +68,8 @@ DRAFT_ONLY = {
     "compile_strategy_proposal",
     "validate_strategy_proposal",
 }
-COMPUTE = {"evaluate_alternative", "compare_strategy_set"}
+COMPUTE = {"evaluate_alternative", "compare_strategy_set", "evaluate_strategy"}
+READ_ONLY |= {"get_operational_model", "preview_model_changes"}
 
 
 def _finite_numbers(obj: Any, path: str = "") -> list[str]:

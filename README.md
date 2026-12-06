@@ -21,7 +21,7 @@ cd web && pnpm install && pnpm dev
 **Engineering Engine:** `GET /api/engine/capabilities` · `POST /api/engine/compile` · `POST /api/engine/evaluate`  
 Sin `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` opera en modo determinista controlado.  
 Auditorías: `FLOWIQ_CONVERSATIONAL_AGENT_MASTER_AUDIT.md` · `FLOWIQ_FINAL_MASTER_AUDIT.md`  
-Evidencia: `results/conversational_agent/` · `results/final_master/`.
+Evidencia: `results/conversational_agent/` · `results/final_master/` · `results/acceptance/`.
 
 ## Evidencia
 
@@ -61,4 +61,7 @@ cd web && pnpm exec playwright test   # API+UI levantados
 
 - `research-l17` — etapa 1
 - `research-l17-etapa2` — etapa 2
-- `research-l17-v3` — MVP V3 + cierre final (default de este repo)
+- `research-l17-v3` — MVP V3
+- `research-l17-conversational-agent` — agente controlado
+- `research-l17-final-engine` — Engineering Engine tipado
+- `research-l17-acceptance` — aceptación integral (rama activa de cierre)

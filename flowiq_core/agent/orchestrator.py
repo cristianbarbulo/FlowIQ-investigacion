@@ -75,12 +75,23 @@ def _tools_for_intents(intents: list[Intent]) -> list[str]:
         Intent.EXPERIENCE_SEARCH: ["search_experiences", "check_applicability"],
         Intent.STRATEGY_PROPOSE: [
             "list_domain_capabilities",
+            "get_operational_model",
             "compile_strategy_proposal",
             "parse_human_strategy",
             "validate_strategy_proposal",
+            "preview_model_changes",
         ],
-        Intent.SIMULATION_REQUEST: ["compile_strategy_proposal", "parse_human_strategy"],
-        Intent.ALTERNATIVE_COMPARE: ["compare_strategy_set", "evaluate_alternative", "search_experiences"],
+        Intent.SIMULATION_REQUEST: [
+            "compile_strategy_proposal",
+            "parse_human_strategy",
+            "evaluate_strategy",
+        ],
+        Intent.ALTERNATIVE_COMPARE: [
+            "compare_strategy_set",
+            "evaluate_strategy",
+            "evaluate_alternative",
+            "search_experiences",
+        ],
         Intent.CRITERION_CHANGE: ["parse_human_strategy", "compile_strategy_proposal"],
         Intent.LEARNING_QUERY: ["get_opportunity_details"],
         Intent.OBSERVATION_CONTRIBUTE: ["propose_observation"],
@@ -318,6 +329,8 @@ def run_agent_turn(
             "compile_strategy_proposal",
             "validate_strategy_proposal",
             "compare_strategy_set",
+            "evaluate_strategy",
+            "preview_model_changes",
             "explain_strategy_limitations",
         ):
             args = {"hypothesis_text": message}
@@ -367,7 +380,7 @@ def run_agent_turn(
     provider = provider_configured()
     llm_out = None
     mode = "deterministic_controlled"
-    # Consultas factuales/económicas: el motor responde; el LLM no puede pedir datos ya disponibles
+    # Hechos/económicos → determinista. Estrategias/diagnóstico → LLM investigador (gateway).
     force_deterministic = any(
         i in intents
         for i in (
@@ -375,6 +388,19 @@ def run_agent_turn(
             Intent.FACTUAL_QUERY,
             Intent.SOURCE_QUERY,
             Intent.UNAUTHORIZED,
+        )
+    )
+    investigate = (not force_deterministic) and any(
+        i in intents
+        for i in (
+            Intent.STRATEGY_PROPOSE,
+            Intent.SIMULATION_REQUEST,
+            Intent.DIAGNOSIS_EXPLAIN,
+            Intent.OPPORTUNITY_INVESTIGATE,
+            Intent.EXPERIENCE_SEARCH,
+            Intent.ALTERNATIVE_COMPARE,
+            Intent.CRITERION_CHANGE,
+            Intent.AMBIGUOUS,
         )
     )
 
@@ -399,16 +425,31 @@ def run_agent_turn(
         )
         return any(b in al for b in bad)
 
-    if prefer_llm and provider.get("mode") == "llm_available" and not force_deterministic:
-        enriched = (
+    if prefer_llm and provider.get("mode") == "llm_available" and investigate:
+        from flowiq_core.agent.investigator import investigate_with_llm
+
+        ctx_msg = (
             f"{message}\n\n[Contexto servidor]\n"
             f"scenario={scenario_id}\n"
             f"intents={[i.value for i in intents]}\n"
             f"evaluation_horizon={ctx.evaluation_horizon}\n"
             f"net_benefit_prospective={(scenario.get('economics') or {}).get('net_benefit')}\n"
+            "Investigá con herramientas (compile/evaluate_strategy). No inventes números."
+        )
+        llm_out = investigate_with_llm(ctx_msg, registry, gateway)
+        mode = llm_out.get("mode") or "llm_investigator"
+        answer = llm_out.get("answer") or ""
+        for tr in llm_out.get("tool_results") or []:
+            tool_results.append(tr)
+        if _llm_unusable(answer) or llm_out.get("llm_status") in ("BLOCKED", "ERROR_FALLBACK"):
+            answer = _deterministic_answer(message, intents, scenario, tool_results)
+            mode = "deterministic_after_investigator_fallback"
+            llm_out["fallback"] = True
+    elif prefer_llm and provider.get("mode") == "llm_available" and not force_deterministic:
+        enriched = (
+            f"{message}\n\n[Contexto servidor] scenario={scenario_id} "
             f"tool_results={json.dumps(tool_results, ensure_ascii=False)[:3500]}\n"
-            "Respondé en español SOLO con hechos de tool_results y el contexto. "
-            "No pidas datos que ya están en tool_results. No inventes números."
+            "Respondé con hechos de tool_results. No inventes números."
         )
         llm_out = orchestrate_llm(enriched, registry)
         mode = llm_out.get("mode") or "llm"
@@ -420,7 +461,10 @@ def run_agent_turn(
         det = orchestrate_deterministic(message, registry)
         answer = _deterministic_answer(message, intents, scenario, tool_results)
         mode = "deterministic_controlled"
-        llm_out = {"llm_status": det.get("llm_status", "BLOCKED") if not force_deterministic else "BYPASSED_FOR_FACTS", "provider": provider}
+        llm_out = {
+            "llm_status": "BYPASSED_FOR_FACTS" if force_deterministic else det.get("llm_status", "BLOCKED"),
+            "provider": provider,
+        }
         if force_deterministic and prefer_llm and provider.get("mode") == "llm_available":
             mode = "deterministic_facts_priority"
 

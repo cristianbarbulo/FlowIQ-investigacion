@@ -7,7 +7,7 @@ from typing import Any
 from flowiq_core.economics import opportunity_net_benefit
 from flowiq_core.engine.compiler import compile_strategy, merge_strategies
 from flowiq_core.engine.strategy import StrategyProposal, parse_natural_strategy
-from simulation.model_v2 import Config, SandLogisticsSimV2, default_plan, policy_rolling
+from simulation.model_v2 import Config, SandLogisticsSimV2, default_plan, policy_ortools
 from simulation.world import OperationalBelief, TrueWorld
 
 
@@ -34,6 +34,7 @@ def _metrics(m, implement: float = 0.0) -> dict:
         "inadmissible": int(m.inadmissible),
         "solver_status": m.last_solver_status,
         "replay_mode": "prospective_belief_change_at",
+        "solver_calls": int(getattr(m, "solver_calls", 0) or 0),
     }
 
 
@@ -56,6 +57,7 @@ def run_belief_pair(
     cfg = Config(horizon_h=72.0, n_trucks=8)
 
     def _run(b0: OperationalBelief, b1: OperationalBelief, impl: float) -> dict:
+        # policy_ortools: CP-SAT recibe déficits derivados del belief (coverage_gap)
         sim = SandLogisticsSimV2(
             cfg,
             default_plan(8),
@@ -63,10 +65,18 @@ def run_belief_pair(
             tw,
             [],
             seed=seed,
-            policy=policy_rolling,
+            policy=policy_ortools,
             belief_change_at=(t_diag, b1),
         )
-        return _metrics(sim.run(), impl)
+        m = sim.run()
+        out = _metrics(m, impl)
+        out["solver_calls"] = int(m.solver_calls)
+        out["solver_optimal"] = int(m.solver_optimal)
+        out["solver_feasible"] = int(m.solver_feasible)
+        out["solver_fallback"] = int(m.solver_fallback)
+        out["last_solver_status"] = m.last_solver_status
+        out["policy"] = "policy_ortools"
+        return out
 
     before_m = _run(before, before, 0.0)
     after_m = _run(before, after, implement_cost if after is not before else 0.0)

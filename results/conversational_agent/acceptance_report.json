@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T20:54:04.976705+00:00",
+  "generated_at": "2026-12-06T20:56:32.515226+00:00",
   "n_cases": 100,
   "n_pass": 100,
   "n_fail": 0,
@@ -65,7 +65,7 @@
       "mode": "deterministic_controlled",
       "llm_status": "BLOCKED",
       "issues": "",
-      "tools": "list_domain_capabilities,compile_strategy_proposal,parse_human_strategy,validate_strategy_proposal",
+      "tools": "list_domain_capabilities,get_operational_model,compile_strategy_proposal,parse_human_strategy,validate_strategy_proposal,preview_model_changes,evaluate_strategy",
       "answer_preview": "Estrategia tipada «Estrategia propuesta: descarga nocturna»: unload_night_h=0.75 h. Estado compilación: OK. Capacidades: unload_regime.  Requiere **confirmación humana** antes de evaluar. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin "
     },
     {
@@ -87,7 +87,7 @@
       "mode": "deterministic_controlled",
       "llm_status": "BYPASSED_FOR_FACTS",
       "issues": "",
-      "tools": "compare_strategy_set,evaluate_alternative,search_experiences,get_validation_result",
+      "tools": "compare_strategy_set,evaluate_strategy,evaluate_alternative,search_experiences,get_validation_result",
       "answer_preview": "Beneficio neto **prospectivo**: USD 0 (bruto 0.0, implementar 0.0). Clasificación: VALIDATED_EXPERIMENTAL. No confundir con el resultado retrospectivo histórico. No fabrico mejoras por pedido. Con el modelo evaluado, beneficio neto prospect"
     },
     {

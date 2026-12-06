@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-12-06T20:56:00Z",
+  "provider": {
+    "openai": false,
+    "anthropic": false,
+    "mode": "deterministic_fallback"
+  },
+  "battery_100": {
+    "mode": "prefer_llm=false",
+    "n_pass": 100,
+    "n_fail": 0,
+    "critical_fail": 0,
+    "classification": "DETERMINISTIC_SUCCESS_NOT_LLM"
+  },
+  "llm_real_investigator": "NOT_TESTED_NO_API_KEY",
+  "blind_set_30": "NOT_RUN_NO_BUDGET_WITHOUT_KEY",
+  "model_comparison": "NOT_PERFORMED_SINGLE_OR_NO_PROVIDER",
+  "note": "Sin OPENAI_API_KEY/ANTHROPIC_API_KEY en el entorno de aceptación. El investigador (flowiq_core/agent/investigator.py) queda cableado vía gateway; la batería real se ejecutará cuando haya credenciales. No se contabiliza fallback como acierto del LLM."
+}

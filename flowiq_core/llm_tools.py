@@ -40,7 +40,10 @@ ALLOWED_TOOLS = {
     "compile_strategy_proposal",
     "validate_strategy_proposal",
     "compare_strategy_set",
+    "evaluate_strategy",
     "explain_strategy_limitations",
+    "get_operational_model",
+    "preview_model_changes",
 }
 
 FORBIDDEN = {
@@ -290,14 +293,66 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
         return validate_strategy(parse_natural_strategy(hypothesis_text or text))
 
     def compare_strategy_set(hypothesis_text: str = "", text: str = "") -> dict:
-        """Evalúa estrategia tipada vs baseline (piloto engine)."""
+        """Evalúa estrategia tipada vs baseline con policy_ortools + SimPy."""
         from flowiq_core.engine.evaluate import evaluate_strategy_set
-        from flowiq_core.engine.strategy import parse_natural_strategy
 
         raw = hypothesis_text or text
-        # permitir "A || B" para dos alternativas
         parts = [p.strip() for p in raw.split("||") if p.strip()] or [raw]
         return evaluate_strategy_set(parts, mechanism="crew_change", include_combined=len(parts) >= 2)
+
+    def evaluate_strategy(hypothesis_text: str = "", text: str = "") -> dict:
+        """Compila + puente OR-Tools + simulación prospectiva."""
+        from flowiq_core.engine.compiler import compile_strategy
+        from flowiq_core.engine.evaluate import run_belief_pair
+        from flowiq_core.engine.optimizer_bridge import compare_solver_effect
+        from simulation.world import OperationalBelief
+
+        c = compile_strategy(hypothesis_text or text)
+        if c.get("belief_obj") is None:
+            return {"status": c.get("status"), "validation": c.get("validation"), "solver_invoked": False}
+        base = OperationalBelief(unload_h=0.5)
+        bridge = compare_solver_effect(base, c["belief_obj"], seed=7, mechanism="crew_change")
+        ev = run_belief_pair(base, c["belief_obj"], seed=7, mechanism="crew_change")
+        return {
+            "status": "OK",
+            "preview": c.get("preview"),
+            "hash": c.get("hash"),
+            "optimizer_bridge": {
+                "solver_invoked": bridge["solver_invoked"],
+                "deficits_changed": bridge["deficits_changed"],
+                "assignments_changed": bridge["assignments_changed"],
+                "full_sim_after": bridge["full_sim_after"],
+                "path": bridge["instant_after"]["path"],
+            },
+            "economics": ev["economics"],
+            "evaluation_horizon": "prospective_belief_change_at",
+            "requires_confirmation_note": "Resultado experimental; confirmación humana para persistir.",
+        }
+
+    def get_operational_model() -> dict:
+        b = bundle_scenario.get("belief_before") or {}
+        return {
+            "belief_before": b,
+            "belief_after": bundle_scenario.get("belief_after"),
+            "supported_extensions": [
+                "unload_h",
+                "unload_night_h",
+                "discharge_positions",
+                "crew_capacity_windows",
+                "stagger_min_gap_h",
+                "inventory_safety_stages",
+                "congestion_per_truck_h",
+            ],
+            "optimizer": "OR-Tools CP-SAT vía policy_ortools",
+            "simulator": "SimPy SandLogisticsSimV2",
+        }
+
+    def preview_model_changes(hypothesis_text: str = "", text: str = "") -> dict:
+        from flowiq_core.engine.compiler import compile_strategy
+
+        c = compile_strategy(hypothesis_text or text)
+        c.pop("belief_obj", None)
+        return c
 
     def explain_strategy_limitations(hypothesis_text: str = "", text: str = "") -> dict:
         from flowiq_core.engine.compiler import compile_strategy
@@ -333,6 +388,9 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
             "compile_strategy_proposal": compile_strategy_proposal,
             "validate_strategy_proposal": validate_strategy_proposal,
             "compare_strategy_set": compare_strategy_set,
+            "evaluate_strategy": evaluate_strategy,
+            "get_operational_model": get_operational_model,
+            "preview_model_changes": preview_model_changes,
             "explain_strategy_limitations": explain_strategy_limitations,
         }
     )

@@ -1,6 +1,6 @@
 # GO_NO_GO_FINAL
 
-Fecha: 2026-12-06 (perfeccionamiento hackathon).
+Fecha: 2026-12-06 (aceptación integral · rama `research-l17-acceptance`).
 
 ## Dictamen: GO CONDICIONAL
 
@@ -8,14 +8,14 @@ Fecha: 2026-12-06 (perfeccionamiento hackathon).
 
 1. Datos públicos reales con hash y calibración reproducible.
 2. Separación TrueWorld / OperationalBelief.
-3. OR-Tools CP-SAT en el bucle.
+3. OR-Tools CP-SAT en el bucle — bridge aceptación: déficits/asignaciones cambian; solver_calls>0.
 4. Replay prospectivo vigente en demo/API (neto A = −2000; retrospectivo aislado).
 5. Comparador de criterios con nombres legibles; UI pantalla única profesional.
-6. Memoria SQLite persistente.
+6. Memoria SQLite persistente + E2E A/B/C experimental.
 7. TMS mock experimental.
-8. Experimento aprendizaje entre campañas ejecutado y documentado.
-9. Asistente con tools + orquestador LLM (activable con key de servidor).
-10. Informe de aceptación actualizado.
+8. Experimento aprendizaje entre campañas (histórico) + piloto ampliado 24 semillas (sin superioridad).
+9. Investigador LLM cableado vía gateway (activable con key de servidor).
+10. Aceptación: `results/acceptance/` + `FLOWIQ_FINAL_MASTER_AUDIT.md`.
 
 ### Evidencia en contra / límites
 

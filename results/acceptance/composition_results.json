@@ -1,0 +1,150 @@
+{
+  "baseline": {
+    "economics": {
+      "cost_original": 594592.0,
+      "cost_alternative": 594592.0,
+      "implement_cost": 0.0,
+      "gross_saving": 0.0,
+      "net_benefit": 0.0,
+      "classification": "VALIDATED_EXPERIMENTAL"
+    },
+    "metrics": {
+      "cost_prospective_usd": 594592.0,
+      "stages_done": 18,
+      "stages_pending": 4,
+      "set_idle_h": 129.0,
+      "truck_wait_h": 476.24999999999915
+    }
+  },
+  "alternatives": [
+    {
+      "index": 0,
+      "status": "OK",
+      "name": "escalonamiento",
+      "hash": "d1d4cab09bb95b27",
+      "partial": false,
+      "economics": {
+        "cost_original": 594592.0,
+        "cost_alternative": 596592.0,
+        "implement_cost": 2000.0,
+        "gross_saving": 0.0,
+        "net_benefit": -2000.0,
+        "classification": "VALIDATED_EXPERIMENTAL",
+        "note": "Prospectivo; implement incluido en alternativa"
+      },
+      "after": {
+        "cost_prospective_usd": 596592.0,
+        "stages_done": 18,
+        "stages_pending": 4,
+        "set_idle_h": 129.0,
+        "truck_wait_h": 476.24999999999915,
+        "inadmissible": 3
+      },
+      "preview": {
+        "proposal_id": "53e19a21-c049-4f78-92c5-73185018728e",
+        "title": "Estrategia propuesta: escalonamiento",
+        "objective": "balanced",
+        "changes": [
+          {
+            "op": "SET_DISPATCH_POLICY",
+            "parameter": "stagger_min_gap_h",
+            "value": 0.25,
+            "unit": "h",
+            "window": null,
+            "rationale": "Escalonar llegadas (gap 15 min)"
+          }
+        ],
+        "assumptions": [],
+        "requires_confirmation": true,
+        "validation_status": "parsed",
+        "human_rationale": "Escalonar llegadas"
+      }
+    },
+    {
+      "index": 1,
+      "status": "OK",
+      "name": "capacidad cuadrilla + inventario preventivo",
+      "hash": "8be9f4cb121d7d14",
+      "partial": false,
+      "economics": {
+        "cost_original": 594592.0,
+        "cost_alternative": 596592.0,
+        "implement_cost": 2000.0,
+        "gross_saving": 0.0,
+        "net_benefit": -2000.0,
+        "classification": "VALIDATED_EXPERIMENTAL",
+        "note": "Prospectivo; implement incluido en alternativa"
+      },
+      "after": {
+        "cost_prospective_usd": 596592.0,
+        "stages_done": 18,
+        "stages_pending": 4,
+        "set_idle_h": 129.0,
+        "truck_wait_h": 476.24999999999915,
+        "inadmissible": 3
+      },
+      "preview": {
+        "proposal_id": "9c860a87-ce51-49a7-b046-b2a7bf8817a6",
+        "title": "Estrategia propuesta: capacidad cuadrilla + inventario preventivo",
+        "objective": "balanced",
+        "changes": [
+          {
+            "op": "SET_AVAILABILITY_WINDOW",
+            "parameter": "crew_capacity_window",
+            "value": null,
+            "unit": null,
+            "window": [
+              24.0,
+              28.0,
+              1
+            ],
+            "rationale": "Una posición durante cambio de turno (ventana lab 24–28 h)"
+          },
+          {
+            "op": "SET_INVENTORY_POLICY",
+            "parameter": "inventory_safety_stages",
+            "value": 0.5,
+            "unit": "stages",
+            "window": null,
+            "rationale": "Buffer preventivo de media etapa"
+          }
+        ],
+        "assumptions": [
+          "Ventana de cambio de turno asumida 24–28 h si no está digitalizada."
+        ],
+        "requires_confirmation": true,
+        "validation_status": "parsed",
+        "human_rationale": "Una posición en cambio de turno y stock preventivo"
+      }
+    }
+  ],
+  "combined": {
+    "status": "OK",
+    "name": "escalonamiento + capacidad cuadrilla + inventario preventivo",
+    "hash": "bb0aa6eff64f48da",
+    "economics": {
+      "cost_original": 594592.0,
+      "cost_alternative": 596592.0,
+      "implement_cost": 2000.0,
+      "gross_saving": 0.0,
+      "net_benefit": -2000.0,
+      "classification": "VALIDATED_EXPERIMENTAL",
+      "note": "Prospectivo; implement incluido en alternativa"
+    },
+    "after": {
+      "cost_prospective_usd": 596592.0,
+      "stages_done": 18,
+      "stages_pending": 4,
+      "set_idle_h": 129.0,
+      "truck_wait_h": 476.24999999999915,
+      "inadmissible": 3
+    },
+    "note": "A+B evaluado como unidad; no es suma de beneficios."
+  },
+  "evaluation_horizon": "prospective_belief_change_at",
+  "classification": "VALIDATED_EXPERIMENTAL",
+  "assumptions": [
+    "ASSUMPTION tarifas lab",
+    "TrueWorld solo en evaluador"
+  ]
+}
