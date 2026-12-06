@@ -1,0 +1,22 @@
+[
+  {
+    "action": "share",
+    "org": "A",
+    "exp": "share_unload"
+  },
+  {
+    "action": "block_share",
+    "org": "A",
+    "exp": "share_price",
+    "reason": "forbidden_key"
+  },
+  {
+    "action": "deny_private",
+    "org": "A",
+    "requester": "B"
+  },
+  {
+    "action": "read_shared",
+    "requester": "B"
+  }
+]

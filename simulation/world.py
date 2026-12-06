@@ -1,0 +1,81 @@
+"""Separación modelo verdadero vs creencia operativa.
+
+Solo el evaluador instancia TrueWorld. Los métodos A–E reciben OperationalBelief
+y un ObservationLog; nunca el TrueWorld.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+
+@dataclass
+class OperationalBelief:
+    """Parámetros que cree el software logístico."""
+
+    unload_h: float = 0.5
+    load_h: float = 0.75
+    speed_kmh: float = 40.0
+    truck_capacity_t: float = 30.0
+    sand_per_stage_t: float = 232.0
+    stages_per_day: float = 8.0
+    notes: str = "creencia inicial"
+
+
+@dataclass
+class TrueWorld:
+    """Generador de física real. Reservado al evaluador."""
+
+    mechanism: str  # fixed | shift_slow | congestion | crew_change | noise | ...
+    base_unload_h: float = 0.5
+    shift_unload_h: float = 1.2
+    congestion_per_truck_h: float = 0.35
+    crew_window: tuple[float, float] = (24.0, 28.0)
+    crew_unload_h: float = 1.8
+    noise_sd: float = 0.05
+    # causas alternativas (no son unload)
+    n_trucks_override: int | None = None
+    depot_stock_scale: float = 1.0
+    distance_scale: float = 1.0
+    pad_storage_t: float | None = None
+    label_family: str = "adequate"  # wrong_assumption | alt_cause | adequate
+    seed: int = 0
+
+    def true_unload_h(self, t_h: float, trucks_at_pad: int, rng) -> float:
+        m = self.mechanism
+        if m == "fixed":
+            u = self.base_unload_h
+        elif m == "shift_slow":
+            hour = t_h % 24.0
+            u = self.shift_unload_h if (hour >= 18.0 or hour < 6.0) else self.base_unload_h
+        elif m == "congestion":
+            u = self.base_unload_h + self.congestion_per_truck_h * max(0, trucks_at_pad - 1)
+        elif m == "crew_change":
+            a, b = self.crew_window
+            u = self.crew_unload_h if a <= t_h < b else self.base_unload_h
+        elif m == "noise":
+            u = max(0.1, self.base_unload_h + float(rng.normal(0.0, self.noise_sd)))
+        else:
+            # alt causes: unload físico sigue siendo el base
+            u = self.base_unload_h
+        return float(u)
+
+
+@dataclass
+class ObservationLog:
+    """Información revelada por eventos. Sin futuro."""
+
+    unload_events: list[dict[str, Any]] = field(default_factory=list)
+    disruption_starts: list[dict[str, Any]] = field(default_factory=list)
+    # note: disruption_starts NO incluye duration_h futura hasta que termina
+    disruption_ends: list[dict[str, Any]] = field(default_factory=list)
+    snapshots: list[dict[str, Any]] = field(default_factory=list)
+
+    def as_of(self, t_h: float) -> "ObservationLog":
+        return ObservationLog(
+            unload_events=[e for e in self.unload_events if e["t_end"] <= t_h + 1e-9],
+            disruption_starts=[e for e in self.disruption_starts if e["t"] <= t_h + 1e-9],
+            disruption_ends=[e for e in self.disruption_ends if e["t"] <= t_h + 1e-9],
+            snapshots=[e for e in self.snapshots if e["t"] <= t_h + 1e-9],
+        )
