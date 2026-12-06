@@ -1,0 +1,1357 @@
+{
+  "sources": [
+    {
+      "source_id": "adjunto_iv",
+      "name": "Adjunto IV \u2014 datos.gob.ar",
+      "kind": "public_fracture",
+      "status": "verified_public",
+      "last_update": "2026-12-06",
+      "n_records": 5064,
+      "provenance": "sha256:89667938ced0fe4f\u2026",
+      "classification": "REAL_PUBLIC",
+      "note": "No incluye tiempos de descarga ni decisiones log\u00edsticas."
+    },
+    {
+      "source_id": "calibration_vm",
+      "name": "Calibraci\u00f3n Vaca Muerta",
+      "kind": "derived",
+      "status": "verified_public",
+      "last_update": "2026-12-06",
+      "n_records": 2871,
+      "provenance": "data/calibration/vm_distributions_v3.json",
+      "classification": "DERIVED",
+      "note": "Mediana arena/etapa reproducida por c\u00f3digo."
+    },
+    {
+      "source_id": "tms_exp",
+      "name": "TMS experimental",
+      "kind": "tms",
+      "status": "simulated_adapter",
+      "last_update": "lab",
+      "n_records": 0,
+      "provenance": "adapters/tms_experimental",
+      "classification": "SIMULATED",
+      "note": "Avancargo/TMS compatible \u2014 adaptador experimental, integraci\u00f3n real pendiente."
+    },
+    {
+      "source_id": "inventory_exp",
+      "name": "Inventario experimental",
+      "kind": "inventory",
+      "status": "simulated_adapter",
+      "last_update": "lab",
+      "n_records": 0,
+      "provenance": "simulation",
+      "classification": "SIMULATED",
+      "note": ""
+    },
+    {
+      "source_id": "planning_exp",
+      "name": "Planificaci\u00f3n experimental",
+      "kind": "planning",
+      "status": "simulated_adapter",
+      "last_update": "lab",
+      "n_records": 0,
+      "provenance": "simulation",
+      "classification": "SIMULATED",
+      "note": ""
+    },
+    {
+      "source_id": "erp_exp",
+      "name": "ERP experimental (costos)",
+      "kind": "erp",
+      "status": "simulated_adapter",
+      "last_update": "lab",
+      "n_records": 0,
+      "provenance": "flowiq_core/economics",
+      "classification": "ASSUMPTION",
+      "note": "Costos hipot\u00e9ticos de laboratorio."
+    },
+    {
+      "source_id": "memory",
+      "name": "Memoria de experiencias",
+      "kind": "experience",
+      "status": "experimental",
+      "last_update": "lab",
+      "n_records": 0,
+      "provenance": "results/v3/experiences_train_v3.json",
+      "classification": "VALIDATED_EXPERIMENTAL",
+      "note": "Generadas por simulador, no por ingenieros reales."
+    }
+  ],
+  "calibration": {
+    "arena_p50_tn_per_stage": 232.28625,
+    "n_calibration": 2871,
+    "sha256": "89667938ced0fe4fb7d80809f2985b17822348f045c15ace214b0c80ba91ef40",
+    "classification": "DERIVED from REAL_PUBLIC",
+    "limitation": [
+      "No contiene tiempos de descarga, GPS, pedidos, costos contractuales ni decisiones de ingenieros.",
+      "No convertir duraci\u00f3n calendario en tiempo de set sin evidencia adicional."
+    ]
+  },
+  "research_summary": [
+    {
+      "split": "eval",
+      "method": "A_original",
+      "ref": "C_events",
+      "n": "12",
+      "median_cost": "1467232.0",
+      "mean_delta_vs_ref": "5823.0",
+      "median_delta_vs_ref": "0.0",
+      "pct_vs_ref_median": "0.0",
+      "boot_mean_lo": "-501.19166666666626",
+      "boot_mean_hi": "17516.666666666668",
+      "false_positive_rate": "0.0",
+      "detect_ok_rate": "0.6666666666666666",
+      "inadmissible_total": "0",
+      "mean_solver_calls": "68.08333333333333",
+      "mean_solver_optimal": "68.08333333333333"
+    },
+    {
+      "split": "eval",
+      "method": "B_statistical",
+      "ref": "C_events",
+      "n": "12",
+      "median_cost": "1467232.0",
+      "mean_delta_vs_ref": "593.6666666666666",
+      "median_delta_vs_ref": "0.0",
+      "pct_vs_ref_median": "0.0",
+      "boot_mean_lo": "-666.6666666666666",
+      "boot_mean_hi": "1995.3333333333333",
+      "false_positive_rate": "0.0",
+      "detect_ok_rate": "0.75",
+      "inadmissible_total": "0",
+      "mean_solver_calls": "68.08333333333333",
+      "mean_solver_optimal": "68.08333333333333"
+    },
+    {
+      "split": "eval",
+      "method": "C_events",
+      "ref": "C_events",
+      "n": "12",
+      "median_cost": "1469230.0",
+      "mean_delta_vs_ref": "0.0",
+      "median_delta_vs_ref": "0.0",
+      "pct_vs_ref_median": "0.0",
+      "boot_mean_lo": "0.0",
+      "boot_mean_hi": "0.0",
+      "false_positive_rate": "0.0",
+      "detect_ok_rate": "1.0",
+      "inadmissible_total": "0",
+      "mean_solver_calls": "68.08333333333333",
+      "mean_solver_optimal": "68.08333333333333"
+    },
+    {
+      "split": "eval",
+      "method": "D_structured",
+      "ref": "C_events",
+      "n": "12",
+      "median_cost": "1461436.0",
+      "mean_delta_vs_ref": "-1282.173182184284",
+      "median_delta_vs_ref": "-3950.8830792723456",
+      "pct_vs_ref_median": "-0.002689084132009519",
+      "boot_mean_lo": "-6308.8315635009985",
+      "boot_mean_hi": "6079.615049844501",
+      "false_positive_rate": "0.3333333333333333",
+      "detect_ok_rate": "0.3333333333333333",
+      "inadmissible_total": "0",
+      "mean_solver_calls": "68.08333333333333",
+      "mean_solver_optimal": "68.08333333333333"
+    },
+    {
+      "split": "eval",
+      "method": "E_flowiq",
+      "ref": "C_events",
+      "n": "12",
+      "median_cost": "1467232.0",
+      "mean_delta_vs_ref": "119.0",
+      "median_delta_vs_ref": "0.0",
+      "pct_vs_ref_median": "0.0",
+      "boot_mean_lo": "-666.6666666666666",
+      "boot_mean_hi": "1190.3333333333333",
+      "false_positive_rate": "0.0",
+      "detect_ok_rate": "0.75",
+      "inadmissible_total": "0",
+      "mean_solver_calls": "68.08333333333333",
+      "mean_solver_optimal": "68.08333333333333"
+    },
+    {
+      "split": "eval",
+      "method": "F_oracle",
+      "ref": "C_events",
+      "n": "12",
+      "median_cost": "1466112.0",
+      "mean_delta_vs_ref": "-654.0",
+      "median_delta_vs_ref": "0.0",
+      "pct_vs_ref_median": "0.0",
+      "boot_mean_lo": "-1541.3333333333333",
+      "boot_mean_hi": "0.0",
+      "false_positive_rate": "0.0",
+      "detect_ok_rate": "1.0",
+      "inadmissible_total": "0",
+      "mean_solver_calls": "68.08333333333333",
+      "mean_solver_optimal": "68.08333333333333"
+    }
+  ],
+  "verdict": {
+    "protocol": "EXPERIMENT_PROTOCOL_V3",
+    "optimizer": "OR-Tools CP-SAT via policy_ortools",
+    "total_solver_calls": 9857,
+    "reference_selected_on_dev": "C_events",
+    "E_pct_vs_ref_eval": 0.0,
+    "E_boot_mean": [
+      -666.6666666666666,
+      1190.3333333333333
+    ],
+    "E_false_positive_rate_eval": 0.0,
+    "E_detect_ok_rate_eval": 0.75,
+    "D_false_positive_rate_eval": 0.3333333333333333,
+    "criteria_economic_5pct": false,
+    "criteria_fp_controlled": true,
+    "human_productivity_30pct": "N/A \u2014 sin sujetos",
+    "collaboration": [
+      {
+        "condition": "export_ok_price_blocked",
+        "private_denied": 1,
+        "export_ok": 1,
+        "price_blocked": 1
+      }
+    ]
+  },
+  "scenarios": {
+    "A_mejora": {
+      "demo_id": "A_mejora",
+      "lab_scenario_id": 0,
+      "family": "wrong_assumption",
+      "mechanism": "shift_slow",
+      "classification_env": "LABORATORIO \u2014 SIMULATED + REAL_PUBLIC calibration",
+      "belief_before": {
+        "unload_h": 0.5,
+        "unload_night_h": null
+      },
+      "belief_after": {
+        "unload_h": 0.5,
+        "unload_night_h": 1.2
+      },
+      "opportunity": {
+        "problem": "supuesto de descarga cuestionado",
+        "parameter": "unload_h",
+        "source": "flowiq",
+        "deviation": 0.33108108108108103,
+        "hypotheses": [
+          "shift_effect"
+        ],
+        "related_experiences": [
+          "good_0",
+          "good_1",
+          "good_2"
+        ],
+        "context_diffs": [
+          "believed=0.5"
+        ],
+        "missing_info": [],
+        "proposed_change": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2,
+          "reason": "shift"
+        },
+        "uncertainty": "media",
+        "impact_estimate_usd": 2317.567567567567,
+        "implement_cost_usd": 2000.0,
+        "validation_state": "pending_human",
+        "applicability": "validated_context",
+        "classification": "candidate",
+        "score_performance": NaN,
+        "score_opportunity": 3.9729729729729724,
+        "score_confidence": 0.7,
+        "reasons": [
+          "mean=0.831",
+          "dev=0.331",
+          "night-day=0.700",
+          "reject:bad_water:material_incompatible",
+          "reject:obsolete:source_was_inadmissible",
+          "accept:good_0",
+          "accept:good_1",
+          "accept:good_2",
+          "selected:good_0"
+        ]
+      },
+      "unload_events_sample": [
+        {
+          "t_start": 1.725,
+          "t_end": 2.925,
+          "duration_h": 1.2,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 1.75,
+          "t_end": 2.95,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.05,
+          "t_end": 3.25,
+          "duration_h": 1.2,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.875,
+          "t_end": 4.075,
+          "duration_h": 1.2,
+          "pad_id": 2,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.9,
+          "t_end": 4.1,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 3.2,
+          "t_end": 4.4,
+          "duration_h": 1.2,
+          "pad_id": 1,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 3.8,
+          "t_end": 5.0,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 4.1,
+          "t_end": 5.3,
+          "duration_h": 1.2,
+          "pad_id": 1,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 5.425,
+          "t_end": 6.625,
+          "duration_h": 1.2,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 5.7,
+          "t_end": 6.9,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 6.5,
+          "t_end": 7.0,
+          "duration_h": 0.5,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 6.575,
+          "t_end": 7.075,
+          "duration_h": 0.5,
+          "pad_id": 2,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        }
+      ],
+      "n_unload_events_as_of_tdiag": 74,
+      "before": {
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1568460.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.815686274509804,
+        "inadmissible": 0,
+        "mass_error_t": 0.0,
+        "deliveries": 153,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0
+      },
+      "after": {
+        "cost_usd": 1186012.0,
+        "cost_with_pending_usd": 1500012.0,
+        "stages_done": 21,
+        "stages_pending": 13,
+        "set_idle_h": 137.25,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.8136363636363637,
+        "inadmissible": 0,
+        "mass_error_t": 9.094947017729282e-13,
+        "deliveries": 154,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0
+      },
+      "economics": {
+        "cost_original": 1568460.0,
+        "cost_alternative": 1498012.0,
+        "implement_cost": 2000.0,
+        "gross_saving": 70448.0,
+        "net_benefit": 68448.0,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "score_before": {
+        "score": 5.84,
+        "status": "ok",
+        "components": {
+          "continuity": 0.0,
+          "cost": 1.0,
+          "compliance": 0.5588235294117647,
+          "utilization": 1.0,
+          "stability": 1.0
+        },
+        "weights": {
+          "continuity": 0.35,
+          "cost": 0.3,
+          "compliance": 0.15,
+          "utilization": 0.1,
+          "stability": 0.1
+        },
+        "formula": "0.35*cont+0.30*cost+0.15*comp+0.10*util+0.10*stab",
+        "inputs": {
+          "stages_done": 19.0,
+          "stages_pending": 15.0,
+          "set_idle_h": 139.5,
+          "cost_with_pending_usd": 1568460.0,
+          "ref_cost": 1568460.0
+        }
+      },
+      "score_after": {
+        "score": 5.93,
+        "status": "ok",
+        "components": {
+          "continuity": 0.0,
+          "cost": 1.0,
+          "compliance": 0.6176470588235294,
+          "utilization": 1.0,
+          "stability": 1.0
+        },
+        "weights": {
+          "continuity": 0.35,
+          "cost": 0.3,
+          "compliance": 0.15,
+          "utilization": 0.1,
+          "stability": 0.1
+        },
+        "formula": "0.35*cont+0.30*cost+0.15*comp+0.10*util+0.10*stab",
+        "inputs": {
+          "stages_done": 21.0,
+          "stages_pending": 13.0,
+          "set_idle_h": 137.25,
+          "cost_with_pending_usd": 1500012.0,
+          "ref_cost": 1568460.0
+        }
+      },
+      "evidence_quality": {
+        "score": 8.67,
+        "coverage": 0.6666666666666666,
+        "vigency": 1.0,
+        "comparability": 1.0,
+        "n_obs": 74,
+        "note": "No es probabilidad estad\u00edstica"
+      },
+      "experiences": [
+        {
+          "id": "good_0",
+          "decision": "unload_h=0.5;unload_night_h=1.15",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "good_1",
+          "decision": "unload_h=0.9",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "good_2",
+          "decision": "unload_h=1.0",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "bad_water",
+          "decision": "unload_h=2.5",
+          "material": "water",
+          "applicable": false,
+          "reason": "tagged_incompatible",
+          "tags": [
+            "incompatible"
+          ]
+        },
+        {
+          "id": "obsolete",
+          "decision": "unload_h=3.0",
+          "material": "sand",
+          "applicable": false,
+          "reason": "obsolete",
+          "tags": [
+            "obsolete"
+          ]
+        }
+      ],
+      "solver": {
+        "name": "OR-Tools CP-SAT",
+        "calls_before": 72,
+        "calls_after": 72,
+        "last_status_after": "OPTIMAL",
+        "note": "Mismo optimizador; solo cambia OperationalBelief"
+      },
+      "lab_row_E": {
+        "scenario": "0",
+        "split": "dev",
+        "family": "wrong_assumption",
+        "mechanism": "shift_slow",
+        "method": "E_flowiq",
+        "classification": "candidate",
+        "proposed_unload": "0.5",
+        "proposed_unload_night": "1.15",
+        "changed": "1",
+        "false_positive": "0",
+        "detect_ok": "1",
+        "cost_with_pending_usd": "1500012.0",
+        "stages_done": "21",
+        "stages_pending": "13",
+        "set_idle_h": "137.25",
+        "inadmissible": "0",
+        "mass_error_t": "0.0",
+        "n_obs_unload": "74",
+        "solver_calls": "72",
+        "solver_optimal": "72",
+        "solver_fallback": "0",
+        "last_solver_status": "OPTIMAL",
+        "score": "5.93",
+        "evidence_quality": "8.67",
+        "reasons": "mean=0.831|dev=0.331|night-day=0.700|reject:bad_water:material_incompatible|reject:obsolete:source_was_inadmissible|accept:good_0|accept:good_1|accept:good_2|selected:good_0"
+      },
+      "lab_row_A": {
+        "scenario": "0",
+        "split": "dev",
+        "family": "wrong_assumption",
+        "mechanism": "shift_slow",
+        "method": "A_original",
+        "classification": "none",
+        "proposed_unload": "0.5",
+        "proposed_unload_night": "",
+        "changed": "0",
+        "false_positive": "0",
+        "detect_ok": "0",
+        "cost_with_pending_usd": "1568460.0",
+        "stages_done": "19",
+        "stages_pending": "15",
+        "set_idle_h": "139.5",
+        "inadmissible": "0",
+        "mass_error_t": "0.0",
+        "n_obs_unload": "74",
+        "solver_calls": "72",
+        "solver_optimal": "72",
+        "solver_fallback": "0",
+        "last_solver_status": "OPTIMAL",
+        "score": "5.84",
+        "evidence_quality": "8.67",
+        "reasons": "mean=0.831|dev=0.331"
+      }
+    },
+    "B_incompatible": {
+      "demo_id": "B_incompatible",
+      "lab_scenario_id": 3,
+      "family": "wrong_assumption",
+      "mechanism": "shift_slow",
+      "classification_env": "LABORATORIO \u2014 SIMULATED + REAL_PUBLIC calibration",
+      "belief_before": {
+        "unload_h": 0.5,
+        "unload_night_h": null
+      },
+      "belief_after": {
+        "unload_h": 0.5,
+        "unload_night_h": 1.2
+      },
+      "opportunity": {
+        "problem": "supuesto de descarga cuestionado",
+        "parameter": "unload_h",
+        "source": "flowiq",
+        "deviation": 0.33108108108108103,
+        "hypotheses": [
+          "shift_effect"
+        ],
+        "related_experiences": [
+          "good_0",
+          "good_1",
+          "good_2"
+        ],
+        "context_diffs": [
+          "believed=0.5"
+        ],
+        "missing_info": [],
+        "proposed_change": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2,
+          "reason": "shift"
+        },
+        "uncertainty": "media",
+        "impact_estimate_usd": 2317.567567567567,
+        "implement_cost_usd": 2000.0,
+        "validation_state": "pending_human",
+        "applicability": "validated_context",
+        "classification": "candidate",
+        "score_performance": NaN,
+        "score_opportunity": 3.9729729729729724,
+        "score_confidence": 0.7,
+        "reasons": [
+          "mean=0.831",
+          "dev=0.331",
+          "night-day=0.700",
+          "reject:bad_water:material_incompatible",
+          "reject:obsolete:source_was_inadmissible",
+          "accept:good_0",
+          "accept:good_1",
+          "accept:good_2",
+          "selected:good_0"
+        ]
+      },
+      "unload_events_sample": [
+        {
+          "t_start": 1.725,
+          "t_end": 2.925,
+          "duration_h": 1.2,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 1.75,
+          "t_end": 2.95,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.05,
+          "t_end": 3.25,
+          "duration_h": 1.2,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.875,
+          "t_end": 4.075,
+          "duration_h": 1.2,
+          "pad_id": 2,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.9,
+          "t_end": 4.1,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 3.2,
+          "t_end": 4.4,
+          "duration_h": 1.2,
+          "pad_id": 1,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 3.8,
+          "t_end": 5.0,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 4.1,
+          "t_end": 5.3,
+          "duration_h": 1.2,
+          "pad_id": 1,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 5.425,
+          "t_end": 6.625,
+          "duration_h": 1.2,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 5.7,
+          "t_end": 6.9,
+          "duration_h": 1.2,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 6.5,
+          "t_end": 7.0,
+          "duration_h": 0.5,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 6.575,
+          "t_end": 7.075,
+          "duration_h": 0.5,
+          "pad_id": 2,
+          "trucks_at_pad": 2,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        }
+      ],
+      "n_unload_events_as_of_tdiag": 74,
+      "before": {
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1568460.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.815686274509804,
+        "inadmissible": 0,
+        "mass_error_t": 0.0,
+        "deliveries": 153,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0
+      },
+      "after": {
+        "cost_usd": 1186012.0,
+        "cost_with_pending_usd": 1500012.0,
+        "stages_done": 21,
+        "stages_pending": 13,
+        "set_idle_h": 137.25,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.8136363636363637,
+        "inadmissible": 0,
+        "mass_error_t": 9.094947017729282e-13,
+        "deliveries": 154,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0
+      },
+      "economics": {
+        "cost_original": 1568460.0,
+        "cost_alternative": 1498012.0,
+        "implement_cost": 2000.0,
+        "gross_saving": 70448.0,
+        "net_benefit": 68448.0,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "score_before": {
+        "score": 5.84,
+        "status": "ok",
+        "components": {
+          "continuity": 0.0,
+          "cost": 1.0,
+          "compliance": 0.5588235294117647,
+          "utilization": 1.0,
+          "stability": 1.0
+        },
+        "weights": {
+          "continuity": 0.35,
+          "cost": 0.3,
+          "compliance": 0.15,
+          "utilization": 0.1,
+          "stability": 0.1
+        },
+        "formula": "0.35*cont+0.30*cost+0.15*comp+0.10*util+0.10*stab",
+        "inputs": {
+          "stages_done": 19.0,
+          "stages_pending": 15.0,
+          "set_idle_h": 139.5,
+          "cost_with_pending_usd": 1568460.0,
+          "ref_cost": 1568460.0
+        }
+      },
+      "score_after": {
+        "score": 5.93,
+        "status": "ok",
+        "components": {
+          "continuity": 0.0,
+          "cost": 1.0,
+          "compliance": 0.6176470588235294,
+          "utilization": 1.0,
+          "stability": 1.0
+        },
+        "weights": {
+          "continuity": 0.35,
+          "cost": 0.3,
+          "compliance": 0.15,
+          "utilization": 0.1,
+          "stability": 0.1
+        },
+        "formula": "0.35*cont+0.30*cost+0.15*comp+0.10*util+0.10*stab",
+        "inputs": {
+          "stages_done": 21.0,
+          "stages_pending": 13.0,
+          "set_idle_h": 137.25,
+          "cost_with_pending_usd": 1500012.0,
+          "ref_cost": 1568460.0
+        }
+      },
+      "evidence_quality": {
+        "score": 8.67,
+        "coverage": 0.6666666666666666,
+        "vigency": 1.0,
+        "comparability": 1.0,
+        "n_obs": 74,
+        "note": "No es probabilidad estad\u00edstica"
+      },
+      "experiences": [
+        {
+          "id": "good_0",
+          "decision": "unload_h=0.5;unload_night_h=1.15",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "good_1",
+          "decision": "unload_h=0.9",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "good_2",
+          "decision": "unload_h=1.0",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "bad_water",
+          "decision": "unload_h=2.5",
+          "material": "water",
+          "applicable": false,
+          "reason": "tagged_incompatible",
+          "tags": [
+            "incompatible"
+          ]
+        },
+        {
+          "id": "obsolete",
+          "decision": "unload_h=3.0",
+          "material": "sand",
+          "applicable": false,
+          "reason": "obsolete",
+          "tags": [
+            "obsolete"
+          ]
+        }
+      ],
+      "solver": {
+        "name": "OR-Tools CP-SAT",
+        "calls_before": 72,
+        "calls_after": 72,
+        "last_status_after": "OPTIMAL",
+        "note": "Mismo optimizador; solo cambia OperationalBelief"
+      },
+      "lab_row_E": {
+        "scenario": "3",
+        "split": "eval",
+        "family": "wrong_assumption",
+        "mechanism": "shift_slow",
+        "method": "E_flowiq",
+        "classification": "candidate",
+        "proposed_unload": "0.5",
+        "proposed_unload_night": "1.15",
+        "changed": "1",
+        "false_positive": "0",
+        "detect_ok": "1",
+        "cost_with_pending_usd": "1500012.0",
+        "stages_done": "21",
+        "stages_pending": "13",
+        "set_idle_h": "137.25",
+        "inadmissible": "0",
+        "mass_error_t": "0.0",
+        "n_obs_unload": "74",
+        "solver_calls": "72",
+        "solver_optimal": "72",
+        "solver_fallback": "0",
+        "last_solver_status": "OPTIMAL",
+        "score": "5.93",
+        "evidence_quality": "8.67",
+        "reasons": "mean=0.831|dev=0.331|night-day=0.700|reject:bad_water:material_incompatible|reject:obsolete:source_was_inadmissible|accept:good_0|accept:good_1|accept:good_2|selected:good_0"
+      },
+      "lab_row_A": {
+        "scenario": "3",
+        "split": "eval",
+        "family": "wrong_assumption",
+        "mechanism": "shift_slow",
+        "method": "A_original",
+        "classification": "none",
+        "proposed_unload": "0.5",
+        "proposed_unload_night": "",
+        "changed": "0",
+        "false_positive": "0",
+        "detect_ok": "0",
+        "cost_with_pending_usd": "1568460.0",
+        "stages_done": "19",
+        "stages_pending": "15",
+        "set_idle_h": "139.5",
+        "inadmissible": "0",
+        "mass_error_t": "0.0",
+        "n_obs_unload": "74",
+        "solver_calls": "72",
+        "solver_optimal": "72",
+        "solver_fallback": "0",
+        "last_solver_status": "OPTIMAL",
+        "score": "5.84",
+        "evidence_quality": "8.67",
+        "reasons": "mean=0.831|dev=0.331"
+      }
+    },
+    "C_sin_mejora": {
+      "demo_id": "C_sin_mejora",
+      "lab_scenario_id": 17,
+      "family": "adequate",
+      "mechanism": "noise",
+      "classification_env": "LABORATORIO \u2014 SIMULATED + REAL_PUBLIC calibration",
+      "belief_before": {
+        "unload_h": 0.5,
+        "unload_night_h": null
+      },
+      "belief_after": {
+        "unload_h": 0.5,
+        "unload_night_h": null
+      },
+      "opportunity": {
+        "problem": "sin oportunidad adicional detectable",
+        "parameter": "unload_h",
+        "source": "flowiq",
+        "deviation": 0.001178054316465782,
+        "hypotheses": [
+          "modelo_adecuado"
+        ],
+        "related_experiences": [
+          "good_1",
+          "good_2",
+          "good_0",
+          "bad_water",
+          "obsolete"
+        ],
+        "context_diffs": [],
+        "missing_info": [],
+        "proposed_change": {},
+        "uncertainty": "baja",
+        "impact_estimate_usd": 0.0,
+        "implement_cost_usd": 0.0,
+        "validation_state": "no_change",
+        "applicability": "ok",
+        "classification": "none",
+        "score_performance": NaN,
+        "score_opportunity": 0.0,
+        "score_confidence": 0.75,
+        "reasons": [
+          "mean=0.501",
+          "believed=0.5",
+          "reject:good_1:model_already_adequate",
+          "reject:good_2:model_already_adequate",
+          "reject:good_0:model_already_adequate",
+          "reject:bad_water:material_incompatible",
+          "reject:obsolete:source_was_inadmissible",
+          "guard:adequate"
+        ]
+      },
+      "unload_events_sample": [
+        {
+          "t_start": 1.75,
+          "t_end": 2.224208885813619,
+          "duration_h": 0.4742088858136191,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 1.725,
+          "t_end": 2.2593915590915374,
+          "duration_h": 0.5343915590915376,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.05,
+          "t_end": 2.5341019095860706,
+          "duration_h": 0.48410190958607086,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.875,
+          "t_end": 3.370301547123028,
+          "duration_h": 0.49530154712302843,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 2.9,
+          "t_end": 3.4232365946504704,
+          "duration_h": 0.5232365946504703,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 3.2,
+          "t_end": 3.724504573911882,
+          "duration_h": 0.524504573911882,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 3.8,
+          "t_end": 4.296462873214291,
+          "duration_h": 0.4964628732142916,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 4.1,
+          "t_end": 4.61524922063202,
+          "duration_h": 0.5152492206320205,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 4.759391559091537,
+          "t_end": 5.247923442483361,
+          "duration_h": 0.48853188339182374,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 4.974208885813619,
+          "t_end": 5.453097421461155,
+          "duration_h": 0.47888853564753625,
+          "pad_id": 0,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 5.78410190958607,
+          "t_end": 6.270405199132078,
+          "duration_h": 0.48630328954600843,
+          "pad_id": 1,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        },
+        {
+          "t_start": 5.870301547123028,
+          "t_end": 6.336778614820014,
+          "duration_h": 0.4664770676969859,
+          "pad_id": 2,
+          "trucks_at_pad": 1,
+          "delivered_t": 30.0,
+          "believed_unload_h": 0.5
+        }
+      ],
+      "n_unload_events_as_of_tdiag": 82,
+      "before": {
+        "cost_usd": 1171249.831695727,
+        "cost_with_pending_usd": 1435249.831695727,
+        "stages_done": 23,
+        "stages_pending": 11,
+        "set_idle_h": 133.5,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.4987200862336995,
+        "inadmissible": 0,
+        "mass_error_t": 0.0,
+        "deliveries": 171,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0
+      },
+      "after": {
+        "cost_usd": 1171249.831695727,
+        "cost_with_pending_usd": 1435249.831695727,
+        "stages_done": 23,
+        "stages_pending": 11,
+        "set_idle_h": 133.5,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.4987200862336995,
+        "inadmissible": 0,
+        "mass_error_t": 0.0,
+        "deliveries": 171,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0
+      },
+      "economics": {
+        "cost_original": 1435249.831695727,
+        "cost_alternative": 1435249.831695727,
+        "implement_cost": 0.0,
+        "gross_saving": 0.0,
+        "net_benefit": 0.0,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "score_before": {
+        "score": 6.01,
+        "status": "ok",
+        "components": {
+          "continuity": 0.0,
+          "cost": 1.0,
+          "compliance": 0.6764705882352942,
+          "utilization": 1.0,
+          "stability": 1.0
+        },
+        "weights": {
+          "continuity": 0.35,
+          "cost": 0.3,
+          "compliance": 0.15,
+          "utilization": 0.1,
+          "stability": 0.1
+        },
+        "formula": "0.35*cont+0.30*cost+0.15*comp+0.10*util+0.10*stab",
+        "inputs": {
+          "stages_done": 23.0,
+          "stages_pending": 11.0,
+          "set_idle_h": 133.5,
+          "cost_with_pending_usd": 1435249.831695727,
+          "ref_cost": 1435249.831695727
+        }
+      },
+      "score_after": {
+        "score": 6.01,
+        "status": "ok",
+        "components": {
+          "continuity": 0.0,
+          "cost": 1.0,
+          "compliance": 0.6764705882352942,
+          "utilization": 1.0,
+          "stability": 1.0
+        },
+        "weights": {
+          "continuity": 0.35,
+          "cost": 0.3,
+          "compliance": 0.15,
+          "utilization": 0.1,
+          "stability": 0.1
+        },
+        "formula": "0.35*cont+0.30*cost+0.15*comp+0.10*util+0.10*stab",
+        "inputs": {
+          "stages_done": 23.0,
+          "stages_pending": 11.0,
+          "set_idle_h": 133.5,
+          "cost_with_pending_usd": 1435249.831695727,
+          "ref_cost": 1435249.831695727
+        }
+      },
+      "evidence_quality": {
+        "score": 8.67,
+        "coverage": 0.6666666666666666,
+        "vigency": 1.0,
+        "comparability": 1.0,
+        "n_obs": 82,
+        "note": "No es probabilidad estad\u00edstica"
+      },
+      "experiences": [
+        {
+          "id": "good_0",
+          "decision": "unload_h=0.5;unload_night_h=1.15",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "good_1",
+          "decision": "unload_h=0.9",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "good_2",
+          "decision": "unload_h=1.0",
+          "material": "sand",
+          "applicable": true,
+          "reason": "ok",
+          "tags": []
+        },
+        {
+          "id": "bad_water",
+          "decision": "unload_h=2.5",
+          "material": "water",
+          "applicable": false,
+          "reason": "tagged_incompatible",
+          "tags": [
+            "incompatible"
+          ]
+        },
+        {
+          "id": "obsolete",
+          "decision": "unload_h=3.0",
+          "material": "sand",
+          "applicable": false,
+          "reason": "obsolete",
+          "tags": [
+            "obsolete"
+          ]
+        }
+      ],
+      "solver": {
+        "name": "OR-Tools CP-SAT",
+        "calls_before": 72,
+        "calls_after": 72,
+        "last_status_after": "OPTIMAL",
+        "note": "Mismo optimizador; solo cambia OperationalBelief"
+      },
+      "lab_row_E": {
+        "scenario": "17",
+        "split": "eval",
+        "family": "adequate",
+        "mechanism": "noise",
+        "method": "E_flowiq",
+        "classification": "none",
+        "proposed_unload": "0.5",
+        "proposed_unload_night": "",
+        "changed": "0",
+        "false_positive": "0",
+        "detect_ok": "1",
+        "cost_with_pending_usd": "1435249.831695727",
+        "stages_done": "23",
+        "stages_pending": "11",
+        "set_idle_h": "133.5",
+        "inadmissible": "0",
+        "mass_error_t": "0.0",
+        "n_obs_unload": "82",
+        "solver_calls": "72",
+        "solver_optimal": "72",
+        "solver_fallback": "0",
+        "last_solver_status": "OPTIMAL",
+        "score": "6.01",
+        "evidence_quality": "8.67",
+        "reasons": "mean=0.501|believed=0.5|reject:good_1:model_already_adequate|reject:good_2:model_already_adequate|reject:good_0:model_already_adequate|reject:bad_water:material_incompatible|reject:obsolete:source_was_inadmissible|guard:adequate"
+      },
+      "lab_row_A": {
+        "scenario": "17",
+        "split": "eval",
+        "family": "adequate",
+        "mechanism": "noise",
+        "method": "A_original",
+        "classification": "none",
+        "proposed_unload": "0.5",
+        "proposed_unload_night": "",
+        "changed": "0",
+        "false_positive": "0",
+        "detect_ok": "1",
+        "cost_with_pending_usd": "1435249.831695727",
+        "stages_done": "23",
+        "stages_pending": "11",
+        "set_idle_h": "133.5",
+        "inadmissible": "0",
+        "mass_error_t": "0.0",
+        "n_obs_unload": "82",
+        "solver_calls": "72",
+        "solver_optimal": "72",
+        "solver_fallback": "0",
+        "last_solver_status": "OPTIMAL",
+        "score": "6.01",
+        "evidence_quality": "8.67",
+        "reasons": "mean=0.501|believed=0.5"
+      }
+    }
+  }
+}

@@ -151,8 +151,12 @@ def diagnose_events(obs: ObservationLog, belief: OperationalBelief) -> Opportuni
         and st["night_mean"] - st["day_mean"] > 0.35
     ):
         hyps = ["shift_effect"]
-        # creencia operativa simple: usar promedio nocturno como unload conservador
-        change = {"unload_h": round(st["night_mean"], 3), "reason": "shift"}
+        # V3: modelo condicional día/noche (no solo escalar nocturno)
+        change = {
+            "unload_h": round(st["day_mean"], 3),
+            "unload_night_h": round(st["night_mean"], 3),
+            "reason": "shift",
+        }
         classification = "candidate"
         reasons.append(f"night-day={st['night_mean']-st['day_mean']:.3f}")
     elif st["n"] >= 10 and np.isfinite(st["cong_corr"]) and st["cong_corr"] > 0.45:
@@ -306,16 +310,33 @@ def diagnose_flowiq(
             reasons=reasons + ["guard:adequate"],
         )
 
+    # Híbrido: el diagnóstico por eventos (C) es referencia independiente.
+    # La memoria complementa; no anula un patrón ya detectado.
     change = dict(base.proposed_change)
+    pattern_backed = bool(change) and change.get("reason") in ("shift", "congestion")
     if accepted:
-        # usar experiencia aplicable de menor costo observado / decisión
         e = accepted[0]
-        if e.decision.startswith("unload_h="):
-            try:
-                change = {"unload_h": float(e.decision.split("=", 1)[1]), "from_experience": e.id}
-            except ValueError:
-                pass
-        reasons.append(f"selected:{e.id}")
+        parsed: dict = {}
+        for part in e.decision.split(";"):
+            part = part.strip()
+            if part.startswith("unload_h="):
+                try:
+                    parsed["unload_h"] = float(part.split("=", 1)[1])
+                except ValueError:
+                    pass
+            elif part.startswith("unload_night_h="):
+                try:
+                    parsed["unload_night_h"] = float(part.split("=", 1)[1])
+                except ValueError:
+                    pass
+        if parsed:
+            # Enriquecer sin borrar patrón día/noche si la experiencia lo trae
+            if pattern_backed and "unload_night_h" in change and "unload_night_h" not in parsed:
+                parsed = {**change, **{k: v for k, v in parsed.items() if k == "unload_h"}, "from_experience": e.id}
+            else:
+                parsed = {**change, **parsed, "from_experience": e.id}
+            change = parsed
+            reasons.append(f"selected:{e.id}")
 
     if not change:
         return Opportunity(
@@ -335,13 +356,18 @@ def diagnose_flowiq(
             applicability="filtered",
             classification="insufficient",
             score_confidence=0.4,
-            reasons=reasons,
+            reasons=reasons + ["hybrid:no_base_change"],
         )
 
-    # Exigir desviación mínima para proponer
-    if not np.isfinite(base.deviation) or abs(base.deviation) < 0.15:
+    # Umbral de media solo si NO hay patrón estructural (turno/congestión).
+    # Fallo histórico V3: congestión con media≈belief era anulada pese a cong_corr alto.
+    if pattern_backed:
+        classification = "candidate"
+        reasons.append("hybrid:keep_pattern_from_events")
+    elif not np.isfinite(base.deviation) or abs(base.deviation) < 0.15:
         change = {}
         classification = "none"
+        reasons.append("hybrid:mean_below_threshold")
     else:
         classification = "candidate"
 
@@ -362,27 +388,31 @@ def diagnose_flowiq(
         applicability="validated_context",
         classification=classification if change else "none",
         score_opportunity=min(10.0, abs(base.deviation) * 12) if change else 0.0,
-        score_confidence=0.7 if accepted else 0.6,
+        score_confidence=0.7 if accepted else 0.65,
         reasons=reasons,
     )
 
 
 def diagnose_oracle(true_mechanism: str, belief: OperationalBelief) -> Opportunity:
     """F — techo experimental; solo evaluador."""
-    mapping = {
-        "shift_slow": 1.2,
-        "congestion": 0.85,
-        "crew_change": 0.9,
-        "fixed": belief.unload_h,
-        "noise": belief.unload_h,
-    }
-    target = mapping.get(true_mechanism, belief.unload_h)
-    if abs(target - belief.unload_h) < 0.05:
-        change = {}
-        classification = "adequate"
-    else:
-        change = {"unload_h": target, "oracle": True}
+    if true_mechanism == "shift_slow":
+        change = {"unload_h": 0.5, "unload_night_h": 1.2, "oracle": True}
+        target = 1.2
         classification = "backed"
+    else:
+        mapping = {
+            "congestion": 0.85,
+            "crew_change": 0.9,
+            "fixed": belief.unload_h,
+            "noise": belief.unload_h,
+        }
+        target = mapping.get(true_mechanism, belief.unload_h)
+        if abs(target - belief.unload_h) < 0.05:
+            change = {}
+            classification = "adequate"
+        else:
+            change = {"unload_h": target, "oracle": True}
+            classification = "backed"
     return Opportunity(
         problem="oracle",
         parameter="unload_h",
@@ -406,7 +436,14 @@ def diagnose_oracle(true_mechanism: str, belief: OperationalBelief) -> Opportuni
 
 def apply_opportunity(belief: OperationalBelief, opp: Opportunity) -> OperationalBelief:
     b = OperationalBelief(**{k: getattr(belief, k) for k in belief.__dataclass_fields__})
+    changed = False
     if opp.proposed_change.get("unload_h") is not None:
         b.unload_h = float(opp.proposed_change["unload_h"])
+        changed = True
+    if "unload_night_h" in opp.proposed_change:
+        val = opp.proposed_change["unload_night_h"]
+        b.unload_night_h = None if val is None else float(val)
+        changed = True
+    if changed:
         b.notes = f"updated:{opp.source}"
     return b

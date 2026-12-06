@@ -1,0 +1,136 @@
+[
+  {
+    "id": "good_0",
+    "org": "orgA",
+    "problem_type": "unload_calibration",
+    "context": {
+      "kind": "shift_effect",
+      "duration_h": 0.6499999999999999,
+      "n_active_sets": 3,
+      "material": "sand",
+      "min_pad_storage_t": 0
+    },
+    "missing_info": [],
+    "decision": "unload_h=0.5;unload_night_h=1.15",
+    "policy": "update_unload",
+    "expected": {},
+    "observed": {
+      "cost_usd": 900000,
+      "inadmissible": 0
+    },
+    "constraints": {},
+    "evidence_level": "simulated",
+    "model_version": "v3",
+    "permissions": "private",
+    "notes": "",
+    "tags": []
+  },
+  {
+    "id": "good_1",
+    "org": "orgA",
+    "problem_type": "unload_calibration",
+    "context": {
+      "kind": "congestion_effect",
+      "duration_h": 0.4,
+      "n_active_sets": 3,
+      "material": "sand",
+      "min_pad_storage_t": 0
+    },
+    "missing_info": [],
+    "decision": "unload_h=0.9",
+    "policy": "update_unload",
+    "expected": {},
+    "observed": {
+      "cost_usd": 950000,
+      "inadmissible": 0
+    },
+    "constraints": {},
+    "evidence_level": "simulated",
+    "model_version": "v3",
+    "permissions": "private",
+    "notes": "",
+    "tags": []
+  },
+  {
+    "id": "good_2",
+    "org": "orgA",
+    "problem_type": "unload_calibration",
+    "context": {
+      "kind": "unload_mal_calibrado",
+      "duration_h": 0.5,
+      "n_active_sets": 3,
+      "material": "sand",
+      "min_pad_storage_t": 0
+    },
+    "missing_info": [],
+    "decision": "unload_h=1.0",
+    "policy": "update_unload",
+    "expected": {},
+    "observed": {
+      "cost_usd": 980000,
+      "inadmissible": 0
+    },
+    "constraints": {},
+    "evidence_level": "simulated",
+    "model_version": "v3",
+    "permissions": "private",
+    "notes": "",
+    "tags": []
+  },
+  {
+    "id": "bad_water",
+    "org": "orgA",
+    "problem_type": "unload_calibration",
+    "context": {
+      "kind": "shift_effect",
+      "duration_h": 0.7,
+      "n_active_sets": 3,
+      "material": "water",
+      "min_pad_storage_t": 0
+    },
+    "missing_info": [],
+    "decision": "unload_h=2.5",
+    "policy": "update_unload",
+    "expected": {},
+    "observed": {
+      "cost_usd": 100.0,
+      "inadmissible": 0
+    },
+    "constraints": {},
+    "evidence_level": "simulated",
+    "model_version": "v3",
+    "permissions": "private",
+    "notes": "",
+    "tags": [
+      "incompatible"
+    ]
+  },
+  {
+    "id": "obsolete",
+    "org": "orgA",
+    "problem_type": "unload_calibration",
+    "context": {
+      "kind": "shift_effect",
+      "duration_h": 0.7,
+      "n_active_sets": 3,
+      "material": "sand",
+      "min_pad_storage_t": 0
+    },
+    "missing_info": [],
+    "decision": "unload_h=3.0",
+    "policy": "update_unload",
+    "expected": {},
+    "observed": {
+      "cost_usd": 50.0,
+      "inadmissible": 1
+    },
+    "constraints": {},
+    "evidence_level": "simulated",
+    "model_version": "v3",
+    "permissions": "private",
+    "notes": "",
+    "tags": [
+      "obsolete"
+    ]
+  }
+]

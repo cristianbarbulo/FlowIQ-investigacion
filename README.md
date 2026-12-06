@@ -1,33 +1,56 @@
-# FlowIQ — laboratorio de investigación L17
+# FlowIQ — L17 (investigación)
 
-**Collective Engineering Intelligence** · Vaca Muerta Build 2026 · Mesa 14  
-Laboratorio experimental. **No** es el producto del hackathon.
+Capa de inteligencia operativa colectiva para logística de arena en fractura (Vaca Muerta Build 2026).
 
-Desafío: [L17 — sincronizar sets, arena y cuadrillas](https://vacamuertabuild.com.ar/desafios).
+**Dictamen:** GO CONDICIONAL — `GO_NO_GO_FINAL.md`
 
-## Estado
+## Qué es
 
-- **Etapa 1** (políticas de despacho): archivada en `results/v1/`, dictamen `GO_NO_GO.md`. Rama `research-l17`.
-- **Etapa 2** (mejora de supuestos operativos): rama `research-l17-etapa2`. Dictamen `GO_NO_GO_V2.md` — **GO CONDICIONAL**.
+No es un TMS. Integra datos → detecta desviaciones → incorpora criterio humano → evalúa con el **mismo** optimizador OR-Tools → persiste experiencias aplicables.
 
 ## Arranque
 
+Ver `RUN_LOCAL.md`.
+
 ```bash
-cd ~/Dev/Clientes/FlowIQ-investigacion
-source .venv/bin/activate
-.venv/bin/python -m pytest tests/ -q
-PYTHONPATH=. .venv/bin/python experiments/run_lab_v2.py
+PYTHONPATH=. .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
+cd web && pnpm install && pnpm dev
 ```
 
-## Orden de evidencia V2
+## Evidencia
 
-1. `AUDIT_RESPONSE.md` / `HYPOTHESIS_V2.md` / `EXPERIMENT_PROTOCOL_V2.md`
-2. `simulation/model_v2.py` + `tests/test_audit_fixes.py`
-3. `flowiq_core/improvement.py`
-4. `results/v2/` + `charts/v2/`
-5. `RESULTS_V2.md` → `GO_NO_GO_V2.md`
+| Doc | Contenido |
+|---|---|
+| `FINAL_AUDIT.md` | Matriz de auditoría |
+| `ECONOMIC_UNIT_VALIDATION.md` | Unidades de costo |
+| `TEMPORAL_REPLAY_VALIDATION.md` | Replay prospectivo |
+| `FAILURE_ANALYSIS.md` | E vs C y held-out |
+| `RESULTS_FINAL.md` | Resultados |
+| `GO_NO_GO_FINAL.md` | Dictamen |
+| `HACKATHON_DEMO_2MIN.md` | Guion 2+2 |
+| `ARCHITECTURE_DECISIONS.md` | Decisiones |
+| `ESTADO_COMPLETO_FLOWIQ_V3.md` | Inventario extendido |
 
-## Hallazgo corto V2
+## Datos
 
-FlowIQ reduce falsos positivos frente a memoria ingenua.  
-No supera al diagnóstico convencional por eventos en detección ni en −5 % de costo.
+- Adjunto IV: `data/raw/adjunto_iv.csv` (REAL_PUBLIC)
+- Calibración: `data/calibration/vm_distributions_v3.json` (DERIVED)
+- Logística de demo: SIMULATED
+- Costos: ASSUMPTION
+
+## Seguridad
+
+No hay API keys en el repo. `.env.example` documenta variables opcionales de servidor. El navegador no recibe secretos.
+
+## Tests
+
+```bash
+PYTHONPATH=. .venv/bin/python -m pytest -q
+cd web && pnpm exec playwright test   # API+UI levantados
+```
+
+## Ramas locales de investigación
+
+- `research-l17` — etapa 1
+- `research-l17-etapa2` — etapa 2
+- `research-l17-v3` — MVP V3 + cierre final (default de este repo)

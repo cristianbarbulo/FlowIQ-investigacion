@@ -1,0 +1,33 @@
+{
+  "version": "v3",
+  "note": "Escenarios de demostración etiquetados. No representan el rendimiento promedio del piloto.",
+  "scenarios": [
+    {
+      "id": "A_mejora",
+      "title": "Existe una mejora potencial",
+      "lab_scenario_id": 0,
+      "family": "wrong_assumption",
+      "mechanism": "shift_slow",
+      "description": "El modelo operativo usa unload fijo 0.5 h; el mundo verdadero ralentiza descargas nocturnas.",
+      "expected_behavior": "Detectar desviación, proponer unload día/noche, evaluar con el mismo OR-Tools."
+    },
+    {
+      "id": "B_incompatible",
+      "title": "Experiencia incompatible",
+      "lab_scenario_id": 3,
+      "family": "wrong_assumption",
+      "mechanism": "shift_slow",
+      "description": "Hay experiencias similares; una de material agua debe rechazarse por aplicabilidad.",
+      "expected_behavior": "Mostrar caso aplicable y caso incompatible con motivo."
+    },
+    {
+      "id": "C_sin_mejora",
+      "title": "Sin mejora justificable",
+      "lab_scenario_id": 17,
+      "family": "adequate",
+      "mechanism": "noise",
+      "description": "El modelo vigente es adecuado; no debe recomendarse cambio.",
+      "expected_behavior": "Abstención / clasificación none o adequate."
+    }
+  ]
+}

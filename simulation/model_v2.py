@@ -25,7 +25,10 @@ class Costs:
     truck_wait_usd_per_h: float = 80.0
     truck_km_usd: float = 4.0
     reschedule_usd: float = 500.0
-    pending_stage_usd: float = 8_000.0 * (24.0 / 8.0)  # 1 etapa ≈ 3 h de set
+    # Penalidad estimada por etapa pendiente: horas_etapa * USD/h set.
+    # horas_etapa = 24/stages_per_day = 3 h (ASSUMPTION). NO incluye toneladas.
+    # Dimensión: etapas × (h/etapa) × (USD/h) = USD. Ver ECONOMIC_UNIT_VALIDATION.md
+    pending_stage_usd: float = 8_000.0 * (24.0 / 8.0)
     implement_change_usd: float = 2_000.0
 
 
@@ -68,10 +71,18 @@ class Metrics:
     sand_consumed_t: float = 0.0
     sand_delivered_t: float = 0.0
     mass_balance_error_t: float = 0.0
-    cost_usd: float = 0.0
-    cost_with_pending_usd: float = 0.0
+    cost_usd: float = 0.0  # costo efectivamente incurrido (idle+wait+km)
+    pending_penalty_usd: float = 0.0  # penalidad estimada por incumplimiento (no cash)
+    cost_with_pending_usd: float = 0.0  # incurred + pending penalty
+    cost_after_intervention_usd: float = 0.0  # idle+wait+km acumulado desde t_intervention
     inadmissible: int = 0
     mean_obs_unload_h: float = float("nan")
+    solver_calls: int = 0
+    solver_optimal: int = 0
+    solver_feasible: int = 0
+    solver_fallback: int = 0
+    last_solver_status: str = ""
+    t_intervention: float = float("nan")
 
 
 class SandLogisticsSimV2:
@@ -84,6 +95,7 @@ class SandLogisticsSimV2:
         disruptions: list[Disruption] | None = None,
         seed: int = 0,
         policy: Callable[["SandLogisticsSimV2"], None] | None = None,
+        belief_change_at: tuple[float, OperationalBelief] | None = None,
     ):
         self.cfg = cfg
         self.plan = plan
@@ -93,9 +105,14 @@ class SandLogisticsSimV2:
         self.seed = seed
         self.rng = np.random.default_rng(seed)
         self.policy = policy
+        # Intervención prospectiva: (t, nuevo_belief). Hasta t se usa belief inicial.
+        self.belief_change_at = belief_change_at
+        self._belief_switched = False
         self.env = simpy.Environment()
         self.metrics = Metrics()
         self.obs = ObservationLog()
+        if belief_change_at is not None:
+            self.metrics.t_intervention = float(belief_change_at[0])
 
         # aplicar overrides del mundo verdadero a la config operativa de recursos
         self.n_trucks = true_world.n_trucks_override or cfg.n_trucks
@@ -145,7 +162,8 @@ class SandLogisticsSimV2:
             travel = 2.0
         else:
             travel = self.depot_to_pad_km[depot][pad_id] / max(self.belief.speed_kmh, 1e-6)
-        return self.belief.load_h + travel + self.belief.unload_h + travel
+        unload = self.belief.believed_unload_at(self.env.now)
+        return self.belief.load_h + travel + unload + travel
 
     def coverage_gap_t(self, pad_id: int) -> float:
         """Déficit no cubierto por stock + tránsito + pedidos pendientes.
@@ -169,8 +187,32 @@ class SandLogisticsSimV2:
         self._pending_by_pad[pad_id] += ask
         return True
 
+    def _maybe_switch_belief(self) -> None:
+        if self.belief_change_at is None or self._belief_switched:
+            return
+        t_sw, new_b = self.belief_change_at
+        if self.env.now + 1e-12 >= t_sw:
+            self.belief = new_b
+            self._belief_switched = True
+
+    def _add_idle(self, hours: float) -> None:
+        self.metrics.set_idle_h += hours
+        if self.belief_change_at and self.env.now >= self.belief_change_at[0] - 1e-12:
+            self.metrics.cost_after_intervention_usd += hours * self.cfg.costs.set_idle_usd_per_h
+
+    def _add_truck_wait(self, hours: float) -> None:
+        self.metrics.truck_wait_h += hours
+        if self.belief_change_at and self.env.now >= self.belief_change_at[0] - 1e-12:
+            self.metrics.cost_after_intervention_usd += hours * self.cfg.costs.truck_wait_usd_per_h
+
+    def _add_truck_km(self, km: float) -> None:
+        self.metrics.truck_km += km
+        if self.belief_change_at and self.env.now >= self.belief_change_at[0] - 1e-12:
+            self.metrics.cost_after_intervention_usd += km * self.cfg.costs.truck_km_usd
+
     def _policy_loop(self):
         while self.env.now < self.cfg.horizon_h:
+            self._maybe_switch_belief()
             self.policy(self)
             yield self.env.timeout(1.0)
 
@@ -236,7 +278,7 @@ class SandLogisticsSimV2:
                 self.request_delivery(pad_id, max(need, self.belief.truck_capacity_t), priority=0)
                 t0 = self.env.now
                 yield self.env.timeout(0.25)
-                self.metrics.set_idle_h += self.env.now - t0
+                self._add_idle(self.env.now - t0)
             self.pad_stock[pad_id] -= need
             self.metrics.sand_consumed_t += need
             if self.pad_stock[pad_id] < -1e-9:
@@ -267,13 +309,13 @@ class SandLogisticsSimV2:
         with self.trucks.request() as req:
             t_wait0 = self.env.now
             yield req
-            self.metrics.truck_wait_h += self.env.now - t_wait0
+            self._add_truck_wait(self.env.now - t_wait0)
             remaining = amount
             while remaining > 1e-9:
                 depot = self._choose_depot(pad_id)
                 if depot is None:
                     yield self.env.timeout(0.5)
-                    self.metrics.truck_wait_h += 0.5
+                    self._add_truck_wait(0.5)
                     depot = self._choose_depot(pad_id)
                     if depot is None:
                         self.metrics.shortfalls += 1
@@ -306,7 +348,7 @@ class SandLogisticsSimV2:
                     t0 = self.env.now
                     while self.pad_storage_t - self.pad_stock[pad_id] < 1e-9 and self.env.now - t0 < 6:
                         yield self.env.timeout(0.25)
-                    self.metrics.truck_wait_h += self.env.now - t0
+                    self._add_truck_wait(self.env.now - t0)
                     free = max(0.0, self.pad_storage_t - self.pad_stock[pad_id])
                     delivered = min(load, free)
                     leftover = load - delivered
@@ -341,7 +383,7 @@ class SandLogisticsSimV2:
                         self.depot_stock[depot] += leftover
                 else:
                     yield self.env.timeout(travel)
-                self.metrics.truck_km += km * 2
+                self._add_truck_km(km * 2)
                 remaining -= load
 
     def _choose_depot(self, pad_id: int) -> int | None:
@@ -362,9 +404,13 @@ class SandLogisticsSimV2:
             + self.metrics.truck_wait_h * c.truck_wait_usd_per_h
             + self.metrics.truck_km * c.truck_km_usd
         )
+        self.metrics.pending_penalty_usd = pending * c.pending_stage_usd
         self.metrics.cost_with_pending_usd = (
-            self.metrics.cost_usd + pending * c.pending_stage_usd
+            self.metrics.cost_usd + self.metrics.pending_penalty_usd
         )
+        # Si no hubo intervención, el costo "después" es el total incurrido
+        if not (self.belief_change_at and self.metrics.t_intervention == self.metrics.t_intervention):
+            self.metrics.cost_after_intervention_usd = self.metrics.cost_usd
         durs = [e["duration_h"] for e in self.obs.unload_events]
         self.metrics.mean_obs_unload_h = float(np.mean(durs)) if durs else float("nan")
         initial = self.cfg.pad_stock0_t * self.cfg.n_pads + sum(self.depot_stock0)
@@ -395,3 +441,41 @@ def policy_rolling(sim: SandLogisticsSimV2) -> None:
             continue
         if sim.coverage_gap_t(pad) > 0:
             sim.request_delivery(pad, 2 * need, priority=0 if sim.pad_stock[pad] < need else 1)
+
+
+def policy_ortools(sim: SandLogisticsSimV2) -> None:
+    """Política V3: OR-Tools CP-SAT decide viajes depósito→pad; mismos costos/restricciones.
+
+    Todos los métodos A–F usan este planner. Solo cambia OperationalBelief.
+    """
+    from optimization.cpsat_planner import plan_depot_pad_loads
+
+    deficits = [sim.coverage_gap_t(p) for p in range(sim.cfg.n_pads)]
+    if sum(deficits) < sim.cfg.order_coalesce_t:
+        return
+    plan = plan_depot_pad_loads(
+        deficits_t=deficits,
+        depot_stock_t=list(sim.depot_stock),
+        distance_km=sim.depot_to_pad_km,
+        truck_capacity_t=sim.belief.truck_capacity_t,
+        n_trucks=sim.n_trucks,
+        time_limit_s=0.5,
+    )
+    sim.metrics.solver_calls += 1
+    sim.metrics.last_solver_status = plan.status
+    if plan.status == "OPTIMAL":
+        sim.metrics.solver_optimal += 1
+    elif plan.status == "FEASIBLE":
+        sim.metrics.solver_feasible += 1
+
+    if plan.status not in ("OPTIMAL", "FEASIBLE") or not plan.assignments:
+        sim.metrics.solver_fallback += 1
+        policy_rolling(sim)
+        return
+
+    for a in plan.assignments:
+        pad = int(a["pad"])
+        tons = float(a["tons"])
+        need = sim.belief.sand_per_stage_t
+        priority = 0 if sim.pad_stock[pad] < need else 1
+        sim.request_delivery(pad, tons, priority=priority)

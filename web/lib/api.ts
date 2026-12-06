@@ -1,0 +1,70 @@
+import type {
+  ChatResponse,
+  CriteriaCompare,
+  CriteriaProfile,
+  DecisionAction,
+  DecisionResult,
+  EvaluationPrecomputed,
+  EvaluationRun,
+  Experience,
+  Health,
+  ObservationResult,
+  ResearchResults,
+  ScenarioDetail,
+  ScenarioList,
+  SharingPreview,
+  Source,
+} from "./types";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { "content-type": "application/json", ...(init?.headers || {}) },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`;
+    try {
+      const body = await res.json();
+      if (body?.detail) detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+    } catch {
+      /* cuerpo no JSON */
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+const post = <T>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
+
+export const api = {
+  health: () => request<Health>("/api/health"),
+  scenarios: () => request<ScenarioList>("/api/scenarios"),
+  scenario: (id: string) => request<ScenarioDetail>(`/api/scenarios/${encodeURIComponent(id)}`),
+  sources: () => request<Source[]>("/api/sources"),
+  evaluationPrecomputed: (id: string) =>
+    request<EvaluationPrecomputed>(`/api/evaluations/${encodeURIComponent(id)}`),
+  experiences: (id: string) => request<Experience[]>(`/api/experiences?scenario_id=${encodeURIComponent(id)}`),
+  research: () => request<ResearchResults>("/api/research/results"),
+  chat: (scenario_id: string, message: string) => post<ChatResponse>("/api/chat", { scenario_id, message }),
+  decide: (scenario_id: string, action: DecisionAction, note: string) =>
+    post<DecisionResult>("/api/decisions", { scenario_id, action, note }),
+  evaluate: (scenario_id: string, unload_h?: number, unload_night_h?: number | null) =>
+    post<EvaluationRun>("/api/evaluations", { scenario_id, unload_h, unload_night_h }),
+  observe: (scenario_id: string, text: string, confirm_shift_capacity_reduced: boolean | null) =>
+    post<ObservationResult>("/api/observations", { scenario_id, text, confirm_shift_capacity_reduced }),
+  sharingPreview: (id: string) =>
+    request<SharingPreview>(`/api/sharing/preview?scenario_id=${encodeURIComponent(id)}`, { method: "POST" }),
+  criteriaProfiles: () =>
+    request<{ classification: string; disclaimer: string; profiles: CriteriaProfile[] }>("/api/criteria/profiles"),
+  criteriaCompare: (id: string) =>
+    request<CriteriaCompare>(`/api/criteria/compare/${encodeURIComponent(id)}`),
+  criteriaCompareLive: (scenario_id: string, profile_ids?: string[], primary_objective_override?: string) =>
+    post<CriteriaCompare>("/api/criteria/compare", {
+      scenario_id,
+      profile_ids,
+      primary_objective_override: primary_objective_override || null,
+    }),
+};

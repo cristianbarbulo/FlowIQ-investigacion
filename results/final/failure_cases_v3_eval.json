@@ -1,0 +1,155 @@
+[
+  {
+    "scenario": 1,
+    "family": "wrong_assumption",
+    "mechanism": "congestion",
+    "available_n_unload": 81,
+    "C": {
+      "classification": "candidate",
+      "change": {
+        "unload_h": 0.517,
+        "reason": "congestion"
+      },
+      "hypotheses": [
+        "congestion_effect"
+      ],
+      "reasons": [
+        "mean=0.517",
+        "believed=0.5",
+        "cong_corr=1.000"
+      ]
+    },
+    "E": {
+      "classification": "candidate",
+      "change": {
+        "unload_h": 0.9,
+        "reason": "congestion",
+        "from_experience": "good_1"
+      },
+      "hypotheses": [
+        "congestion_effect"
+      ],
+      "reasons": [
+        "mean=0.517",
+        "believed=0.5",
+        "cong_corr=1.000",
+        "reject:bad_water:material_incompatible",
+        "reject:obsolete:source_was_inadmissible",
+        "accept:good_1",
+        "accept:good_2",
+        "accept:good_0",
+        "selected:good_1",
+        "hybrid:keep_pattern_from_events"
+      ],
+      "related": [
+        "good_1",
+        "good_2",
+        "good_0"
+      ]
+    },
+    "root_cause_hypothesis": "E anulaba cambios por patr\u00f3n (congesti\u00f3n/turno) cuando |mean-belief|<0.15; correcci\u00f3n h\u00edbrida: conservar patr\u00f3n de C; memoria solo complementa.",
+    "note": "Caso de evaluaci\u00f3n V3 YA REVELADO \u2014 no usar como validaci\u00f3n independiente post-fix."
+  },
+  {
+    "scenario": 5,
+    "family": "wrong_assumption",
+    "mechanism": "crew_change",
+    "available_n_unload": 79,
+    "C": {
+      "classification": "candidate",
+      "change": {
+        "unload_h": 0.632,
+        "reason": "congestion"
+      },
+      "hypotheses": [
+        "congestion_effect"
+      ],
+      "reasons": [
+        "mean=0.632",
+        "believed=0.5",
+        "cong_corr=0.634"
+      ]
+    },
+    "E": {
+      "classification": "candidate",
+      "change": {
+        "unload_h": 0.9,
+        "reason": "congestion",
+        "from_experience": "good_1"
+      },
+      "hypotheses": [
+        "congestion_effect"
+      ],
+      "reasons": [
+        "mean=0.632",
+        "believed=0.5",
+        "cong_corr=0.634",
+        "reject:bad_water:material_incompatible",
+        "reject:obsolete:source_was_inadmissible",
+        "accept:good_1",
+        "accept:good_2",
+        "accept:good_0",
+        "selected:good_1",
+        "hybrid:keep_pattern_from_events"
+      ],
+      "related": [
+        "good_1",
+        "good_2",
+        "good_0"
+      ]
+    },
+    "root_cause_hypothesis": "E anulaba cambios por patr\u00f3n (congesti\u00f3n/turno) cuando |mean-belief|<0.15; correcci\u00f3n h\u00edbrida: conservar patr\u00f3n de C; memoria solo complementa.",
+    "note": "Caso de evaluaci\u00f3n V3 YA REVELADO \u2014 no usar como validaci\u00f3n independiente post-fix."
+  },
+  {
+    "scenario": 7,
+    "family": "wrong_assumption",
+    "mechanism": "congestion",
+    "available_n_unload": 81,
+    "C": {
+      "classification": "candidate",
+      "change": {
+        "unload_h": 0.517,
+        "reason": "congestion"
+      },
+      "hypotheses": [
+        "congestion_effect"
+      ],
+      "reasons": [
+        "mean=0.517",
+        "believed=0.5",
+        "cong_corr=1.000"
+      ]
+    },
+    "E": {
+      "classification": "candidate",
+      "change": {
+        "unload_h": 0.9,
+        "reason": "congestion",
+        "from_experience": "good_1"
+      },
+      "hypotheses": [
+        "congestion_effect"
+      ],
+      "reasons": [
+        "mean=0.517",
+        "believed=0.5",
+        "cong_corr=1.000",
+        "reject:bad_water:material_incompatible",
+        "reject:obsolete:source_was_inadmissible",
+        "accept:good_1",
+        "accept:good_2",
+        "accept:good_0",
+        "selected:good_1",
+        "hybrid:keep_pattern_from_events"
+      ],
+      "related": [
+        "good_1",
+        "good_2",
+        "good_0"
+      ]
+    },
+    "root_cause_hypothesis": "E anulaba cambios por patr\u00f3n (congesti\u00f3n/turno) cuando |mean-belief|<0.15; correcci\u00f3n h\u00edbrida: conservar patr\u00f3n de C; memoria solo complementa.",
+    "note": "Caso de evaluaci\u00f3n V3 YA REVELADO \u2014 no usar como validaci\u00f3n independiente post-fix."
+  }
+]

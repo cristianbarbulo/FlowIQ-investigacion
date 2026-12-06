@@ -1,0 +1,3162 @@
+{
+  "A_mejora": {
+    "demo_id": "A_mejora",
+    "lab_scenario_id": 0,
+    "family": "wrong_assumption",
+    "mechanism_hidden_from_profiles": true,
+    "shared_observation_n": 74,
+    "optimizer": "OR-Tools CP-SAT (mismo para todos)",
+    "baseline": {
+      "cost_usd": 1208460.0,
+      "cost_with_pending_usd": 1568460.0,
+      "stages_done": 19,
+      "stages_pending": 15,
+      "set_idle_h": 139.5,
+      "set_interrupt_h": 4.0,
+      "mean_obs_unload_h": 0.815686274509804,
+      "inadmissible": 0,
+      "mass_error_t": 0.0,
+      "deliveries": 153,
+      "solver_calls": 72,
+      "solver_optimal": 72,
+      "solver_feasible": 0,
+      "solver_fallback": 0,
+      "last_solver_status": "OPTIMAL",
+      "horizon_h": 72.0
+    },
+    "profiles": [
+      {
+        "profile_id": "sim_continuity",
+        "label": "Perfil-Sim Continuidad",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "continuity",
+        "weight_continuity": 0.55,
+        "weight_cost": 0.2,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.1,
+        "prefer_abstention_when_uncertain": false,
+        "allow_night_model": true,
+        "use_memory": true,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "shift",
+        "rationale_style": "Prioriza evitar idle de set; acepta costo de transporte si reduce interrupciones log\u00edsticas.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_cost",
+        "label": "Perfil-Sim Costo",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "cost",
+        "weight_continuity": 0.2,
+        "weight_cost": 0.55,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.25,
+        "prefer_abstention_when_uncertain": true,
+        "allow_night_model": false,
+        "use_memory": true,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "mean",
+        "rationale_style": "Prioriza costo total con pendiente; solo cambia el modelo si la desviaci\u00f3n es fuerte.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_conservative",
+        "label": "Perfil-Sim Conservador",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "compliance",
+        "weight_continuity": 0.25,
+        "weight_cost": 0.25,
+        "weight_compliance": 0.35,
+        "min_deviation_to_act": 0.4,
+        "prefer_abstention_when_uncertain": true,
+        "allow_night_model": false,
+        "use_memory": false,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "none",
+        "rationale_style": "Prefiere mantener el modelo vigente salvo evidencia fuerte; no usa memoria.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_explorer",
+        "label": "Perfil-Sim Explorador",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "balanced",
+        "weight_continuity": 0.35,
+        "weight_cost": 0.3,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.12,
+        "prefer_abstention_when_uncertain": false,
+        "allow_night_model": true,
+        "use_memory": true,
+        "use_applicability_filter": false,
+        "hypothesis_bias": "auto",
+        "rationale_style": "Explora agresivamente alternativas; puede aceptar experiencias dudosas (sin filtro duro).",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      }
+    ],
+    "runs": [
+      {
+        "profile_id": "sim_continuity",
+        "label": "Perfil-Sim Continuidad",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "patron_sistematico_descarga",
+          "parameter": "unload_h",
+          "source": "event_patterns",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "related_experiences": [],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 1986.4864864864862,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "contextual",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": 3.9729729729729724,
+          "score_confidence": 0.65,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331",
+            "night-day=0.700"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_continuity",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "continuity",
+            "weights": {
+              "continuity": 0.55,
+              "cost": 0.2,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.1,
+            "hypothesis_bias": "shift",
+            "use_memory": true,
+            "use_applicability_filter": true,
+            "allow_night_model": true
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 FlowIQ (eventos + memoria + filtro de aplicabilidad).",
+            "Sesgo shift \u2192 prioriz\u00f3 modelo d\u00eda/noche si hay patr\u00f3n."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "rationale_style": "Prioriza evitar idle de set; acepta costo de transporte si reduce interrupciones log\u00edsticas."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2
+        },
+        "metrics": {
+          "cost_usd": 1186012.0,
+          "cost_with_pending_usd": 1500012.0,
+          "stages_done": 21,
+          "stages_pending": 13,
+          "set_idle_h": 137.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.8136363636363637,
+          "inadmissible": 0,
+          "mass_error_t": 9.094947017729282e-13,
+          "deliveries": 154,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.2926,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6176,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "continuity",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "continuity",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_cost",
+        "label": "Perfil-Sim Costo",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "supuesto de descarga cuestionado",
+          "parameter": "unload_h",
+          "source": "flowiq",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "related_experiences": [
+            "good_0",
+            "good_1",
+            "good_2"
+          ],
+          "context_diffs": [
+            "believed=0.5"
+          ],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 2317.567567567567,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "pending_human",
+          "applicability": "validated_context",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": 3.9729729729729724,
+          "score_confidence": 0.7,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331",
+            "night-day=0.700",
+            "reject:bad_water:material_incompatible",
+            "reject:obsolete:source_was_inadmissible",
+            "accept:good_0",
+            "accept:good_1",
+            "accept:good_2",
+            "selected:good_0"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_cost",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "cost",
+            "weights": {
+              "continuity": 0.2,
+              "cost": 0.55,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.25,
+            "hypothesis_bias": "mean",
+            "use_memory": true,
+            "use_applicability_filter": true,
+            "allow_night_model": false
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 FlowIQ (eventos + memoria + filtro de aplicabilidad).",
+            "Sesgo mean \u2192 unload escalar = media observada."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "rationale_style": "Prioriza costo total con pendiente; solo cambia el modelo si la desviaci\u00f3n es fuerte."
+        },
+        "belief_after": {
+          "unload_h": 0.831,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1191708.0,
+          "cost_with_pending_usd": 1505708.0,
+          "stages_done": 21,
+          "stages_pending": 13,
+          "set_idle_h": 137.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.8202614379084967,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 153,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.6426,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6176,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "cost",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "cost",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_conservative",
+        "label": "Perfil-Sim Conservador",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "media de descarga distinta al supuesto",
+          "parameter": "unload_h",
+          "source": "mean_unload",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "unload_mal_calibrado"
+          ],
+          "related_experiences": [],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {},
+          "uncertainty": "media",
+          "impact_estimate_usd": 1655.4054054054052,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "global",
+          "classification": "none",
+          "score_performance": NaN,
+          "score_opportunity": 3.3108108108108105,
+          "score_confidence": 0.6,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_conservative",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "compliance",
+            "weights": {
+              "continuity": 0.25,
+              "cost": 0.25,
+              "compliance": 0.35
+            },
+            "min_deviation_to_act": 0.4,
+            "hypothesis_bias": "none",
+            "use_memory": false,
+            "use_applicability_filter": true,
+            "allow_night_model": false
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Sesgo none \u2192 no proponer cambio salvo forzado por desviaci\u00f3n extrema."
+          ],
+          "proposed_strategy": {},
+          "classification": "none",
+          "hypotheses": [
+            "unload_mal_calibrado"
+          ],
+          "rationale_style": "Prefiere mantener el modelo vigente salvo evidencia fuerte; no usa memoria."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1208460.0,
+          "cost_with_pending_usd": 1570460.0,
+          "stages_done": 19,
+          "stages_pending": 15,
+          "set_idle_h": 139.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.815686274509804,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 153,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.4453,
+          "continuity": 0.0,
+          "cost_score": 0.9987,
+          "compliance": 0.5588,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "compliance",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "compliance",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [],
+        "new_knowledge": {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_explorer",
+        "label": "Perfil-Sim Explorador",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "patron_sistematico_descarga",
+          "parameter": "unload_h",
+          "source": "structured_memory",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "shift_effect",
+            "exp:good_0"
+          ],
+          "related_experiences": [
+            "good_0",
+            "bad_water",
+            "obsolete",
+            "good_1",
+            "good_2"
+          ],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 1986.4864864864862,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "unchecked",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": 3.9729729729729724,
+          "score_confidence": 0.55,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331",
+            "night-day=0.700",
+            "took:good_0"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_explorer",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "balanced",
+            "weights": {
+              "continuity": 0.35,
+              "cost": 0.3,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.12,
+            "hypothesis_bias": "auto",
+            "use_memory": true,
+            "use_applicability_filter": false,
+            "allow_night_model": true
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 memoria estructurada SIN filtro duro de aplicabilidad."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "shift_effect",
+            "exp:good_0"
+          ],
+          "rationale_style": "Explora agresivamente alternativas; puede aceptar experiencias dudosas (sin filtro duro)."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2
+        },
+        "metrics": {
+          "cost_usd": 1186012.0,
+          "cost_with_pending_usd": 1500012.0,
+          "stages_done": 21,
+          "stages_pending": 13,
+          "set_idle_h": 137.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.8136363636363637,
+          "inadmissible": 0,
+          "mass_error_t": 9.094947017729282e-13,
+          "deliveries": 154,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.3926,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6176,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "balanced",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "balanced",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        }
+      }
+    ],
+    "comparison": {
+      "shared_information": {
+        "n_unload_events": 74,
+        "belief_unload_h": 0.5,
+        "belief_unload_night_h": null,
+        "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+      },
+      "n_profiles": 4,
+      "best_by_cost": "sim_continuity",
+      "best_by_continuity": "sim_continuity",
+      "best_by_pending_work": "sim_continuity",
+      "tradeoffs": [],
+      "recommend_investigate": {
+        "profile_id": "sim_continuity",
+        "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+        "cost_with_pending_usd": 1500012.0,
+        "can_be_superseded": true,
+        "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+      },
+      "knowledge_from_each": [
+        {
+          "profile_id": "sim_continuity",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.5, 'unload_night_h': 1.2, 'reason': 'shift'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "continuity",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_cost",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.831, 'reason': 'mean_bias'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "cost",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_conservative",
+          "kind": "negative_or_abstention",
+          "summary": "No propuso cambio o evidencia insuficiente \u2014 experiencia negativa/abstenci\u00f3n \u00fatil."
+        },
+        {
+          "profile_id": "sim_explorer",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.5, 'unload_night_h': 1.2, 'reason': 'shift'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "balanced",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        }
+      ],
+      "collective_memory_candidates": [
+        {
+          "experience_draft_id": "exp_sim_continuity",
+          "profile_id": "sim_continuity",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_cost",
+          "profile_id": "sim_cost",
+          "decision": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "outcome_cost": 1505708.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_conservative",
+          "profile_id": "sim_conservative",
+          "decision": "keep_model",
+          "outcome_cost": 1570460.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_explorer",
+          "profile_id": "sim_explorer",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        }
+      ],
+      "supersession_policy": "El conocimiento colectivo es versionado. Una estrategia nueva evaluada con el mismo optimizador puede reemplazar a la mejor conocida si mejora el objetivo autorizado sin violar restricciones duras \u2014 incluso cuestionando experiencias anteriores.",
+      "no_engineer_ranking": true
+    },
+    "future_decision_potential": {
+      "baseline_cost": 1568460.0,
+      "best_strategy_cost": 1500012.0,
+      "potential_improvement_usd": 68448.0,
+      "potential_improvement_pct": 0.04364025859760529,
+      "classification": "VALIDATED_EXPERIMENTAL"
+    },
+    "answers": {
+      "1_shared_information": {
+        "n_unload_events": 74,
+        "belief_unload_h": 0.5,
+        "belief_unload_night_h": null,
+        "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+      },
+      "2_different_criteria": [
+        {
+          "profile_id": "sim_continuity",
+          "objective": "continuity",
+          "weights": {
+            "continuity": 0.55,
+            "cost": 0.2,
+            "compliance": 0.15
+          },
+          "threshold": 0.1
+        },
+        {
+          "profile_id": "sim_cost",
+          "objective": "cost",
+          "weights": {
+            "continuity": 0.2,
+            "cost": 0.55,
+            "compliance": 0.15
+          },
+          "threshold": 0.25
+        },
+        {
+          "profile_id": "sim_conservative",
+          "objective": "compliance",
+          "weights": {
+            "continuity": 0.25,
+            "cost": 0.25,
+            "compliance": 0.35
+          },
+          "threshold": 0.4
+        },
+        {
+          "profile_id": "sim_explorer",
+          "objective": "balanced",
+          "weights": {
+            "continuity": 0.35,
+            "cost": 0.3,
+            "compliance": 0.15
+          },
+          "threshold": 0.12
+        }
+      ],
+      "3_strategies": [
+        {
+          "profile_id": "sim_continuity",
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        },
+        {
+          "profile_id": "sim_cost",
+          "strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          }
+        },
+        {
+          "profile_id": "sim_conservative",
+          "strategy": "keep_model"
+        },
+        {
+          "profile_id": "sim_explorer",
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        }
+      ],
+      "4_results": [
+        {
+          "profile_id": "sim_continuity",
+          "cost_with_pending_usd": 1500012.0,
+          "set_idle_h": 137.25,
+          "stages_pending": 13,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_cost",
+          "cost_with_pending_usd": 1505708.0,
+          "set_idle_h": 137.25,
+          "stages_pending": 13,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_conservative",
+          "cost_with_pending_usd": 1570460.0,
+          "set_idle_h": 139.5,
+          "stages_pending": 15,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_explorer",
+          "cost_with_pending_usd": 1500012.0,
+          "set_idle_h": 137.25,
+          "stages_pending": 13,
+          "solver_calls": 72
+        }
+      ],
+      "5_constraints": [
+        {
+          "profile_id": "sim_continuity",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_cost",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_conservative",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_explorer",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        }
+      ],
+      "6_new_knowledge": [
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "profile_id": "sim_continuity"
+        },
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "profile_id": "sim_cost"
+        },
+        {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          },
+          "profile_id": "sim_conservative"
+        },
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "profile_id": "sim_explorer"
+        }
+      ],
+      "7_worth_investigating": {
+        "profile_id": "sim_continuity",
+        "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+        "cost_with_pending_usd": 1500012.0,
+        "can_be_superseded": true,
+        "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+      },
+      "8_stops_applicable": [
+        {
+          "profile_id": "sim_continuity",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_cost",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_conservative",
+          "when": []
+        },
+        {
+          "profile_id": "sim_explorer",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        }
+      ],
+      "9_future_improvement": {
+        "baseline_cost": 1568460.0,
+        "best_strategy_cost": 1500012.0,
+        "potential_improvement_usd": 68448.0,
+        "potential_improvement_pct": 0.04364025859760529,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "10_collective_memory": [
+        {
+          "experience_draft_id": "exp_sim_continuity",
+          "profile_id": "sim_continuity",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_cost",
+          "profile_id": "sim_cost",
+          "decision": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "outcome_cost": 1505708.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_conservative",
+          "profile_id": "sim_conservative",
+          "decision": "keep_model",
+          "outcome_cost": 1570460.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_explorer",
+          "profile_id": "sim_explorer",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        }
+      ]
+    }
+  },
+  "B_incompatible": {
+    "demo_id": "B_incompatible",
+    "lab_scenario_id": 3,
+    "family": "wrong_assumption",
+    "mechanism_hidden_from_profiles": true,
+    "shared_observation_n": 74,
+    "optimizer": "OR-Tools CP-SAT (mismo para todos)",
+    "baseline": {
+      "cost_usd": 1208460.0,
+      "cost_with_pending_usd": 1568460.0,
+      "stages_done": 19,
+      "stages_pending": 15,
+      "set_idle_h": 139.5,
+      "set_interrupt_h": 4.0,
+      "mean_obs_unload_h": 0.815686274509804,
+      "inadmissible": 0,
+      "mass_error_t": 0.0,
+      "deliveries": 153,
+      "solver_calls": 72,
+      "solver_optimal": 72,
+      "solver_feasible": 0,
+      "solver_fallback": 0,
+      "last_solver_status": "OPTIMAL",
+      "horizon_h": 72.0
+    },
+    "profiles": [
+      {
+        "profile_id": "sim_continuity",
+        "label": "Perfil-Sim Continuidad",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "continuity",
+        "weight_continuity": 0.55,
+        "weight_cost": 0.2,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.1,
+        "prefer_abstention_when_uncertain": false,
+        "allow_night_model": true,
+        "use_memory": true,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "shift",
+        "rationale_style": "Prioriza evitar idle de set; acepta costo de transporte si reduce interrupciones log\u00edsticas.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_cost",
+        "label": "Perfil-Sim Costo",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "cost",
+        "weight_continuity": 0.2,
+        "weight_cost": 0.55,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.25,
+        "prefer_abstention_when_uncertain": true,
+        "allow_night_model": false,
+        "use_memory": true,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "mean",
+        "rationale_style": "Prioriza costo total con pendiente; solo cambia el modelo si la desviaci\u00f3n es fuerte.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_conservative",
+        "label": "Perfil-Sim Conservador",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "compliance",
+        "weight_continuity": 0.25,
+        "weight_cost": 0.25,
+        "weight_compliance": 0.35,
+        "min_deviation_to_act": 0.4,
+        "prefer_abstention_when_uncertain": true,
+        "allow_night_model": false,
+        "use_memory": false,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "none",
+        "rationale_style": "Prefiere mantener el modelo vigente salvo evidencia fuerte; no usa memoria.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_explorer",
+        "label": "Perfil-Sim Explorador",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "balanced",
+        "weight_continuity": 0.35,
+        "weight_cost": 0.3,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.12,
+        "prefer_abstention_when_uncertain": false,
+        "allow_night_model": true,
+        "use_memory": true,
+        "use_applicability_filter": false,
+        "hypothesis_bias": "auto",
+        "rationale_style": "Explora agresivamente alternativas; puede aceptar experiencias dudosas (sin filtro duro).",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      }
+    ],
+    "runs": [
+      {
+        "profile_id": "sim_continuity",
+        "label": "Perfil-Sim Continuidad",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "patron_sistematico_descarga",
+          "parameter": "unload_h",
+          "source": "event_patterns",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "related_experiences": [],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 1986.4864864864862,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "contextual",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": 3.9729729729729724,
+          "score_confidence": 0.65,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331",
+            "night-day=0.700"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_continuity",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "continuity",
+            "weights": {
+              "continuity": 0.55,
+              "cost": 0.2,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.1,
+            "hypothesis_bias": "shift",
+            "use_memory": true,
+            "use_applicability_filter": true,
+            "allow_night_model": true
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 FlowIQ (eventos + memoria + filtro de aplicabilidad).",
+            "Sesgo shift \u2192 prioriz\u00f3 modelo d\u00eda/noche si hay patr\u00f3n."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "rationale_style": "Prioriza evitar idle de set; acepta costo de transporte si reduce interrupciones log\u00edsticas."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2
+        },
+        "metrics": {
+          "cost_usd": 1186012.0,
+          "cost_with_pending_usd": 1500012.0,
+          "stages_done": 21,
+          "stages_pending": 13,
+          "set_idle_h": 137.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.8136363636363637,
+          "inadmissible": 0,
+          "mass_error_t": 9.094947017729282e-13,
+          "deliveries": 154,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.2926,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6176,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "continuity",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "continuity",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_cost",
+        "label": "Perfil-Sim Costo",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "supuesto de descarga cuestionado",
+          "parameter": "unload_h",
+          "source": "flowiq",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "related_experiences": [
+            "good_0",
+            "good_1",
+            "good_2"
+          ],
+          "context_diffs": [
+            "believed=0.5"
+          ],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 2317.567567567567,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "pending_human",
+          "applicability": "validated_context",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": 3.9729729729729724,
+          "score_confidence": 0.7,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331",
+            "night-day=0.700",
+            "reject:bad_water:material_incompatible",
+            "reject:obsolete:source_was_inadmissible",
+            "accept:good_0",
+            "accept:good_1",
+            "accept:good_2",
+            "selected:good_0"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_cost",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "cost",
+            "weights": {
+              "continuity": 0.2,
+              "cost": 0.55,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.25,
+            "hypothesis_bias": "mean",
+            "use_memory": true,
+            "use_applicability_filter": true,
+            "allow_night_model": false
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 FlowIQ (eventos + memoria + filtro de aplicabilidad).",
+            "Sesgo mean \u2192 unload escalar = media observada."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "shift_effect"
+          ],
+          "rationale_style": "Prioriza costo total con pendiente; solo cambia el modelo si la desviaci\u00f3n es fuerte."
+        },
+        "belief_after": {
+          "unload_h": 0.831,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1191708.0,
+          "cost_with_pending_usd": 1505708.0,
+          "stages_done": 21,
+          "stages_pending": 13,
+          "set_idle_h": 137.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.8202614379084967,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 153,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.6426,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6176,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "cost",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "cost",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_conservative",
+        "label": "Perfil-Sim Conservador",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "media de descarga distinta al supuesto",
+          "parameter": "unload_h",
+          "source": "mean_unload",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "unload_mal_calibrado"
+          ],
+          "related_experiences": [],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {},
+          "uncertainty": "media",
+          "impact_estimate_usd": 1655.4054054054052,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "global",
+          "classification": "none",
+          "score_performance": NaN,
+          "score_opportunity": 3.3108108108108105,
+          "score_confidence": 0.6,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_conservative",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "compliance",
+            "weights": {
+              "continuity": 0.25,
+              "cost": 0.25,
+              "compliance": 0.35
+            },
+            "min_deviation_to_act": 0.4,
+            "hypothesis_bias": "none",
+            "use_memory": false,
+            "use_applicability_filter": true,
+            "allow_night_model": false
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Sesgo none \u2192 no proponer cambio salvo forzado por desviaci\u00f3n extrema."
+          ],
+          "proposed_strategy": {},
+          "classification": "none",
+          "hypotheses": [
+            "unload_mal_calibrado"
+          ],
+          "rationale_style": "Prefiere mantener el modelo vigente salvo evidencia fuerte; no usa memoria."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1208460.0,
+          "cost_with_pending_usd": 1570460.0,
+          "stages_done": 19,
+          "stages_pending": 15,
+          "set_idle_h": 139.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.815686274509804,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 153,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.4453,
+          "continuity": 0.0,
+          "cost_score": 0.9987,
+          "compliance": 0.5588,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "compliance",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "compliance",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [],
+        "new_knowledge": {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_explorer",
+        "label": "Perfil-Sim Explorador",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "patron_sistematico_descarga",
+          "parameter": "unload_h",
+          "source": "structured_memory",
+          "deviation": 0.33108108108108103,
+          "hypotheses": [
+            "shift_effect",
+            "exp:good_0"
+          ],
+          "related_experiences": [
+            "good_0",
+            "bad_water",
+            "obsolete",
+            "good_1",
+            "good_2"
+          ],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 1986.4864864864862,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "unchecked",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": 3.9729729729729724,
+          "score_confidence": 0.55,
+          "reasons": [
+            "mean=0.831",
+            "dev=0.331",
+            "night-day=0.700",
+            "took:good_0"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_explorer",
+          "shared_inputs": {
+            "n_unload_events": 74,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "balanced",
+            "weights": {
+              "continuity": 0.35,
+              "cost": 0.3,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.12,
+            "hypothesis_bias": "auto",
+            "use_memory": true,
+            "use_applicability_filter": false,
+            "allow_night_model": true
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 memoria estructurada SIN filtro duro de aplicabilidad."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "shift_effect",
+            "exp:good_0"
+          ],
+          "rationale_style": "Explora agresivamente alternativas; puede aceptar experiencias dudosas (sin filtro duro)."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2
+        },
+        "metrics": {
+          "cost_usd": 1186012.0,
+          "cost_with_pending_usd": 1500012.0,
+          "stages_done": 21,
+          "stages_pending": 13,
+          "set_idle_h": 137.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.8136363636363637,
+          "inadmissible": 0,
+          "mass_error_t": 9.094947017729282e-13,
+          "deliveries": 154,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.3926,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6176,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "balanced",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "balanced",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        }
+      }
+    ],
+    "comparison": {
+      "shared_information": {
+        "n_unload_events": 74,
+        "belief_unload_h": 0.5,
+        "belief_unload_night_h": null,
+        "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+      },
+      "n_profiles": 4,
+      "best_by_cost": "sim_continuity",
+      "best_by_continuity": "sim_continuity",
+      "best_by_pending_work": "sim_continuity",
+      "tradeoffs": [],
+      "recommend_investigate": {
+        "profile_id": "sim_continuity",
+        "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+        "cost_with_pending_usd": 1500012.0,
+        "can_be_superseded": true,
+        "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+      },
+      "knowledge_from_each": [
+        {
+          "profile_id": "sim_continuity",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.5, 'unload_night_h': 1.2, 'reason': 'shift'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "continuity",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_cost",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.831, 'reason': 'mean_bias'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "cost",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_conservative",
+          "kind": "negative_or_abstention",
+          "summary": "No propuso cambio o evidencia insuficiente \u2014 experiencia negativa/abstenci\u00f3n \u00fatil."
+        },
+        {
+          "profile_id": "sim_explorer",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.5, 'unload_night_h': 1.2, 'reason': 'shift'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "balanced",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        }
+      ],
+      "collective_memory_candidates": [
+        {
+          "experience_draft_id": "exp_sim_continuity",
+          "profile_id": "sim_continuity",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_cost",
+          "profile_id": "sim_cost",
+          "decision": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "outcome_cost": 1505708.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_conservative",
+          "profile_id": "sim_conservative",
+          "decision": "keep_model",
+          "outcome_cost": 1570460.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_explorer",
+          "profile_id": "sim_explorer",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        }
+      ],
+      "supersession_policy": "El conocimiento colectivo es versionado. Una estrategia nueva evaluada con el mismo optimizador puede reemplazar a la mejor conocida si mejora el objetivo autorizado sin violar restricciones duras \u2014 incluso cuestionando experiencias anteriores.",
+      "no_engineer_ranking": true
+    },
+    "future_decision_potential": {
+      "baseline_cost": 1568460.0,
+      "best_strategy_cost": 1500012.0,
+      "potential_improvement_usd": 68448.0,
+      "potential_improvement_pct": 0.04364025859760529,
+      "classification": "VALIDATED_EXPERIMENTAL"
+    },
+    "answers": {
+      "1_shared_information": {
+        "n_unload_events": 74,
+        "belief_unload_h": 0.5,
+        "belief_unload_night_h": null,
+        "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+      },
+      "2_different_criteria": [
+        {
+          "profile_id": "sim_continuity",
+          "objective": "continuity",
+          "weights": {
+            "continuity": 0.55,
+            "cost": 0.2,
+            "compliance": 0.15
+          },
+          "threshold": 0.1
+        },
+        {
+          "profile_id": "sim_cost",
+          "objective": "cost",
+          "weights": {
+            "continuity": 0.2,
+            "cost": 0.55,
+            "compliance": 0.15
+          },
+          "threshold": 0.25
+        },
+        {
+          "profile_id": "sim_conservative",
+          "objective": "compliance",
+          "weights": {
+            "continuity": 0.25,
+            "cost": 0.25,
+            "compliance": 0.35
+          },
+          "threshold": 0.4
+        },
+        {
+          "profile_id": "sim_explorer",
+          "objective": "balanced",
+          "weights": {
+            "continuity": 0.35,
+            "cost": 0.3,
+            "compliance": 0.15
+          },
+          "threshold": 0.12
+        }
+      ],
+      "3_strategies": [
+        {
+          "profile_id": "sim_continuity",
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        },
+        {
+          "profile_id": "sim_cost",
+          "strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          }
+        },
+        {
+          "profile_id": "sim_conservative",
+          "strategy": "keep_model"
+        },
+        {
+          "profile_id": "sim_explorer",
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          }
+        }
+      ],
+      "4_results": [
+        {
+          "profile_id": "sim_continuity",
+          "cost_with_pending_usd": 1500012.0,
+          "set_idle_h": 137.25,
+          "stages_pending": 13,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_cost",
+          "cost_with_pending_usd": 1505708.0,
+          "set_idle_h": 137.25,
+          "stages_pending": 13,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_conservative",
+          "cost_with_pending_usd": 1570460.0,
+          "set_idle_h": 139.5,
+          "stages_pending": 15,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_explorer",
+          "cost_with_pending_usd": 1500012.0,
+          "set_idle_h": 137.25,
+          "stages_pending": 13,
+          "solver_calls": 72
+        }
+      ],
+      "5_constraints": [
+        {
+          "profile_id": "sim_continuity",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_cost",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_conservative",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_explorer",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        }
+      ],
+      "6_new_knowledge": [
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "profile_id": "sim_continuity"
+        },
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "profile_id": "sim_cost"
+        },
+        {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          },
+          "profile_id": "sim_conservative"
+        },
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "profile_id": "sim_explorer"
+        }
+      ],
+      "7_worth_investigating": {
+        "profile_id": "sim_continuity",
+        "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+        "cost_with_pending_usd": 1500012.0,
+        "can_be_superseded": true,
+        "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+      },
+      "8_stops_applicable": [
+        {
+          "profile_id": "sim_continuity",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_cost",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        },
+        {
+          "profile_id": "sim_conservative",
+          "when": []
+        },
+        {
+          "profile_id": "sim_explorer",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        }
+      ],
+      "9_future_improvement": {
+        "baseline_cost": 1568460.0,
+        "best_strategy_cost": 1500012.0,
+        "potential_improvement_usd": 68448.0,
+        "potential_improvement_pct": 0.04364025859760529,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "10_collective_memory": [
+        {
+          "experience_draft_id": "exp_sim_continuity",
+          "profile_id": "sim_continuity",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_cost",
+          "profile_id": "sim_cost",
+          "decision": {
+            "unload_h": 0.831,
+            "reason": "mean_bias"
+          },
+          "outcome_cost": 1505708.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_conservative",
+          "profile_id": "sim_conservative",
+          "decision": "keep_model",
+          "outcome_cost": 1570460.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_explorer",
+          "profile_id": "sim_explorer",
+          "decision": {
+            "unload_h": 0.5,
+            "unload_night_h": 1.2,
+            "reason": "shift"
+          },
+          "outcome_cost": 1500012.0,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        }
+      ]
+    }
+  },
+  "C_sin_mejora": {
+    "demo_id": "C_sin_mejora",
+    "lab_scenario_id": 17,
+    "family": "adequate",
+    "mechanism_hidden_from_profiles": true,
+    "shared_observation_n": 82,
+    "optimizer": "OR-Tools CP-SAT (mismo para todos)",
+    "baseline": {
+      "cost_usd": 1171249.831695727,
+      "cost_with_pending_usd": 1435249.831695727,
+      "stages_done": 23,
+      "stages_pending": 11,
+      "set_idle_h": 133.5,
+      "set_interrupt_h": 4.0,
+      "mean_obs_unload_h": 0.4987200862336995,
+      "inadmissible": 0,
+      "mass_error_t": 0.0,
+      "deliveries": 171,
+      "solver_calls": 72,
+      "solver_optimal": 72,
+      "solver_feasible": 0,
+      "solver_fallback": 0,
+      "last_solver_status": "OPTIMAL",
+      "horizon_h": 72.0
+    },
+    "profiles": [
+      {
+        "profile_id": "sim_continuity",
+        "label": "Perfil-Sim Continuidad",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "continuity",
+        "weight_continuity": 0.55,
+        "weight_cost": 0.2,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.1,
+        "prefer_abstention_when_uncertain": false,
+        "allow_night_model": true,
+        "use_memory": true,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "shift",
+        "rationale_style": "Prioriza evitar idle de set; acepta costo de transporte si reduce interrupciones log\u00edsticas.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_cost",
+        "label": "Perfil-Sim Costo",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "cost",
+        "weight_continuity": 0.2,
+        "weight_cost": 0.55,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.25,
+        "prefer_abstention_when_uncertain": true,
+        "allow_night_model": false,
+        "use_memory": true,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "mean",
+        "rationale_style": "Prioriza costo total con pendiente; solo cambia el modelo si la desviaci\u00f3n es fuerte.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_conservative",
+        "label": "Perfil-Sim Conservador",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "compliance",
+        "weight_continuity": 0.25,
+        "weight_cost": 0.25,
+        "weight_compliance": 0.35,
+        "min_deviation_to_act": 0.4,
+        "prefer_abstention_when_uncertain": true,
+        "allow_night_model": false,
+        "use_memory": false,
+        "use_applicability_filter": true,
+        "hypothesis_bias": "none",
+        "rationale_style": "Prefiere mantener el modelo vigente salvo evidencia fuerte; no usa memoria.",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      },
+      {
+        "profile_id": "sim_explorer",
+        "label": "Perfil-Sim Explorador",
+        "classification": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "primary_objective": "balanced",
+        "weight_continuity": 0.35,
+        "weight_cost": 0.3,
+        "weight_compliance": 0.15,
+        "min_deviation_to_act": 0.12,
+        "prefer_abstention_when_uncertain": false,
+        "allow_night_model": true,
+        "use_memory": true,
+        "use_applicability_filter": false,
+        "hypothesis_bias": "auto",
+        "rationale_style": "Explora agresivamente alternativas; puede aceptar experiencias dudosas (sin filtro duro).",
+        "hard": {
+          "forbid_negative_inventory": true,
+          "forbid_overfill_pad": true,
+          "max_inadmissible": 0,
+          "require_mass_balance": true,
+          "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+        }
+      }
+    ],
+    "runs": [
+      {
+        "profile_id": "sim_continuity",
+        "label": "Perfil-Sim Continuidad",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "sin oportunidad adicional detectable",
+          "parameter": "unload_h",
+          "source": "flowiq",
+          "deviation": 0.001178054316465782,
+          "hypotheses": [
+            "modelo_adecuado"
+          ],
+          "related_experiences": [
+            "good_1",
+            "good_2",
+            "good_0",
+            "bad_water",
+            "obsolete"
+          ],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {},
+          "uncertainty": "baja",
+          "impact_estimate_usd": 0.0,
+          "implement_cost_usd": 0.0,
+          "validation_state": "no_change",
+          "applicability": "ok",
+          "classification": "none",
+          "score_performance": NaN,
+          "score_opportunity": 0.0,
+          "score_confidence": 0.75,
+          "reasons": [
+            "mean=0.501",
+            "believed=0.5",
+            "reject:good_1:model_already_adequate",
+            "reject:good_2:model_already_adequate",
+            "reject:good_0:model_already_adequate",
+            "reject:bad_water:material_incompatible",
+            "reject:obsolete:source_was_inadmissible",
+            "guard:adequate"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_continuity",
+          "shared_inputs": {
+            "n_unload_events": 82,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "continuity",
+            "weights": {
+              "continuity": 0.55,
+              "cost": 0.2,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.1,
+            "hypothesis_bias": "shift",
+            "use_memory": true,
+            "use_applicability_filter": true,
+            "allow_night_model": true
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 FlowIQ (eventos + memoria + filtro de aplicabilidad)."
+          ],
+          "proposed_strategy": {},
+          "classification": "none",
+          "hypotheses": [
+            "modelo_adecuado"
+          ],
+          "rationale_style": "Prioriza evitar idle de set; acepta costo de transporte si reduce interrupciones log\u00edsticas."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1171249.831695727,
+          "cost_with_pending_usd": 1435249.831695727,
+          "stages_done": 23,
+          "stages_pending": 11,
+          "set_idle_h": 133.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.4987200862336995,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 171,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.3015,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6765,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "continuity",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "continuity",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [],
+        "new_knowledge": {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_cost",
+        "label": "Perfil-Sim Costo",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "sin oportunidad adicional detectable",
+          "parameter": "unload_h",
+          "source": "flowiq",
+          "deviation": 0.001178054316465782,
+          "hypotheses": [
+            "modelo_adecuado"
+          ],
+          "related_experiences": [
+            "good_1",
+            "good_2",
+            "good_0",
+            "bad_water",
+            "obsolete"
+          ],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {},
+          "uncertainty": "baja",
+          "impact_estimate_usd": 0.0,
+          "implement_cost_usd": 0.0,
+          "validation_state": "no_change",
+          "applicability": "ok",
+          "classification": "none",
+          "score_performance": NaN,
+          "score_opportunity": 0.0,
+          "score_confidence": 0.75,
+          "reasons": [
+            "mean=0.501",
+            "believed=0.5",
+            "reject:good_1:model_already_adequate",
+            "reject:good_2:model_already_adequate",
+            "reject:good_0:model_already_adequate",
+            "reject:bad_water:material_incompatible",
+            "reject:obsolete:source_was_inadmissible",
+            "guard:adequate"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_cost",
+          "shared_inputs": {
+            "n_unload_events": 82,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "cost",
+            "weights": {
+              "continuity": 0.2,
+              "cost": 0.55,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.25,
+            "hypothesis_bias": "mean",
+            "use_memory": true,
+            "use_applicability_filter": true,
+            "allow_night_model": false
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 FlowIQ (eventos + memoria + filtro de aplicabilidad)."
+          ],
+          "proposed_strategy": {},
+          "classification": "none",
+          "hypotheses": [
+            "modelo_adecuado"
+          ],
+          "rationale_style": "Prioriza costo total con pendiente; solo cambia el modelo si la desviaci\u00f3n es fuerte."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1171249.831695727,
+          "cost_with_pending_usd": 1435249.831695727,
+          "stages_done": 23,
+          "stages_pending": 11,
+          "set_idle_h": 133.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.4987200862336995,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 171,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.6515,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6765,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "cost",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "cost",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [],
+        "new_knowledge": {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_conservative",
+        "label": "Perfil-Sim Conservador",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "descarga alineada con el modelo",
+          "parameter": "unload_h",
+          "source": "mean_unload",
+          "deviation": 0.001178054316465782,
+          "hypotheses": [
+            "modelo_adecuado",
+            "ruido"
+          ],
+          "related_experiences": [],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {},
+          "uncertainty": "baja",
+          "impact_estimate_usd": 0.0,
+          "implement_cost_usd": 0.0,
+          "validation_state": "no_change",
+          "applicability": "ok",
+          "classification": "none",
+          "score_performance": NaN,
+          "score_opportunity": NaN,
+          "score_confidence": 0.7,
+          "reasons": [
+            "mean=0.501",
+            "believed=0.5"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_conservative",
+          "shared_inputs": {
+            "n_unload_events": 82,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "compliance",
+            "weights": {
+              "continuity": 0.25,
+              "cost": 0.25,
+              "compliance": 0.35
+            },
+            "min_deviation_to_act": 0.4,
+            "hypothesis_bias": "none",
+            "use_memory": false,
+            "use_applicability_filter": true,
+            "allow_night_model": false
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Sesgo none \u2192 no proponer cambio salvo forzado por desviaci\u00f3n extrema."
+          ],
+          "proposed_strategy": {},
+          "classification": "none",
+          "hypotheses": [
+            "modelo_adecuado",
+            "ruido"
+          ],
+          "rationale_style": "Prefiere mantener el modelo vigente salvo evidencia fuerte; no usa memoria."
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1171249.831695727,
+          "cost_with_pending_usd": 1435249.831695727,
+          "stages_done": 23,
+          "stages_pending": 11,
+          "set_idle_h": 133.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.4987200862336995,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 171,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.4868,
+          "continuity": 0.0,
+          "cost_score": 1.0,
+          "compliance": 0.6765,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "compliance",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "compliance",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [],
+        "new_knowledge": {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          }
+        }
+      },
+      {
+        "profile_id": "sim_explorer",
+        "label": "Perfil-Sim Explorador",
+        "classification_profile": "SIMULATED",
+        "disclaimer": "Perfil computacional simulado. No representa un ingeniero real ni experiencia profesional.",
+        "opportunity": {
+          "problem": "descarga alineada con el modelo",
+          "parameter": "unload_h",
+          "source": "structured_memory",
+          "deviation": 0.001178054316465782,
+          "hypotheses": [
+            "modelo_adecuado",
+            "ruido",
+            "exp:good_1"
+          ],
+          "related_experiences": [
+            "good_1",
+            "good_2",
+            "good_0",
+            "bad_water",
+            "obsolete"
+          ],
+          "context_diffs": [],
+          "missing_info": [],
+          "proposed_change": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          },
+          "uncertainty": "media",
+          "impact_estimate_usd": 0.0,
+          "implement_cost_usd": 2000.0,
+          "validation_state": "candidate",
+          "applicability": "unchecked",
+          "classification": "candidate",
+          "score_performance": NaN,
+          "score_opportunity": NaN,
+          "score_confidence": 0.55,
+          "reasons": [
+            "mean=0.501",
+            "believed=0.5",
+            "took:good_1"
+          ]
+        },
+        "reasoning": {
+          "profile_id": "sim_explorer",
+          "shared_inputs": {
+            "n_unload_events": 82,
+            "belief_unload_h": 0.5,
+            "belief_unload_night_h": null,
+            "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+          },
+          "criterion": {
+            "primary_objective": "balanced",
+            "weights": {
+              "continuity": 0.35,
+              "cost": 0.3,
+              "compliance": 0.15
+            },
+            "min_deviation_to_act": 0.12,
+            "hypothesis_bias": "auto",
+            "use_memory": true,
+            "use_applicability_filter": false,
+            "allow_night_model": true
+          },
+          "hard_constraints": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "steps": [
+            "Us\u00f3 memoria estructurada SIN filtro duro de aplicabilidad.",
+            "Act\u00faa pese a desviaci\u00f3n moderada (|d|=0.001) por objetivo balanced."
+          ],
+          "proposed_strategy": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          },
+          "classification": "candidate",
+          "hypotheses": [
+            "modelo_adecuado",
+            "ruido",
+            "exp:good_1"
+          ],
+          "rationale_style": "Explora agresivamente alternativas; puede aceptar experiencias dudosas (sin filtro duro)."
+        },
+        "belief_after": {
+          "unload_h": 0.9,
+          "unload_night_h": null
+        },
+        "metrics": {
+          "cost_usd": 1171707.771007611,
+          "cost_with_pending_usd": 1437707.771007611,
+          "stages_done": 23,
+          "stages_pending": 11,
+          "set_idle_h": 133.25,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.4989035136056816,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 169,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0
+        },
+        "score": {
+          "utility_under_profile": 0.401,
+          "continuity": 0.0,
+          "cost_score": 0.9983,
+          "compliance": 0.6765,
+          "constraints_ok": true,
+          "inadmissible": 0,
+          "primary_objective": "balanced",
+          "note": "Utilidad contextual del perfil \u2014 no es ranking de ingenieros."
+        },
+        "applicability_conditions": {
+          "material": "sand",
+          "objective": "balanced",
+          "model_version": "v3"
+        },
+        "stops_being_applicable_when": [
+          "Si el material deja de ser arena",
+          "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+          "Si aparecen restricciones duras violadas en replay",
+          "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+        ],
+        "new_knowledge": {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          }
+        }
+      }
+    ],
+    "comparison": {
+      "shared_information": {
+        "n_unload_events": 82,
+        "belief_unload_h": 0.5,
+        "belief_unload_night_h": null,
+        "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+      },
+      "n_profiles": 4,
+      "best_by_cost": "sim_continuity",
+      "best_by_continuity": "sim_explorer",
+      "best_by_pending_work": "sim_continuity",
+      "tradeoffs": [
+        {
+          "type": "objective_conflict",
+          "best_cost_profile": "sim_continuity",
+          "best_continuity_profile": "sim_explorer",
+          "message": "No hay una \u00fanica estrategia superior: una minimiza costo y otra minimiza idle. La elecci\u00f3n depende del objetivo autorizado."
+        }
+      ],
+      "recommend_investigate": {
+        "profile_id": "sim_continuity",
+        "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+        "cost_with_pending_usd": 1435249.831695727,
+        "can_be_superseded": true,
+        "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+      },
+      "knowledge_from_each": [
+        {
+          "profile_id": "sim_continuity",
+          "kind": "negative_or_abstention",
+          "summary": "No propuso cambio o evidencia insuficiente \u2014 experiencia negativa/abstenci\u00f3n \u00fatil."
+        },
+        {
+          "profile_id": "sim_cost",
+          "kind": "negative_or_abstention",
+          "summary": "No propuso cambio o evidencia insuficiente \u2014 experiencia negativa/abstenci\u00f3n \u00fatil."
+        },
+        {
+          "profile_id": "sim_conservative",
+          "kind": "negative_or_abstention",
+          "summary": "No propuso cambio o evidencia insuficiente \u2014 experiencia negativa/abstenci\u00f3n \u00fatil."
+        },
+        {
+          "profile_id": "sim_explorer",
+          "kind": "positive_candidate",
+          "summary": "Propuso {'unload_h': 0.9, 'from_experience': 'good_1'}",
+          "applicability_conditions": {
+            "material": "sand",
+            "objective": "balanced",
+            "model_version": "v3"
+          },
+          "stops_being_applicable_when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        }
+      ],
+      "collective_memory_candidates": [
+        {
+          "experience_draft_id": "exp_sim_continuity",
+          "profile_id": "sim_continuity",
+          "decision": "keep_model",
+          "outcome_cost": 1435249.831695727,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_cost",
+          "profile_id": "sim_cost",
+          "decision": "keep_model",
+          "outcome_cost": 1435249.831695727,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_conservative",
+          "profile_id": "sim_conservative",
+          "decision": "keep_model",
+          "outcome_cost": 1435249.831695727,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_explorer",
+          "profile_id": "sim_explorer",
+          "decision": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          },
+          "outcome_cost": 1437707.771007611,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        }
+      ],
+      "supersession_policy": "El conocimiento colectivo es versionado. Una estrategia nueva evaluada con el mismo optimizador puede reemplazar a la mejor conocida si mejora el objetivo autorizado sin violar restricciones duras \u2014 incluso cuestionando experiencias anteriores.",
+      "no_engineer_ranking": true
+    },
+    "future_decision_potential": {
+      "baseline_cost": 1435249.831695727,
+      "best_strategy_cost": 1435249.831695727,
+      "potential_improvement_usd": 0.0,
+      "potential_improvement_pct": 0.0,
+      "classification": "VALIDATED_EXPERIMENTAL"
+    },
+    "answers": {
+      "1_shared_information": {
+        "n_unload_events": 82,
+        "belief_unload_h": 0.5,
+        "belief_unload_night_h": null,
+        "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+      },
+      "2_different_criteria": [
+        {
+          "profile_id": "sim_continuity",
+          "objective": "continuity",
+          "weights": {
+            "continuity": 0.55,
+            "cost": 0.2,
+            "compliance": 0.15
+          },
+          "threshold": 0.1
+        },
+        {
+          "profile_id": "sim_cost",
+          "objective": "cost",
+          "weights": {
+            "continuity": 0.2,
+            "cost": 0.55,
+            "compliance": 0.15
+          },
+          "threshold": 0.25
+        },
+        {
+          "profile_id": "sim_conservative",
+          "objective": "compliance",
+          "weights": {
+            "continuity": 0.25,
+            "cost": 0.25,
+            "compliance": 0.35
+          },
+          "threshold": 0.4
+        },
+        {
+          "profile_id": "sim_explorer",
+          "objective": "balanced",
+          "weights": {
+            "continuity": 0.35,
+            "cost": 0.3,
+            "compliance": 0.15
+          },
+          "threshold": 0.12
+        }
+      ],
+      "3_strategies": [
+        {
+          "profile_id": "sim_continuity",
+          "strategy": "keep_model"
+        },
+        {
+          "profile_id": "sim_cost",
+          "strategy": "keep_model"
+        },
+        {
+          "profile_id": "sim_conservative",
+          "strategy": "keep_model"
+        },
+        {
+          "profile_id": "sim_explorer",
+          "strategy": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          }
+        }
+      ],
+      "4_results": [
+        {
+          "profile_id": "sim_continuity",
+          "cost_with_pending_usd": 1435249.831695727,
+          "set_idle_h": 133.5,
+          "stages_pending": 11,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_cost",
+          "cost_with_pending_usd": 1435249.831695727,
+          "set_idle_h": 133.5,
+          "stages_pending": 11,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_conservative",
+          "cost_with_pending_usd": 1435249.831695727,
+          "set_idle_h": 133.5,
+          "stages_pending": 11,
+          "solver_calls": 72
+        },
+        {
+          "profile_id": "sim_explorer",
+          "cost_with_pending_usd": 1437707.771007611,
+          "set_idle_h": 133.25,
+          "stages_pending": 11,
+          "solver_calls": 72
+        }
+      ],
+      "5_constraints": [
+        {
+          "profile_id": "sim_continuity",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_cost",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_conservative",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        },
+        {
+          "profile_id": "sim_explorer",
+          "hard": {
+            "forbid_negative_inventory": true,
+            "forbid_overfill_pad": true,
+            "max_inadmissible": 0,
+            "require_mass_balance": true,
+            "notes": "F\u00edsicas/seguridad de laboratorio; no configurables por preferencia"
+          },
+          "respected": true
+        }
+      ],
+      "6_new_knowledge": [
+        {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          },
+          "profile_id": "sim_continuity"
+        },
+        {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          },
+          "profile_id": "sim_cost"
+        },
+        {
+          "positive": false,
+          "negative_or_abstention": true,
+          "strategy": {
+            "action": "keep_model"
+          },
+          "profile_id": "sim_conservative"
+        },
+        {
+          "positive": true,
+          "negative_or_abstention": false,
+          "strategy": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          },
+          "profile_id": "sim_explorer"
+        }
+      ],
+      "7_worth_investigating": {
+        "profile_id": "sim_continuity",
+        "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+        "cost_with_pending_usd": 1435249.831695727,
+        "can_be_superseded": true,
+        "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+      },
+      "8_stops_applicable": [
+        {
+          "profile_id": "sim_continuity",
+          "when": []
+        },
+        {
+          "profile_id": "sim_cost",
+          "when": []
+        },
+        {
+          "profile_id": "sim_conservative",
+          "when": []
+        },
+        {
+          "profile_id": "sim_explorer",
+          "when": [
+            "Si el material deja de ser arena",
+            "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+            "Si aparecen restricciones duras violadas en replay",
+            "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+          ]
+        }
+      ],
+      "9_future_improvement": {
+        "baseline_cost": 1435249.831695727,
+        "best_strategy_cost": 1435249.831695727,
+        "potential_improvement_usd": 0.0,
+        "potential_improvement_pct": 0.0,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "10_collective_memory": [
+        {
+          "experience_draft_id": "exp_sim_continuity",
+          "profile_id": "sim_continuity",
+          "decision": "keep_model",
+          "outcome_cost": 1435249.831695727,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_cost",
+          "profile_id": "sim_cost",
+          "decision": "keep_model",
+          "outcome_cost": 1435249.831695727,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_conservative",
+          "profile_id": "sim_conservative",
+          "decision": "keep_model",
+          "outcome_cost": 1435249.831695727,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        },
+        {
+          "experience_draft_id": "exp_sim_explorer",
+          "profile_id": "sim_explorer",
+          "decision": {
+            "unload_h": 0.9,
+            "from_experience": "good_1"
+          },
+          "outcome_cost": 1437707.771007611,
+          "constraints_ok": true,
+          "evidence_level": "simulated",
+          "version_tag": "collective_v3_criteria"
+        }
+      ]
+    }
+  }
+}

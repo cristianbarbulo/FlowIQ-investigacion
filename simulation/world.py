@@ -15,12 +15,21 @@ class OperationalBelief:
     """Parámetros que cree el software logístico."""
 
     unload_h: float = 0.5
+    unload_night_h: float | None = None  # si set, ciclo depende de hora (mejora no escalar)
     load_h: float = 0.75
     speed_kmh: float = 40.0
     truck_capacity_t: float = 30.0
     sand_per_stage_t: float = 232.0
     stages_per_day: float = 8.0
     notes: str = "creencia inicial"
+
+    def believed_unload_at(self, t_h: float) -> float:
+        if self.unload_night_h is None:
+            return self.unload_h
+        hour = t_h % 24.0
+        if hour >= 18.0 or hour < 6.0:
+            return float(self.unload_night_h)
+        return self.unload_h
 
 
 @dataclass

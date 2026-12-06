@@ -1,0 +1,12 @@
+{
+  "C_events": {
+    "n": 12,
+    "detect_ok_rate": 1.0,
+    "false_positive_rate": 0.0
+  },
+  "E_flowiq": {
+    "n": 12,
+    "detect_ok_rate": 1.0,
+    "false_positive_rate": 0.0
+  }
+}

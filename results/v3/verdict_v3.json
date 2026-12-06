@@ -1,0 +1,25 @@
+{
+  "protocol": "EXPERIMENT_PROTOCOL_V3",
+  "optimizer": "OR-Tools CP-SAT via policy_ortools",
+  "total_solver_calls": 9857,
+  "reference_selected_on_dev": "C_events",
+  "E_pct_vs_ref_eval": 0.0,
+  "E_boot_mean": [
+    -666.6666666666666,
+    1190.3333333333333
+  ],
+  "E_false_positive_rate_eval": 0.0,
+  "E_detect_ok_rate_eval": 0.75,
+  "D_false_positive_rate_eval": 0.3333333333333333,
+  "criteria_economic_5pct": false,
+  "criteria_fp_controlled": true,
+  "human_productivity_30pct": "N/A \u2014 sin sujetos",
+  "collaboration": [
+    {
+      "condition": "export_ok_price_blocked",
+      "private_denied": 1,
+      "export_ok": 1,
+      "price_blocked": 1
+    }
+  ]
+}

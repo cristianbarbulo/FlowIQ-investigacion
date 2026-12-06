@@ -24,6 +24,13 @@ Fecha de acceso: 2026-12-06.
 - Notas de junio 2026 sobre etapas y arena en Vaca Muerta: cifras de prensa; dos medios se contradicen sobre si las etapas caídas fueron por logística. No se usan para monetizar pérdidas de cuenca.
 - Tiempos Entre Ríos–Neuquén 70–75 h vs 48 h: una sola línea informativa replicada; **REFERENCE débil / hipótesis de riesgo**.
 
+## Calibración V3 (reproducible)
+
+- Script implícito → `data/calibration/vm_distributions_v3.json`
+- Manifiesto → `data/manifests/DATA_PROVENANCE_MANIFEST.json`
+- n calibración VM: 2871 · p50 arena/etapa: **232.286 t** (no hardcodeada en UI)
+- Limitación explícita: el Adjunto IV **no** trae tiempos de descarga, GPS, pedidos ni costos contractuales.
+
 ## Clasificación
 
 | Variable en el laboratorio | Clase |
