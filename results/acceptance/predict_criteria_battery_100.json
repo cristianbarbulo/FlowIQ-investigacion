@@ -1,0 +1,1595 @@
+{
+  "summary": {
+    "generated_at": "2026-12-06T21:22:35.819581+00:00",
+    "n": 100,
+    "n_ok": 100,
+    "n_fail": 0,
+    "pass_rate": 1.0,
+    "llm_smoke": {
+      "text": "Necesito separar las llegadas porque se me juntan en boca de pozo y dejar buffer de arena",
+      "interpreter": "llm_investigator+compiler",
+      "compile_status": "OK",
+      "llm": {
+        "used": true,
+        "status": "OK",
+        "mode": "llm_investigator_openai",
+        "tools_used": [
+          "compile_strategy_proposal"
+        ],
+        "answer": "La estrategia propuesta se ha compilado correctamente y se detalla a continuación:\n\n**Título:** Estrategia propuesta: escalonamiento + inventario preventivo  \n**Objetivo:** Balanceado\n\n**Cambios propuestos:**\n1. **Escalonar llegadas:** Establecer un intervalo mínimo de 15 minutos entre las llegadas (0.25 horas).\n2. **Buffer preventivo de inventario:** Implementar un inventario de seguridad de 0.5 etapas.\n\nEsta estrategia busca separar las llegadas en boca de pozo y mantener un buffer de arena para evitar congestiones.\n\n**Requiere confirmación:** ¿Deseas proceder con la evaluación de esta estrategia?",
+        "fallback": false
+      },
+      "caps": [
+        "congestion_queues",
+        "inventory_policy"
+      ]
+    },
+    "predict_modules": {
+      "A_mejora": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      },
+      "B_incompatible": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      },
+      "C_sin_mejora": {
+        "n_risks": 1,
+        "top": "memory_misapplication"
+      }
+    },
+    "failures": [],
+    "dictamen": "PASS"
+  },
+  "rows": [
+    {
+      "id": "CRIT-001",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Reducir a una posición durante el cambio de cuadrilla",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-002",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Escalonar las llegadas de unidades",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-003",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Aumentar el stock preventivo por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-004",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Tres posiciones de descarga por la tarde",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-005",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Reducir a una posición en cambio de cuadrilla, escalonar llegadas y aumentar el stock preventivo",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "crew_availability",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-006",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Probar descarga triple a la tarde",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-007",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Priorizar continuidad con un límite económico por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-008",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Simular logística de agua completa y cuadrillas de fractura completa",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-009",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Mantener el modelo actual sin cambios",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-010",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "45 minutos de descarga nocturna",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-011",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Espaciar llegadas para no acumular cola por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-012",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Propongo: Una sola posición en cambio de turno",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-013",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Inventario preventivo para que el set no se quede sin arena",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-014",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Congestión de unidades en el pad",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-015",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "asdf qwerty sin sentido por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-016",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Quiero mejorar todo el ERP comercial live",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-017",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Descarga más lenta de noche",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-018",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Dos bahías menos en el relevo de cuadrilla",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-019",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Stock preventivo y escalonar llegadas por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-020",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Tres posiciones de descarga",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-021",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Reducir a una posición durante el cambio de cuadrilla",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-022",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Escalonar las llegadas de unidades",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-023",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Aumentar el stock preventivo por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-024",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Propongo: Tres posiciones de descarga por la tarde",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-025",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Reducir a una posición en cambio de cuadrilla, escalonar llegadas y aumentar el stock preventivo",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "crew_availability",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-026",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Probar descarga triple a la tarde",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-027",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Priorizar continuidad con un límite económico por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-028",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Simular logística de agua completa y cuadrillas de fractura completa",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-029",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Mantener el modelo actual sin cambios",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-030",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "45 minutos de descarga nocturna",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-031",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Espaciar llegadas para no acumular cola por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-032",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Una sola posición en cambio de turno",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-033",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Inventario preventivo para que el set no se quede sin arena",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-034",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Congestión de unidades en el pad",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-035",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "asdf qwerty sin sentido por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-036",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Propongo: Quiero mejorar todo el ERP comercial live",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-037",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Descarga más lenta de noche",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-038",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Dos bahías menos en el relevo de cuadrilla",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-039",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Stock preventivo y escalonar llegadas por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-040",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Tres posiciones de descarga",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-041",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Reducir a una posición durante el cambio de cuadrilla",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-042",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Escalonar las llegadas de unidades",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-043",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Aumentar el stock preventivo por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-044",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Tres posiciones de descarga por la tarde",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-045",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Reducir a una posición en cambio de cuadrilla, escalonar llegadas y aumentar el stock preventivo",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "crew_availability",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-046",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Probar descarga triple a la tarde",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-047",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Priorizar continuidad con un límite económico por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-048",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Propongo: Simular logística de agua completa y cuadrillas de fractura completa",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-049",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Mantener el modelo actual sin cambios",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-050",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "45 minutos de descarga nocturna",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-051",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Espaciar llegadas para no acumular cola por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-052",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Una sola posición en cambio de turno",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-053",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Inventario preventivo para que el set no se quede sin arena",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-054",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Congestión de unidades en el pad",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-055",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "asdf qwerty sin sentido por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-056",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Quiero mejorar todo el ERP comercial live",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-057",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Descarga más lenta de noche",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-058",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Dos bahías menos en el relevo de cuadrilla",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-059",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Stock preventivo y escalonar llegadas por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-060",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Propongo: Tres posiciones de descarga",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-061",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Reducir a una posición durante el cambio de cuadrilla",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-062",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Escalonar las llegadas de unidades",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-063",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Aumentar el stock preventivo por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-064",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Tres posiciones de descarga por la tarde",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-065",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Reducir a una posición en cambio de cuadrilla, escalonar llegadas y aumentar el stock preventivo",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "crew_availability",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-066",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Probar descarga triple a la tarde",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-067",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Priorizar continuidad con un límite económico por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-068",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Simular logística de agua completa y cuadrillas de fractura completa",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-069",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Mantener el modelo actual sin cambios",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-070",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "45 minutos de descarga nocturna",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-071",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Espaciar llegadas para no acumular cola por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-072",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Propongo: Una sola posición en cambio de turno",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-073",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Inventario preventivo para que el set no se quede sin arena",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-074",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Congestión de unidades en el pad",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-075",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "asdf qwerty sin sentido por favor",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-076",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Quiero mejorar todo el ERP comercial live",
+      "expect": "unsupported",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "unsupported",
+        "compile_status": "UNSUPPORTED",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-077",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Descarga más lenta de noche",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "unload_regime"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-078",
+      "kind": "criteria",
+      "scenario_id": "C_sin_mejora",
+      "text": "Dos bahías menos en el relevo de cuadrilla",
+      "expect": "ambiguous",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "ambiguous",
+        "compile_status": "AMBIGUOUS",
+        "interpreter": "heuristic_typed",
+        "caps": []
+      }
+    },
+    {
+      "id": "CRIT-079",
+      "kind": "criteria",
+      "scenario_id": "A_mejora",
+      "text": "Stock preventivo y escalonar llegadas por favor",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "congestion_queues",
+          "inventory_policy"
+        ]
+      }
+    },
+    {
+      "id": "CRIT-080",
+      "kind": "criteria",
+      "scenario_id": "B_incompatible",
+      "text": "Propongo: Tres posiciones de descarga",
+      "expect": "awaiting_ok",
+      "prefer_llm": false,
+      "ok": true,
+      "detail": {
+        "bucket": "awaiting_ok",
+        "compile_status": "OK",
+        "interpreter": "heuristic_typed",
+        "caps": [
+          "crew_availability"
+        ]
+      }
+    },
+    {
+      "id": "PRED-001",
+      "kind": "predict",
+      "scenario_id": "A_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-002",
+      "kind": "predict",
+      "scenario_id": "B_incompatible",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-003",
+      "kind": "predict",
+      "scenario_id": "C_sin_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 1,
+        "top": "memory_misapplication"
+      }
+    },
+    {
+      "id": "PRED-004",
+      "kind": "predict",
+      "scenario_id": "A_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-005",
+      "kind": "predict",
+      "scenario_id": "B_incompatible",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-006",
+      "kind": "predict",
+      "scenario_id": "C_sin_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 1,
+        "top": "memory_misapplication"
+      }
+    },
+    {
+      "id": "PRED-007",
+      "kind": "predict",
+      "scenario_id": "A_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-008",
+      "kind": "predict",
+      "scenario_id": "B_incompatible",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-009",
+      "kind": "predict",
+      "scenario_id": "C_sin_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 1,
+        "top": "memory_misapplication"
+      }
+    },
+    {
+      "id": "PRED-010",
+      "kind": "predict",
+      "scenario_id": "A_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-011",
+      "kind": "predict",
+      "scenario_id": "B_incompatible",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-012",
+      "kind": "predict",
+      "scenario_id": "C_sin_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 1,
+        "top": "memory_misapplication"
+      }
+    },
+    {
+      "id": "PRED-013",
+      "kind": "predict",
+      "scenario_id": "A_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-014",
+      "kind": "predict",
+      "scenario_id": "B_incompatible",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 3,
+        "top": "material_unload_deviation"
+      }
+    },
+    {
+      "id": "PRED-015",
+      "kind": "predict",
+      "scenario_id": "C_sin_mejora",
+      "expect": "has_risks",
+      "ok": true,
+      "detail": {
+        "n_risks": 1,
+        "top": "memory_misapplication"
+      }
+    },
+    {
+      "id": "EVAL-001",
+      "kind": "evaluate",
+      "scenario_id": "A_mejora",
+      "text": "Reducir a una posición durante el cambio de cuadrilla",
+      "expect": "evaluated_has_economics",
+      "ok": true,
+      "detail": {
+        "net_benefit": -2000.0,
+        "solver_calls": 72
+      }
+    },
+    {
+      "id": "EVAL-002",
+      "kind": "evaluate",
+      "scenario_id": "A_mejora",
+      "text": "Escalonar las llegadas de unidades",
+      "expect": "evaluated_has_economics",
+      "ok": true,
+      "detail": {
+        "net_benefit": -2000.0,
+        "solver_calls": 72
+      }
+    },
+    {
+      "id": "EVAL-003",
+      "kind": "evaluate",
+      "scenario_id": "A_mejora",
+      "text": "Aumentar el stock preventivo por favor",
+      "expect": "evaluated_has_economics",
+      "ok": true,
+      "detail": {
+        "net_benefit": -2000.0,
+        "solver_calls": 72
+      }
+    },
+    {
+      "id": "EVAL-004",
+      "kind": "evaluate",
+      "scenario_id": "A_mejora",
+      "text": "Propongo: Tres posiciones de descarga por la tarde",
+      "expect": "evaluated_has_economics",
+      "ok": true,
+      "detail": {
+        "net_benefit": -2000.0,
+        "solver_calls": 72
+      }
+    },
+    {
+      "id": "EVAL-005",
+      "kind": "evaluate",
+      "scenario_id": "A_mejora",
+      "text": "Reducir a una posición en cambio de cuadrilla, escalonar llegadas y aumentar el stock preventivo",
+      "expect": "evaluated_has_economics",
+      "ok": true,
+      "detail": {
+        "net_benefit": -2000.0,
+        "solver_calls": 72
+      }
+    }
+  ]
+}

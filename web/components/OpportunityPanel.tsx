@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   DecisionAction,
   DecisionResult,
@@ -271,6 +271,21 @@ export default function OpportunityPanel({
         : "",
   );
   const [note, setNote] = useState("");
+  const [predict, setPredict] = useState<{
+    top_risk?: { signal?: string; severity?: string; recommended_human_prompt?: string; classification?: string } | null;
+    n_risks?: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .predict(detail.demo_id)
+      .then((p) => alive && setPredict(p))
+      .catch(() => alive && setPredict(null));
+    return () => {
+      alive = false;
+    };
+  }, [detail.demo_id]);
 
   const exps = experiences.length ? experiences : detail.experiences;
   const withStatus = exps.map((e) => ({ e, st: experienceStatus(e, o.reasons ?? []) }));
@@ -325,6 +340,24 @@ export default function OpportunityPanel({
             </div>
           ))}
         </div>
+
+        {predict?.top_risk && (
+          <div className="border-b border-amber-100 bg-amber-50/60 px-3 py-2 text-[12px] text-amber-950">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold tracking-wide text-amber-900">FlowIQ Predict</span>
+              <span className="rounded border border-amber-300 bg-white px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                {predict.top_risk.severity || "risk"}
+              </span>
+              <span className="text-[10.5px] text-amber-800">hipótesis predictiva · no hecho validado</span>
+            </div>
+            <p className="mt-1 leading-snug">{predict.top_risk.signal}</p>
+            {predict.top_risk.recommended_human_prompt ? (
+              <p className="mt-1 text-[11px] text-amber-900/80">
+                Sugerencia: {predict.top_risk.recommended_human_prompt}
+              </p>
+            ) : null}
+          </div>
+        )}
 
         <Block
           title="01 · Problema identificado"

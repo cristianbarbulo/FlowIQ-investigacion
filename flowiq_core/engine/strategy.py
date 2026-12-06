@@ -163,7 +163,21 @@ def parse_natural_strategy(text: str) -> StrategyProposal:
             name_parts.append("tiempo de descarga")
 
     # Escalonamiento / congestión de cola
-    if any(k in t for k in ("escalon", "espaciar", "no acumular", "separar llegada", "stagger")):
+    if any(
+        k in t
+        for k in (
+            "escalon",
+            "espaciar",
+            "no acumular",
+            "separar llegada",
+            "separar las llegada",
+            "stagger",
+            "se me juntan",
+            "se juntan",
+            "boca de pozo",
+            "evitar cola",
+        )
+    ):
         ops.append(
             StrategyOp(
                 op=StrategyOpType.SET_DISPATCH_POLICY,

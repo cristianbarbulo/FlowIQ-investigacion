@@ -2,7 +2,7 @@
 
 **Rama:** `research-l17-acceptance`  
 **Fecha:** 2026-12-06  
-**Foco de esta actualización:** BUG CRÍTICO — criterio humano abierto desconectado del Engineering Engine
+**Foco:** FlowIQ Predict (modular) + criterio humano con LLM investigador
 
 ---
 
@@ -10,12 +10,14 @@
 
 | Ítem | Estado |
 |---|---|
-| Criterio humano abierto → Engine tipado | **CORREGIDO / VERIFICADO** |
+| FlowIQ Predict (capa anticipación) | **IMPLEMENTADO / VERIFICADO** |
+| Criterio humano → LLM investigador + compilador | **VERIFICADO** (fallback tipado) |
 | Ambigüedad ≠ mantener modelo automático | **VERIFICADO** |
 | Confirmación → OR-Tools + SimPy | **VERIFICADO** |
-| Playwright UI real | **5/5 PASS** (`web/e2e/criteria-engine.spec.ts`) |
-| pytest | **42 PASS** |
-| Superioridad económica | **NO AFIRMADA** (neto compuesto −2000 prospectivo) |
+| Batería 100 pruebas reales | **100/100 PASS** |
+| Playwright UI criterio | **5/5 PASS** |
+| pytest | **44+ PASS** |
+| Superioridad económica | **NO AFIRMADA** (neto compuesto prospectivo sigue −2000) |
 
 ---
 
@@ -120,11 +122,47 @@ Pantalla única preservada. Motor y perfiles simulados de comparación intactos.
 
 ---
 
-## 9. Cómo reproducir
+## 9. FlowIQ Predict (evolución modular)
+
+```
+Datos / integraciones
+        ↓
+FlowIQ Predict  ← NUEVO (anticipación de riesgos)
+        ↓
+Inteligencia colectiva  +  Criterio humano (LLM investigador)
+        ↓
+Engineering Engine (OR-Tools + SimPy + economía)
+        ↓
+Prevención y aprendizaje
+```
+
+- Módulo: `flowiq_core/predict/`
+- API: `GET /api/predict/{scenario_id}`
+- Tool agente: `anticipate_operational_risks`
+- UI: banner en panel de oportunidad + hint en criterio abierto
+- Clasificación: `PREDICTIVE_HYPOTHESIS` (no hecho validado)
+- No reemplaza diagnóstico ni memoria ni engine
+
+### Criterio humano + LLM
+
+- `flowiq_core/criteria_interpret.py`
+- Con API key: investigador propone `compile_strategy_proposal` vía gateway
+- Sin key / error: compilador tipado heurístico
+- Propuestas nuevas (p. ej. «se me juntan en boca de pozo + buffer») → escalonamiento + inventario
+
+### Batería 100
+
+`experiments/run_predict_criteria_battery.py` → `results/acceptance/predict_criteria_battery_100.json`  
+PASS 100/100 (+ smoke LLM novel phrase OK).
+
+---
+
+## 10. Cómo reproducir
 
 ```bash
 PYTHONPATH=. .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 cd web && pnpm exec next build && pnpm exec next start -p 3000
+PYTHONPATH=. .venv/bin/python experiments/run_predict_criteria_battery.py
 cd web && pnpm exec playwright test e2e/criteria-engine.spec.ts
 PYTHONPATH=. .venv/bin/python -m pytest -q
 ```

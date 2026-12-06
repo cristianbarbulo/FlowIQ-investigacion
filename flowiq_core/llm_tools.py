@@ -45,6 +45,7 @@ ALLOWED_TOOLS = {
     "explain_strategy_limitations",
     "get_operational_model",
     "preview_model_changes",
+    "anticipate_operational_risks",
 }
 
 FORBIDDEN = {
@@ -81,6 +82,7 @@ _TOOL_DESCRIPTIONS = {
     "explain_strategy_limitations": "Limitaciones / no soportado",
     "get_operational_model": "Modelo operativo actual",
     "preview_model_changes": "Vista previa de cambios al modelo",
+    "anticipate_operational_risks": "FlowIQ Predict: riesgos anticipados (hipótesis, no hechos)",
 }
 
 _TOOL_PARAMS: dict[str, dict] = {
@@ -460,6 +462,11 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
         c.pop("belief_obj", None)
         return c
 
+    def anticipate_operational_risks() -> dict:
+        from flowiq_core.predict import predict_snapshot
+
+        return predict_snapshot(bundle_scenario)
+
     def explain_strategy_limitations(hypothesis_text: str = "", text: str = "") -> dict:
         from flowiq_core.engine.compiler import compile_strategy
 
@@ -497,6 +504,7 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
             "evaluate_strategy": evaluate_strategy,
             "get_operational_model": get_operational_model,
             "preview_model_changes": preview_model_changes,
+            "anticipate_operational_risks": anticipate_operational_risks,
             "explain_strategy_limitations": explain_strategy_limitations,
         }
     )

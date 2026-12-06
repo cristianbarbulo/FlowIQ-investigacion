@@ -82,6 +82,13 @@ export const api = {
       profile_ids,
       primary_objective_override: primary_objective_override || null,
     }),
+  predict: (scenario_id: string) =>
+    request<{
+      module: string;
+      n_risks: number;
+      top_risk?: { signal?: string; severity?: string; recommended_human_prompt?: string; classification?: string } | null;
+      note?: string;
+    }>(`/api/predict/${encodeURIComponent(scenario_id)}`),
   engineCapabilities: () => request<{ capabilities: unknown[]; version: string }>("/api/engine/capabilities"),
   engineCompile: (text: string, scenario_id: string) =>
     post<{ status: string; preview?: { title?: string; changes?: unknown[]; assumptions?: string[] }; note?: string }>(

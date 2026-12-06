@@ -85,10 +85,10 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
   return (
     <div className="rounded border border-petrol-200 bg-petrol-50/40 px-3 py-2.5" data-testid="criteria-open">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-petrol-900">
-        Criterio humano abierto · Engineering Engine
+        Criterio humano abierto · LLM investigador + Engineering Engine
       </p>
       <p className="mt-0.5 text-[11px] text-slate-600">
-        Capacidad, congestión, cuadrillas, inventario y compuestos — no solo tiempos de descarga.
+        Predict anticipa riesgos · el LLM propone · el compilador tipado valida · OR-Tools/SimPy evalúan.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <textarea
@@ -140,12 +140,25 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
                 {String(draft.interpretation_kind)}
               </span>
             )}
+            {draft.interpreter != null && (
+              <span className="rounded bg-petrol-50 px-1.5 py-0.5 text-[10px] text-petrol-900">
+                vía {String(draft.interpreter)}
+              </span>
+            )}
             {(draft.capabilities_used as string[] | undefined)?.length ? (
               <span className="text-slate-500">
                 caps: {(draft.capabilities_used as string[]).join(", ")}
               </span>
             ) : null}
           </div>
+          {(draft.predict as Record<string, unknown> | undefined)?.top_risk ? (
+            <p className="mt-1 text-[11px] text-slate-600">
+              Predict:{" "}
+              {String(
+                ((draft.predict as Record<string, unknown>).top_risk as Record<string, unknown>).signal,
+              )}
+            </p>
+          ) : null}
           {preview?.title ? <p className="mt-1 font-medium text-petrol-900">{String(preview.title)}</p> : null}
           {changeLines(preview).length > 0 && (
             <ul className="mt-1 list-inside list-disc text-slate-700">

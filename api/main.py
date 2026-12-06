@@ -392,24 +392,23 @@ class CustomStrategyIn(BaseModel):
     confirm: bool = False
     proposal_hash: str | None = None
     register_experience: bool = False
+    prefer_llm: bool = True
 
 
 @app.post("/api/criteria/custom")
 def criteria_custom(body: CustomStrategyIn) -> dict:
-    """Criterio humano abierto → Engineering Engine tipado → OR-Tools/SimPy.
+    """Criterio humano abierto → LLM investigador (si hay key) + Engine tipado → OR-Tools/SimPy.
 
-    Ya no depende exclusivamente de unload_h / unload_night_h.
-    Ambigüedad → preguntas de aclaración (no «mantener modelo» automático).
+    Ambigüedad → preguntas (no «mantener modelo» automático).
     """
-    from flowiq_core.engine.compiler import compile_strategy
+    from flowiq_core.criteria_interpret import interpret_human_strategy
     from flowiq_core.engine.evaluate import evaluate_strategy_set
-    from flowiq_core.engine.registry import list_capabilities
+    from flowiq_core.predict import predict_snapshot
 
     text = (body.hypothesis_text or "").strip()
     if not text and body.unload_h is None and body.unload_night_h is None:
         raise HTTPException(422, "hypothesis_text requerido")
 
-    # Compat: si solo vienen floats legacy, sintetizar texto
     if not text:
         bits = []
         if body.unload_h is not None:
@@ -418,46 +417,47 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
             bits.append(f"unload nocturno {body.unload_night_h} h")
         text = "; ".join(bits)
 
-    compiled = compile_strategy(text)
-    compiled.pop("belief_obj", None)
-    validation = compiled.get("validation") or {}
-    kind = validation.get("interpretation_kind") or compiled.get("status")
-    preview = compiled.get("preview") or {}
-    caps = list_capabilities()
-    caps_brief = [
-        {
-            "id": c.get("capability_id"),
-            "status": c.get("status"),
-            "title": c.get("title") or c.get("name"),
-        }
-        for c in caps
-    ]
+    b = _bundle()
+    if body.scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    scenario = b["scenarios"][body.scenario_id]
+    predict = predict_snapshot(scenario)
+
+    interpreted = interpret_human_strategy(text, scenario=scenario, prefer_llm=body.prefer_llm)
+    compiled = interpreted.get("compiled") or {}
+    validation = interpreted.get("validation") or {}
+    kind = interpreted.get("interpretation_kind")
+    preview = interpreted.get("preview") or {}
 
     base = {
         "label": body.label,
         "primary_objective": body.primary_objective or preview.get("objective") or "balanced",
         "hypothesis_text": text,
         "engine": "engineering_engine_v1",
-        "compile_status": compiled.get("status"),
+        "interpreter": interpreted.get("interpreter"),
+        "llm": interpreted.get("llm"),
+        "predict": {
+            "top_risk": predict.get("top_risk"),
+            "n_risks": predict.get("n_risks"),
+            "module": predict.get("module"),
+        },
+        "compile_status": interpreted.get("compile_status"),
         "interpretation_kind": kind,
-        "proposal": compiled.get("proposal"),
+        "proposal": interpreted.get("proposal"),
         "preview": preview,
         "validation": validation,
-        "hash": compiled.get("hash"),
-        "capabilities_available": caps_brief,
-        "capabilities_used": validation.get("capabilities_used") or [],
-        "clarifying_questions": validation.get("clarifying_questions")
-        or preview.get("clarifying_questions")
-        or [],
+        "hash": interpreted.get("hash"),
+        "capabilities_available": interpreted.get("capabilities_available") or [],
+        "capabilities_used": interpreted.get("capabilities_used") or [],
+        "clarifying_questions": interpreted.get("clarifying_questions") or [],
         "proposed_change": {
-            # legacy summary for UI antigua — no es la fuente de verdad
             **{
                 o.get("parameter"): o.get("value")
                 for o in (preview.get("changes") or [])
                 if o.get("parameter") in ("unload_h", "unload_night_h") and o.get("value") is not None
             }
         },
-        "note": compiled.get("note")
+        "note": interpreted.get("note")
         or "Preferencias ≠ restricciones duras. Confirmá para evaluar con OR-Tools + SimPy.",
     }
 
@@ -467,6 +467,10 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
             "Propuesta ambigua: hace falta aclaración conversacional. "
             "No se fuerza «mantener modelo» ni se inventa un resultado."
         )
+        if predict.get("top_risk") and (predict["top_risk"] or {}).get("recommended_human_prompt"):
+            base["clarifying_questions"] = list(base["clarifying_questions"]) + [
+                f"Predict sugiere: {(predict['top_risk'] or {}).get('recommended_human_prompt')}"
+            ]
         base["agent_hint"] = (
             "Podés responder las preguntas en este mismo cuadro o continuar en el asistente."
         )
@@ -490,12 +494,12 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
     if not body.confirm:
         base["status"] = "awaiting_confirmation"
         base["note"] = (
-            "Interpretación tipada lista. Confirmá para compilar/evaluar con OR-Tools + SimPy. "
-            "No se aplicará parcialmente sin confirmación."
+            f"Interpretación lista vía {interpreted.get('interpreter')}. "
+            "Confirmá para evaluar con OR-Tools + SimPy."
         )
         return base
 
-    if body.proposal_hash and compiled.get("hash") and body.proposal_hash != compiled.get("hash"):
+    if body.proposal_hash and interpreted.get("hash") and body.proposal_hash != interpreted.get("hash"):
         raise HTTPException(409, "proposal_hash_mismatch: la propuesta cambió; reinterpretá")
 
     eval_out = evaluate_strategy_set(
@@ -699,6 +703,19 @@ def engine_capabilities() -> dict:
     from flowiq_core.engine.registry import list_capabilities
 
     return {"capabilities": list_capabilities(), "version": "engine-1"}
+
+
+@app.get("/api/predict/{scenario_id}")
+def predict_scenario(scenario_id: str) -> dict:
+    """FlowIQ Predict — anticipación modular (no reemplaza diagnóstico ni engine)."""
+    from flowiq_core.predict import predict_snapshot
+
+    b = _bundle()
+    if scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    out = predict_snapshot(b["scenarios"][scenario_id])
+    out["scenario_id"] = scenario_id
+    return out
 
 
 class StrategyCompileIn(BaseModel):
