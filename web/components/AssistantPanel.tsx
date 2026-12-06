@@ -21,23 +21,45 @@ function Chat({ scenarioId }: { scenarioId: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [card, setCard] = useState<Record<string, unknown> | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "nearest" });
   }, [msgs, loading]);
 
-  async function send(text: string) {
+  useEffect(() => {
+    setSessionId(null);
+    setCard(null);
+    setMsgs([]);
+  }, [scenarioId]);
+
+  async function send(text: string, confirm = false) {
     const q = text.trim();
-    if (!q || loading) return;
-    setInput("");
-    setMsgs((m) => [...m, { role: "user", text: q }]);
+    if ((!q && !confirm) || loading) return;
+    if (q) {
+      setInput("");
+      setMsgs((m) => [...m, { role: "user", text: q }]);
+    }
     setLoading(true);
     try {
-      const r = await api.chat(scenarioId, q);
-      setMsgs((m) => [...m, { role: "assistant", text: r.answer, tools: r.tools_used }]);
+      const r = await api.agentTurn(scenarioId, q || "Confirmo la propuesta para evaluar", {
+        session_id: sessionId,
+        confirm_proposal: confirm,
+        prefer_llm: true,
+      });
+      if (r.session_id) setSessionId(r.session_id);
+      const modeTag = r.mode ? `${r.mode} · ` : "";
+      const val = r.validation?.ok === false ? " · validación corregida" : "";
+      setMsgs((m) => [
+        ...m,
+        { role: "assistant", text: `${modeTag}${r.state ?? ""}${val}\n${r.answer}`, tools: r.tools_used },
+      ]);
+      const cards = (r.cards as Record<string, unknown>[] | undefined) || [];
+      setCard(cards.find((c) => c.type === "proposal_preview") || cards[0] || null);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "error", text: `Error del motor: ${(e as Error).message}` }]);
+      setMsgs((m) => [...m, { role: "error", text: `Error del agente: ${(e as Error).message}` }]);
     } finally {
       setLoading(false);
     }
@@ -48,9 +70,23 @@ function Chat({ scenarioId }: { scenarioId: string }) {
       <div className="scroll-thin max-h-[260px] min-h-[96px] space-y-1.5 overflow-y-auto rounded border border-slate-200 bg-slate-50/60 p-2">
         {msgs.length === 0 && (
           <p className="text-[11.5px] text-slate-500">
-            Respuestas deterministas construidas solo con la evidencia del escenario activo. Elegí una pregunta o escribí la
-            tuya.
+            Agente industrial controlado: tools → validación → respuesta. LLM opcional en el servidor. No inventa
+            costos ni aprueba solo.
           </p>
+        )}
+        {card && (
+          <div className="rounded border border-petrol-200 bg-petrol-50/60 px-2 py-1.5 text-[11px] text-slate-800">
+            <div className="font-semibold text-petrol-900">{String(card.title ?? "Propuesta")}</div>
+            <p className="mt-0.5 text-slate-600">Requiere confirmación humana antes de evaluar con OR-Tools.</p>
+            <button
+              type="button"
+              className="mt-1 rounded bg-petrol-900 px-2 py-1 text-[11px] text-white"
+              disabled={loading}
+              onClick={() => send("", true)}
+            >
+              Confirmar y evaluar
+            </button>
+          </div>
         )}
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
@@ -325,10 +361,10 @@ export default function AssistantPanel({
   return (
     <Panel className="h-full">
       <PanelHeader
-        title="Asistente y validación"
+        title="Agente industrial"
         right={
           <span className="shrink-0 whitespace-nowrap rounded-sm border border-slate-300 px-1.5 py-px font-mono text-[10px] text-slate-600">
-            determinista · sin LLM
+            /api/agent/turn · validado
           </span>
         }
       />

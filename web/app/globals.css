@@ -1,23 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-petrol-950: #072636;
-  --color-petrol-900: #0b3a53;
-  --color-petrol-800: #11506f;
-  --color-petrol-700: #1a6388;
-  --color-petrol-100: #e3edf2;
-  --color-petrol-50: #f2f7f9;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-petrol-950: #061e2b;
+  --color-petrol-900: #0a3348;
+  --color-petrol-800: #0f4a66;
+  --color-petrol-700: #176087;
+  --color-petrol-600: #2178a3;
+  --color-petrol-100: #dceaf1;
+  --color-petrol-50: #f0f6f9;
+  --font-sans: "Source Sans 3", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 
 html,
 body {
   height: 100%;
+  overflow-x: hidden;
 }
 
 body {
-  background: #f4f6f8;
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgba(23, 96, 135, 0.08), transparent 55%),
+    radial-gradient(900px 400px at 90% 0%, rgba(8, 50, 70, 0.06), transparent 50%),
+    #eef2f5;
   color: #1e293b;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -29,5 +35,9 @@ body {
 
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.jury-mode .tech-detail {
+  display: none !important;
 }

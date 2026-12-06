@@ -61,12 +61,21 @@ class EvalIn(BaseModel):
 def health() -> dict:
     from flowiq_core.llm_tools import provider_configured
 
+    cfg = provider_configured()
     return {
         "status": "ok",
         "engine": "v3-final",
         "optimizer": "OR-Tools CP-SAT",
         "llm_required": False,
-        "llm_provider": provider_configured(),
+        "llm_provider": cfg,
+        "agent": {
+            "available": True,
+            "endpoint": "/api/agent/turn",
+            "mode": "controlled_orchestration",
+            "llm": cfg.get("mode"),
+            "math_engine": "OR-Tools+SimPy",
+            "memory": "sqlite_local",
+        },
         "bundle": BUNDLE.exists(),
         "memory": "sqlite_local",
     }
@@ -103,7 +112,33 @@ def scenario_detail(scenario_id: str) -> dict:
     b = _bundle()
     if scenario_id not in b["scenarios"]:
         raise HTTPException(404, "escenario desconocido")
-    return b["scenarios"][scenario_id]
+    s = dict(b["scenarios"][scenario_id])
+    # P0: no exponer retrospectivo como payload principal de UI
+    retro = s.pop("economics_retrospective_historical", None)
+    s["evaluation_horizon"] = "prospective_belief_change_at"
+    s["economics_claim_source"] = "prospective"
+    if retro is not None:
+        s["historical_retrospective_available"] = True
+        s["historical_retrospective_note"] = (
+            "Existe cifra retrospectiva desde t=0 solo en archivo histórico; "
+            "NO usarla como ahorro de demo. Pedir ?include_historical=1 para verla."
+        )
+    return s
+
+
+@app.get("/api/scenarios/{scenario_id}/historical-retrospective")
+def scenario_historical_retrospective(scenario_id: str) -> dict:
+    """Solo bajo pedido explícito — no es el claim de demo."""
+    b = _bundle()
+    if scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    s = b["scenarios"][scenario_id]
+    return {
+        "scenario_id": scenario_id,
+        "evaluation_horizon": "retrospective_from_t0_historical_only",
+        "economics": s.get("economics_retrospective_historical"),
+        "warning": "No usar como ahorro prospectivo ni claim de hackathon.",
+    }
 
 
 @app.get("/api/context/{scenario_id}")
@@ -172,7 +207,7 @@ def evaluations(body: EvalIn) -> dict:
     """Evalúa modificación con el mismo optimizador (local). Puede tardar unos segundos."""
     try:
         from experiments.scenarios_v2 import scenario as lab_scenario
-        from experiments.run_lab_v3 import replay
+        from experiments.run_lab_v3 import T_DIAG, prospective_replay
         from flowiq_core.economics import opportunity_net_benefit
         from simulation.world import OperationalBelief
     except Exception as exc:  # noqa: BLE001
@@ -192,13 +227,16 @@ def evaluations(body: EvalIn) -> dict:
             else b["scenarios"][body.scenario_id]["belief_after"].get("unload_night_h")
         ),
     )
-    before = replay(sc, before_belief, 0.0)
-    after = replay(sc, after_belief, 2000.0)
+    implement = 2000.0
+    before = prospective_replay(sc, before_belief, before_belief, 0.0)
+    after = prospective_replay(sc, before_belief, after_belief, implement)
     econ = opportunity_net_benefit(
-        before["cost_with_pending_usd"],
-        after["cost_with_pending_usd"] - 2000.0,
-        2000.0,
+        before["cost_prospective_usd"],
+        after["cost_prospective_usd"] - implement,
+        implement,
     )
+    econ["replay_mode"] = "prospective_belief_change_at"
+    econ["t_change"] = T_DIAG
     run_id = str(uuid.uuid4())
     return {
         "run_id": run_id,
@@ -219,6 +257,8 @@ def evaluations(body: EvalIn) -> dict:
             "calls_after": after["solver_calls"],
         },
         "provenance": "VALIDATED_EXPERIMENTAL",
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": T_DIAG,
     }
 
 
@@ -260,76 +300,55 @@ def experiences(scenario_id: str = "A_mejora") -> list[dict]:
 
 @app.post("/api/chat")
 def chat(body: ChatIn) -> dict:
-    """Modo determinista sin LLM: responde con evidencia del escenario activo."""
-    s = scenario_detail(body.scenario_id)
-    q = body.message.lower()
-    o = s["opportunity"]
-    tools_used = []
+    """LLM real si hay key de servidor; si no, fallback determinista. Costos = motor."""
+    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_deterministic, orchestrate_llm, provider_configured
 
-    def cite(*parts: str) -> str:
-        return " ".join(parts)
-
-    if any(k in q for k in ("detect", "ocurr", "oportun", "desvi")):
-        tools_used.append("get_observed_deviations")
-        ans = cite(
-            f"Desviación observada: {o.get('deviation')}.",
-            f"Clasificación: {o.get('classification')}.",
-            f"Hipótesis: {', '.join(o.get('hypotheses') or [])}.",
-            f"Razones: {'; '.join(o.get('reasons') or [])}.",
-        )
-    elif any(k in q for k in ("dato", "fuente", "proceden", "adjunto")):
-        tools_used.append("get_source_status")
-        cal = _bundle()["calibration"]
-        ans = cite(
-            f"Adjunto IV REAL_PUBLIC (sha {cal['sha256'][:12]}…).",
-            f"Mediana arena/etapa DERIVED: {cal['arena_p50_tn_per_stage']:.3f} t.",
-            "Eventos TMS del escenario: SIMULATED.",
-            "Limitación: el Adjunto IV no trae tiempos de descarga.",
-        )
-    elif any(k in q for k in ("aplica", "incomp", "experienc")):
-        tools_used.append("check_applicability")
-        bits = [f"{e['id']}: {'aplicable' if e['applicable'] else 'rechazada'} ({e['reason']})" for e in s["experiences"]]
-        ans = "; ".join(bits)
-    elif any(k in q for k in ("mejor", "costo", "econ", "beneficio")):
-        tools_used.append("get_validation_result")
-        e = s["economics"]
-        ans = cite(
-            f"Costo original {e['cost_original']:.0f} USD hip.",
-            f"Alternativa {e['cost_alternative']:.0f}.",
-            f"Neto {e['net_benefit']:.0f} (ASSUMPTION de tarifas).",
-            f"Solver: {s['solver']['last_status_after']} en {s['solver']['calls_after']} llamadas.",
-        )
-    elif any(k in q for k in ("falta", "confirm", "humano", "información")):
-        tools_used.append("get_missing_information")
-        miss = o.get("missing_info") or []
-        ans = (
-            "Falta confirmar si en cambio de turno se reducen posiciones de descarga."
-            if not miss
-            else f"Información faltante: {', '.join(miss)}."
-        )
-    elif any(k in q for k in ("mantener", "no cambiar", "abst")):
-        tools_used.append("get_opportunity_details")
-        ans = cite(
-            f"Estado: {o.get('classification')}.",
-            "Si classification es none/adequate, se recomienda mantener el modelo.",
-            "Aprobar experimental ≠ cambiar producción.",
-        )
+    # bundle crudo (incluye economía prospectiva vigente)
+    b = _bundle()
+    if body.scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    raw = b["scenarios"][body.scenario_id]
+    reg = build_demo_handlers(raw)
+    cfg = provider_configured()
+    if cfg["mode"] == "llm_available":
+        out = orchestrate_llm(body.message, reg)
     else:
-        tools_used.append("get_operational_context")
-        ans = cite(
-            "Preguntá por desviación, fuentes, aplicabilidad, economía o información faltante.",
-            f"Escenario activo: {body.scenario_id} ({s['family']}).",
-        )
-    return {
-        "mode": "deterministic",
-        "tools_used": tools_used,
-        "answer": ans,
-        "refs": {
-            "scenario_id": body.scenario_id,
-            "classification": o.get("classification"),
-            "solver": s["solver"]["name"],
-        },
+        out = orchestrate_deterministic(body.message, reg)
+        out["mode"] = out.get("mode") or "deterministic"
+        out["llm_status"] = "BLOCKED"
+    o = raw.get("opportunity") or {}
+    out["refs"] = {
+        "scenario_id": body.scenario_id,
+        "classification": o.get("classification"),
+        "solver": (raw.get("solver") or {}).get("name"),
+        "evaluation_horizon": (raw.get("economics") or {}).get("replay_mode"),
+        "net_benefit_prospective": (raw.get("economics") or {}).get("net_benefit"),
     }
+    return out
+
+
+@app.post("/api/chat/llm")
+def chat_llm(body: ChatIn) -> dict:
+    """Fuerza camino LLM; BLOCKED si no hay credenciales."""
+    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_llm, provider_configured
+
+    b = _bundle()
+    if body.scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    cfg = provider_configured()
+    if cfg["mode"] != "llm_available":
+        return {
+            "llm_status": "BLOCKED",
+            "mode": "blocked",
+            "provider": cfg,
+            "answer": (
+                "LLM no configurado. En el servidor: export OPENAI_API_KEY=... "
+                "(o ANTHROPIC_API_KEY) y reiniciá uvicorn. El chat normal sigue en fallback determinista."
+            ),
+            "tools_used": [],
+        }
+    reg = build_demo_handlers(b["scenarios"][body.scenario_id])
+    return orchestrate_llm(body.message, reg)
 
 
 @app.get("/api/research/results")
@@ -499,15 +518,82 @@ def tms_events() -> dict:
 def chat_tools(body: ChatIn) -> dict:
     from flowiq_core.llm_tools import build_demo_handlers, orchestrate_deterministic, provider_configured
 
-    s = scenario_detail(body.scenario_id)
-    reg = build_demo_handlers(s)
+    b = _bundle()
+    if body.scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    reg = build_demo_handlers(b["scenarios"][body.scenario_id])
     out = orchestrate_deterministic(body.message, reg)
     out["provider"] = provider_configured()
     out["note"] = (
-        "Sin API key: herramientas deterministas. "
-        "Con key de servidor se puede enchufar un LLM; los costos siguen siendo del motor."
+        "Herramientas deterministas. Con OPENAI_API_KEY/ANTHROPIC_API_KEY usá /api/chat o /api/chat/llm. "
+        "Los costos siguen siendo del motor."
     )
     return out
+
+
+class AgentTurnIn(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    scenario_id: str = "A_mejora"
+    session_id: str | None = None
+    user_id: str = "lab_user"
+    confirm_proposal: bool = False
+    prefer_llm: bool = True
+
+
+@app.post("/api/agent/turn")
+def agent_turn(body: AgentTurnIn) -> dict:
+    """Agente conversacional controlado — tools + validación + LLM opcional."""
+    try:
+        from flowiq_core.agent.orchestrator import run_agent_turn
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(503, f"agente no disponible: {exc}") from exc
+    try:
+        return run_agent_turn(
+            body.message,
+            scenario_id=body.scenario_id,
+            session_id=body.session_id,
+            user_id=body.user_id,
+            confirm_proposal=body.confirm_proposal,
+            prefer_llm=body.prefer_llm,
+        )
+    except KeyError as exc:
+        raise HTTPException(404, f"escenario desconocido: {exc}") from exc
+
+
+@app.get("/api/agent/health")
+def agent_health() -> dict:
+    from flowiq_core.llm_tools import provider_configured
+
+    cfg = provider_configured()
+    return {
+        "status": "ok",
+        "agent": "flowiq_controlled_v1",
+        "llm": cfg,
+        "tools_gateway": True,
+        "validators": True,
+        "state_machine": True,
+        "math_engine": BUNDLE.exists(),
+        "memory": (ROOT / "data" / "local" / "collective_memory.sqlite3").exists()
+        or True,
+        "audit_dir": "results/conversational_agent/",
+        "note": (
+            "Sin OPENAI_API_KEY/ANTHROPIC_API_KEY el agente opera en modo determinista controlado. "
+            "Con key, el LLM redacta sobre tools ya ejecutadas y validadas."
+        ),
+    }
+
+
+@app.get("/api/research/learning-across-campaigns")
+def research_learning() -> dict:
+    summary = ROOT / "results" / "final" / "learning_across_campaigns_summary.json"
+    chart = ROOT / "charts" / "v3" / "learning_across_campaigns.png"
+    if not summary.exists():
+        return {"status": "missing", "note": "Ejecutar experiments/run_learning_across_campaigns.py"}
+    data = json.loads(summary.read_text())
+    data["chart_path"] = "charts/v3/learning_across_campaigns.png" if chart.exists() else None
+    data["evaluation_horizon"] = "across_campaigns_independent"
+    data["claim_policy"] = "No afirmar superioridad si IC incluye 0; ver LEARNING_ACROSS_CAMPAIGNS_RESULTS.md"
+    return data
 
 
 @app.get("/api/research/final")

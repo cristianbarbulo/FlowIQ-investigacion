@@ -14,7 +14,15 @@ cd web && pnpm install && pnpm dev
 UI: http://127.0.0.1:3000  
 API: http://127.0.0.1:8000/api/health  
 
-Opcional LLM: exportar `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` **solo en el servidor**. Sin key, chat/tools determinista.
+Opcional LLM: copiar `.env.example` → `.env` y poner `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` **solo en el servidor**. Sin key, el agente (`/api/agent/turn`) usa modo determinista controlado.
+
+No hace falta Postgres/Firebase: el lab usa `demo/precomputed/demo_bundle.json`, CSV/JSON de `data/` y SQLite local de memoria.
+
+Benchmark agente:
+
+```bash
+PYTHONPATH=. .venv/bin/python experiments/agent_benchmark/run_agent_benchmark.py
+```
 
 Playwright:
 

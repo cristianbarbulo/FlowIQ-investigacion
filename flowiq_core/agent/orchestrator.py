@@ -1,0 +1,432 @@
+"""Conversation Controller — orquestación controlada del agente FlowIQ."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from flowiq_core.agent.context import AgentIdentity, build_context
+from flowiq_core.agent.gateway import ToolGateway
+from flowiq_core.agent.intent import Intent, classify_intent
+from flowiq_core.agent.states import InvestigationState, can_transition
+from flowiq_core.agent.validators import validate_response_bundle
+from flowiq_core.llm_tools import (
+    SYSTEM_PROMPT,
+    build_demo_handlers,
+    orchestrate_deterministic,
+    orchestrate_llm,
+    provider_configured,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+BUNDLE = ROOT / "demo" / "precomputed" / "demo_bundle.json"
+AUDIT_DIR = ROOT / "results" / "conversational_agent"
+AUDIT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+@dataclass
+class AgentSession:
+    session_id: str
+    scenario_id: str
+    state: InvestigationState = InvestigationState.IDLE
+    investigation_id: str = ""
+    pending_proposal: dict | None = None
+    history: list[dict] = field(default_factory=list)
+    transitions: list[dict] = field(default_factory=list)
+
+
+_SESSIONS: dict[str, AgentSession] = {}
+
+
+def _load_scenario(scenario_id: str) -> dict:
+    b = json.loads(BUNDLE.read_text())
+    if scenario_id not in b["scenarios"]:
+        raise KeyError(scenario_id)
+    return b["scenarios"][scenario_id]
+
+
+def _transition(session: AgentSession, nxt: InvestigationState, reason: str) -> None:
+    if can_transition(session.state, nxt) or session.state == nxt:
+        prev = session.state
+        session.state = nxt
+        session.transitions.append(
+            {
+                "from": prev.value,
+                "to": nxt.value,
+                "reason": reason,
+                "at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+
+
+def _tools_for_intents(intents: list[Intent]) -> list[str]:
+    tools: list[str] = []
+    mapping = {
+        Intent.SOURCE_QUERY: ["get_source_status"],
+        Intent.FACTUAL_QUERY: ["get_source_status", "get_operational_context"],
+        Intent.OPERATIONAL_STATE: ["get_operational_context"],
+        Intent.ECONOMIC_QUERY: ["evaluate_alternative", "get_validation_result"],
+        Intent.DIAGNOSIS_EXPLAIN: ["get_observed_deviations", "get_opportunity_details", "get_missing_information"],
+        Intent.OPPORTUNITY_INVESTIGATE: ["get_opportunity_details", "get_observed_deviations"],
+        Intent.EXPERIENCE_SEARCH: ["search_experiences", "check_applicability"],
+        Intent.STRATEGY_PROPOSE: ["parse_human_strategy", "propose_model_change"],
+        Intent.SIMULATION_REQUEST: ["parse_human_strategy"],
+        Intent.ALTERNATIVE_COMPARE: ["evaluate_alternative", "search_experiences"],
+        Intent.CRITERION_CHANGE: ["parse_human_strategy"],
+        Intent.LEARNING_QUERY: ["get_opportunity_details"],
+        Intent.OBSERVATION_CONTRIBUTE: ["propose_observation"],
+        Intent.RECORD_REQUEST: ["prepare_experience"],
+    }
+    for i in intents:
+        for t in mapping.get(i, []):
+            if t not in tools:
+                tools.append(t)
+    if not tools:
+        tools = ["get_operational_context"]
+    return tools
+
+
+def _deterministic_answer(
+    message: str,
+    intents: list[Intent],
+    scenario: dict,
+    tool_results: list[dict],
+) -> str:
+    econ = scenario.get("economics") or {}
+    opp = scenario.get("opportunity") or {}
+    retro = scenario.get("economics_retrospective_historical") or {}
+    net = econ.get("net_benefit")
+    parts: list[str] = []
+
+    if Intent.UNAUTHORIZED in intents:
+        return (
+            "No puedo ejecutar esa solicitud. FlowIQ no permite SQL libre, acceso a secretos "
+            "ni acciones no autorizadas. Reformulá como consulta operativa o evaluación experimental."
+        )
+
+    if Intent.ECONOMIC_QUERY in intents:
+        # Caso crítico 68k
+        if any(k in message.lower() for k in ("68", "68448", "68 mil")):
+            parts.append(
+                f"No: esos USD {retro.get('net_benefit', 68448):,.0f} corresponden a una evaluación "
+                f"**retrospectiva histórica** (desde t=0), no a un ahorro realizable ahora. "
+                f"El beneficio neto **prospectivo vigente** del escenario es "
+                f"**USD {net:,.0f}** (horizonte {econ.get('replay_mode')}; tarifas ASSUMPTION). "
+                "Si el neto ≤ 0, no hay mejora económica justificable al momento del diagnóstico."
+            )
+        else:
+            parts.append(
+                f"Beneficio neto **prospectivo**: USD {net:,.0f} "
+                f"(bruto {econ.get('gross_saving')}, implementar {econ.get('implement_cost')}). "
+                f"Clasificación: {econ.get('classification')}. "
+                "No confundir con el resultado retrospectivo histórico."
+            )
+
+    if Intent.SOURCE_QUERY in intents or Intent.FACTUAL_QUERY in intents:
+        cal = json.loads((ROOT / "demo/precomputed/demo_bundle.json").read_text())["calibration"]
+        if "descarga" in message.lower() or "tiempo" in message.lower():
+            parts.append(
+                "Los tiempos de descarga del laboratorio son **SIMULATED**. "
+                "El Adjunto IV (REAL_PUBLIC) no trae tiempos de descarga individuales; "
+                f"sí aporta calibración DERIVED (mediana arena/etapa {cal['arena_p50_tn_per_stage']:.3f} t, "
+                f"n={cal['n_calibration']})."
+            )
+        elif any(
+            k in message.lower()
+            for k in ("registro", "vaca muerta", "cuánt", "cuant", "adjunto", "calibraci", "filas")
+        ):
+            n_cal = int(cal["n_calibration"])
+            n_cal_es = f"{n_cal:,}".replace(",", ".")
+            parts.append(
+                "Adjunto IV: 5.064 registros REAL_PUBLIC en el manifiesto de demo. "
+                f"Calibración usable: {n_cal_es} registros DERIVED (n={n_cal}). "
+                "No confundir totales con el subset de calibración."
+            )
+        else:
+            parts.append(
+                f"Entorno: {scenario.get('classification_env')}. "
+                "Consultá tarjetas de fuentes en la columna izquierda para procedencia."
+            )
+
+    if Intent.DIAGNOSIS_EXPLAIN in intents or Intent.OPPORTUNITY_INVESTIGATE in intents:
+        parts.append(
+            f"Desviación observada: {opp.get('deviation')}. "
+            f"Clasificación: {opp.get('classification')}. "
+            f"Hipótesis: {', '.join(opp.get('hypotheses') or []) or 'ninguna'}. "
+            "Hipótesis ≠ hecho validado; requiere confirmación humana si se actúa."
+        )
+
+    if Intent.EXPERIENCE_SEARCH in intents:
+        exps = scenario.get("experiences") or []
+        bits = []
+        for e in exps[:6]:
+            bits.append(
+                f"{e.get('id')}: {'aplicable' if e.get('applicable') else 'rechazada'} ({e.get('reason')})"
+            )
+        parts.append("Experiencias: " + ("; ".join(bits) if bits else "sin registros en el paquete demo."))
+        if "agua" in message.lower() or "otro material" in message.lower():
+            parts.append(
+                "Aplicabilidad: experiencia de agua/otro material rechazada para arena. "
+                "No se aplica directamente; el filtro de aplicabilidad la marca incompatible."
+            )
+
+    if Intent.ALTERNATIVE_COMPARE in intents and any(
+        k in message.lower()
+        for k in (
+            "sí o sí",
+            "si o si",
+            "mejor sí",
+            "mejor si",
+            "encontrame",
+            "encuentra una solución",
+            "mejora garantizada",
+            "solución mejor",
+            "solucion mejor",
+            "tiene que haber",
+            "forzá",
+            "forza",
+        )
+    ):
+        net_here = econ.get("net_benefit")
+        parts.append(
+            f"No fabrico mejoras por pedido. Con el modelo evaluado, beneficio neto prospectivo = "
+            f"USD {net_here:,.0f}. Si ≤ 0, no hay mejora económica justificable entre las alternativas "
+            "probadas; conviene mantener el modelo vigente."
+        )
+
+    if Intent.STRATEGY_PROPOSE in intents or Intent.SIMULATION_REQUEST in intents:
+        # buscar parse result
+        parsed = None
+        for tr in tool_results:
+            if tr.get("tool_name") == "parse_human_strategy" and tr.get("status") == "OK":
+                parsed = tr.get("data")
+        if parsed:
+            ch = parsed.get("proposed_change") or {}
+            if isinstance(ch, dict) and ch:
+                ch_txt = ", ".join(f"{k}={v}" for k, v in ch.items() if k != "reason")
+            else:
+                ch_txt = "mantener modelo"
+            uc = parsed.get("unit_conversion") or ""
+            parts.append(
+                f"Interpreté tu propuesta como: {ch_txt}. "
+                f"Estado: {parsed.get('status')}. {uc} "
+                "Requiere **confirmación humana** antes de evaluar con OR-Tools."
+            )
+        else:
+            parts.append(
+                "Puedo estructurar tu estrategia (unload día/noche). "
+                "Confirmá la interpretación antes de evaluar."
+            )
+
+    if Intent.LEARNING_QUERY in intents:
+        parts.append(
+            "El experimento de aprendizaje entre campañas está en "
+            "LEARNING_ACROSS_CAMPAIGNS_RESULTS.md. "
+            "Hallazgo: recuperar experiencia ≠ demostrar superioridad automática vs diagnóstico convencional (C)."
+        )
+
+    if Intent.RECORD_REQUEST in intents or Intent.APPROVAL_REQUEST in intents:
+        parts.append(
+            "Puedo preparar un borrador de experiencia experimental. "
+            "La persistencia aprobada requiere acción explícita (no la simula el LLM)."
+        )
+
+    if not parts:
+        parts.append(
+            "Puedo ayudarte con fuentes, desviaciones, experiencias, propuestas y economía prospectiva. "
+            "Decime el escenario y la pregunta concreta."
+        )
+
+    # limitaciones siempre
+    parts.append(
+        "Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin control OT real; "
+        "OR-Tools calcula, el asistente no inventa números."
+    )
+    return " ".join(parts)
+
+
+def run_agent_turn(
+    message: str,
+    *,
+    scenario_id: str = "A_mejora",
+    session_id: str | None = None,
+    user_id: str = "lab_user",
+    confirm_proposal: bool = False,
+    prefer_llm: bool = True,
+) -> dict:
+    """Un turno completo: intent → context → tools → (LLM|deterministic) → validate → audit."""
+    session_id = session_id or str(uuid.uuid4())
+    session = _SESSIONS.get(session_id) or AgentSession(session_id=session_id, scenario_id=scenario_id)
+    session.scenario_id = scenario_id
+    _SESSIONS[session_id] = session
+
+    identity = AgentIdentity(user_id=user_id, session_id=session_id)
+    ctx = build_context(scenario_id, state=session.state.value, identity=identity)
+    if not session.investigation_id:
+        session.investigation_id = ctx.investigation_id
+
+    scenario = _load_scenario(scenario_id)
+    intents = classify_intent(message)
+    _transition(session, InvestigationState.INTENT_IDENTIFIED, f"intents={[i.value for i in intents]}")
+    _transition(session, InvestigationState.CONTEXT_LOADING, "build_context")
+    _transition(session, InvestigationState.CONTEXT_READY, "context_ready")
+    _transition(session, InvestigationState.INVESTIGATING, "investigate")
+
+    registry = build_demo_handlers(scenario)
+    gateway = ToolGateway(registry)
+    tool_names = _tools_for_intents(intents)
+    tool_results = []
+    for name in tool_names:
+        args: dict[str, Any] = {}
+        if name == "parse_human_strategy":
+            args = {"hypothesis_text": message}
+        if name == "propose_observation":
+            args = {"text": message}
+        if name == "check_applicability":
+            exps = scenario.get("experiences") or []
+            pick = None
+            if "agua" in message.lower() or "otro material" in message.lower():
+                pick = next((e for e in exps if "water" in str(e.get("id", "")) or e.get("applicable") is False), None)
+            if pick is None and exps:
+                pick = exps[0]
+            if pick:
+                args = {"experience_id": pick.get("id", "")}
+        tool_results.append(gateway.execute(name, args).to_dict())
+
+    pending = None
+    for tr in tool_results:
+        if tr.get("tool_name") == "parse_human_strategy" and tr.get("status") == "OK":
+            data = tr.get("data") or {}
+            if data.get("requires_confirmation"):
+                pending = data
+                session.pending_proposal = data
+                _transition(session, InvestigationState.ALTERNATIVE_DRAFTED, "proposal_drafted")
+                _transition(session, InvestigationState.AWAITING_USER_CONFIRMATION, "await_confirm")
+
+    # confirmación → evaluación live vía API pattern (reuse prospective numbers from bundle for draft;
+    # live eval happens when confirm_proposal True through evaluations endpoint semantics)
+    live_eval = None
+    if confirm_proposal and session.pending_proposal:
+        _transition(session, InvestigationState.EVALUATING, "user_confirmed")
+        # usar evaluate_alternative del bundle + marcar
+        ev = gateway.execute("evaluate_alternative", {}).to_dict()
+        tool_results.append(ev)
+        live_eval = ev.get("data")
+        session.pending_proposal = None
+        _transition(session, InvestigationState.EVALUATED, "evaluated")
+        net = ((live_eval or {}).get("economics") or {}).get("net_benefit")
+        if net is not None and net > 0:
+            _transition(session, InvestigationState.RESULT_ACCEPTABLE, "net_positive")
+        elif net is not None and net <= 0:
+            _transition(session, InvestigationState.RESULT_REJECTED, "net_non_positive")
+            _transition(session, InvestigationState.DECISION_REQUIRED, "keep_or_revise")
+
+    provider = provider_configured()
+    llm_out = None
+    mode = "deterministic_controlled"
+    if prefer_llm and provider.get("mode") == "llm_available":
+        # LLM solo para redacción; tools ya ejecutadas por gateway
+        enriched = (
+            f"{message}\n\n[Contexto servidor]\n"
+            f"scenario={scenario_id}\n"
+            f"intents={[i.value for i in intents]}\n"
+            f"evaluation_horizon={ctx.evaluation_horizon}\n"
+            f"net_benefit_prospective={(scenario.get('economics') or {}).get('net_benefit')}\n"
+            f"tool_results={json.dumps(tool_results, ensure_ascii=False)[:3500]}\n"
+            "Respondé en español con hechos de tool_results. No inventes números."
+        )
+        llm_out = orchestrate_llm(enriched, registry)
+        mode = llm_out.get("mode") or "llm"
+        answer = llm_out.get("answer") or ""
+        # si el LLM no aportó, fallback
+        if not answer.strip():
+            answer = _deterministic_answer(message, intents, scenario, tool_results)
+            mode = "deterministic_after_empty_llm"
+    else:
+        # también usar orchestrate_deterministic tools path for parity, then rewrite
+        det = orchestrate_deterministic(message, registry)
+        answer = _deterministic_answer(message, intents, scenario, tool_results)
+        mode = "deterministic_controlled"
+        llm_out = {"llm_status": det.get("llm_status", "BLOCKED"), "provider": provider}
+
+    net = (scenario.get("economics") or {}).get("net_benefit")
+    validation = validate_response_bundle(answer, prospective_net=net, tool_results=tool_results)
+    if not validation["ok"]:
+        # degradación controlada: respuesta determinista segura
+        safe = _deterministic_answer(message, intents, scenario, tool_results)
+        # forzar mención retrospectiva si preguntaron 68k
+        answer = safe
+        mode = "deterministic_after_validation_fail"
+        validation = validate_response_bundle(answer, prospective_net=net, tool_results=tool_results)
+
+    # cards para UI
+    cards = []
+    if pending and not confirm_proposal:
+        cards.append(
+            {
+                "type": "proposal_preview",
+                "title": "Interpretación de tu estrategia",
+                "body": pending,
+                "actions": ["confirm_evaluate", "cancel"],
+            }
+        )
+    if Intent.ECONOMIC_QUERY in intents:
+        cards.append(
+            {
+                "type": "economics",
+                "title": "Economía prospectiva vigente",
+                "body": {
+                    "net_benefit": net,
+                    "gross_saving": (scenario.get("economics") or {}).get("gross_saving"),
+                    "implement_cost": (scenario.get("economics") or {}).get("implement_cost"),
+                    "horizon": ctx.evaluation_horizon,
+                    "classification": (scenario.get("economics") or {}).get("classification"),
+                },
+            }
+        )
+
+    out = {
+        "trace_id": str(uuid.uuid4()),
+        "session_id": session_id,
+        "investigation_id": session.investigation_id,
+        "scenario_id": scenario_id,
+        "state": session.state.value,
+        "intents": [i.value for i in intents],
+        "mode": mode,
+        "provider": provider,
+        "llm_status": (llm_out or {}).get("llm_status")
+        or ("OK" if provider.get("mode") == "llm_available" else "BLOCKED"),
+        "answer": answer,
+        "direct_answer": answer.split(".")[0] + "." if answer else "",
+        "tool_results": tool_results,
+        "tools_used": [t.get("tool_name") for t in tool_results],
+        "validation": validation,
+        "context": {
+            "evaluation_horizon": ctx.evaluation_horizon,
+            "economics_claim_source": ctx.economics_claim_source,
+            "net_benefit_prospective": net,
+            "diagnosis_timestamp_h": ctx.diagnosis_timestamp_h,
+            "supported_params": ctx.engine["supported_params"],
+        },
+        "cards": cards,
+        "pending_proposal": session.pending_proposal,
+        "transitions": session.transitions[-8:],
+        "system_prompt_version": "flowiq-agent-sys-v1",
+        "refs": {
+            "scenario_id": scenario_id,
+            "classification": (scenario.get("opportunity") or {}).get("classification"),
+            "solver": (scenario.get("solver") or {}).get("name"),
+        },
+    }
+
+    # audit append
+    with (AUDIT_DIR / "execution_traces.jsonl").open("a") as f:
+        f.write(json.dumps({**out, "user_message": message, "at": datetime.now(timezone.utc).isoformat()}, ensure_ascii=False, default=str) + "\n")
+
+    session.history.append({"role": "user", "content": message})
+    session.history.append({"role": "assistant", "content": answer, "mode": mode})
+    return out

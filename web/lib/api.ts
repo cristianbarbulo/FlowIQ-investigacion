@@ -49,6 +49,21 @@ export const api = {
   experiences: (id: string) => request<Experience[]>(`/api/experiences?scenario_id=${encodeURIComponent(id)}`),
   research: () => request<ResearchResults>("/api/research/results"),
   chat: (scenario_id: string, message: string) => post<ChatResponse>("/api/chat", { scenario_id, message }),
+  agentTurn: (
+    scenario_id: string,
+    message: string,
+    opts?: { session_id?: string | null; confirm_proposal?: boolean; prefer_llm?: boolean },
+  ) =>
+    post<ChatResponse & { cards?: unknown[]; state?: string; validation?: { ok: boolean; severity?: string }; session_id?: string; pending_proposal?: unknown; context?: Record<string, unknown> }>(
+      "/api/agent/turn",
+      {
+        scenario_id,
+        message,
+        session_id: opts?.session_id ?? null,
+        confirm_proposal: opts?.confirm_proposal ?? false,
+        prefer_llm: opts?.prefer_llm ?? true,
+      },
+    ),
   decide: (scenario_id: string, action: DecisionAction, note: string) =>
     post<DecisionResult>("/api/decisions", { scenario_id, action, note }),
   evaluate: (scenario_id: string, unload_h?: number, unload_night_h?: number | null) =>

@@ -3,9 +3,18 @@ import type { DecisionAction } from "./types";
 export const SCENARIO_ORDER = ["A_mejora", "B_incompatible", "C_sin_mejora"] as const;
 
 export const SCENARIO_SHORT: Record<string, string> = {
-  A_mejora: "A · Mejora",
+  A_mejora: "A · Candidato",
   B_incompatible: "B · Incompatible",
   C_sin_mejora: "C · Sin mejora",
+};
+
+/** Nombres legibles — nunca mostrar ids técnicos en flujo principal */
+export const PROFILE_LABEL: Record<string, string> = {
+  sim_continuity: "Continuidad",
+  sim_cost: "Eficiencia económica",
+  sim_conservative: "Conservador",
+  sim_explorer: "Exploración",
+  custom: "Mi criterio",
 };
 
 export const HYPOTHESIS: Record<string, string> = {

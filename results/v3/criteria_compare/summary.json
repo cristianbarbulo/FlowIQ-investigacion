@@ -3,25 +3,18 @@
     "best_cost": "sim_continuity",
     "best_continuity": "sim_continuity",
     "tradeoffs": [],
-    "potential_pct": 0.04364025859760529
+    "potential_pct": -0.0018758980862087725
   },
   "B_incompatible": {
     "best_cost": "sim_continuity",
     "best_continuity": "sim_continuity",
     "tradeoffs": [],
-    "potential_pct": 0.04364025859760529
+    "potential_pct": -0.0018758980862087725
   },
   "C_sin_mejora": {
     "best_cost": "sim_continuity",
-    "best_continuity": "sim_explorer",
-    "tradeoffs": [
-      {
-        "type": "objective_conflict",
-        "best_cost_profile": "sim_continuity",
-        "best_continuity_profile": "sim_explorer",
-        "message": "No hay una \u00fanica estrategia superior: una minimiza costo y otra minimiza idle. La elecci\u00f3n depende del objetivo autorizado."
-      }
-    ],
+    "best_continuity": "sim_continuity",
+    "tradeoffs": [],
     "potential_pct": 0.0
   }
 }

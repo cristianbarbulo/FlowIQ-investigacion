@@ -229,7 +229,8 @@ Fuente: `results/v3/summary_eval.csv`, `verdict_v3.json`.
 | Conservador | KEEP | 1 570 460 | 139.50 |
 | Explorador | unload 0.5 + noche 1.2 | 1 500 012 | 137.25 |
 
-- Mejora potencial vs baseline: **USD 68 448 (~4.36 %)** — laboratorio, ASSUMPTION de tarifas  
+- Mejora potencial **retrospectiva histórica** vs baseline: USD 68 448 (~4.36 %) — **no usar como claim de demo**
+- Demo vigente (replay prospectivo t_diag): neto **−2 000 USD** (sin ganancia justificable al diagnosticar)  
 - Mejor por costo: `sim_continuity`
 
 **Escenario C_sin_mejora (lab 17):**

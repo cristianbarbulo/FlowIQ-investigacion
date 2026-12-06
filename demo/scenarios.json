@@ -4,12 +4,12 @@
   "scenarios": [
     {
       "id": "A_mejora",
-      "title": "Existe una mejora potencial",
+      "title": "Candidato detectado (evaluar prospectivo)",
       "lab_scenario_id": 0,
       "family": "wrong_assumption",
       "mechanism": "shift_slow",
-      "description": "El modelo operativo usa unload fijo 0.5 h; el mundo verdadero ralentiza descargas nocturnas.",
-      "expected_behavior": "Detectar desviación, proponer unload día/noche, evaluar con el mismo OR-Tools."
+      "description": "Desviación unload; se propone día/noche. La cifra de demo usa replay prospectivo en t_diag (no el ahorro retrospectivo histórico).",
+      "expected_behavior": "Detectar desviación, proponer cambio, evaluar con OR-Tools prospectivo; no afirmar ahorro si el neto prospectivo ≤ 0."
     },
     {
       "id": "B_incompatible",

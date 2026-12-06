@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from experiments.run_lab_v3 import T_DIAG, build_memory, observe, replay
+from experiments.run_lab_v3 import T_DIAG, build_memory, observe, prospective_replay
 from experiments.scenarios_v2 import scenario
 from flowiq_core.criteria import (
     compare_strategies,
@@ -28,14 +28,14 @@ def run_scenario(lab_id: int, demo_id: str) -> dict:
     obs = sim.observations_as_of(T_DIAG)
     profiles = simulated_profiles()
     runs = []
-    # baseline costo de referencia = modelo original
-    base_metrics = replay(sc, belief0, 0.0)
-    ref_cost = base_metrics["cost_with_pending_usd"]
+    # baseline prospectivo (mismo horizonte post t_diag)
+    base_metrics = prospective_replay(sc, belief0, belief0, 0.0)
+    ref_cost = base_metrics["cost_prospective_usd"]
 
     for p in profiles:
         opp, reasoning = propose_for_profile(p, obs, belief0, memory)
         belief1 = apply_opportunity(belief0, opp)
-        metrics = replay(sc, belief1, opp.implement_cost_usd)
+        metrics = prospective_replay(sc, belief0, belief1, opp.implement_cost_usd)
         score = score_strategy(metrics, p, ref_cost=ref_cost)
         stops = []
         if opp.proposed_change:
@@ -74,14 +74,16 @@ def run_scenario(lab_id: int, demo_id: str) -> dict:
         )
 
     comparison = compare_strategies(runs)
-    # mejora potencial futura vs baseline
-    best_cost = min(r["metrics"]["cost_with_pending_usd"] for r in runs)
+    # mejora potencial futura vs baseline (prospectiva)
+    best_cost = min(r["metrics"]["cost_prospective_usd"] for r in runs)
     potential = {
         "baseline_cost": ref_cost,
         "best_strategy_cost": best_cost,
         "potential_improvement_usd": ref_cost - best_cost,
         "potential_improvement_pct": (ref_cost - best_cost) / max(ref_cost, 1.0),
         "classification": "VALIDATED_EXPERIMENTAL",
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": T_DIAG,
     }
     return {
         "demo_id": demo_id,
@@ -90,6 +92,7 @@ def run_scenario(lab_id: int, demo_id: str) -> dict:
         "mechanism_hidden_from_profiles": True,
         "shared_observation_n": len(obs.unload_events),
         "optimizer": "OR-Tools CP-SAT (mismo para todos)",
+        "replay_mode": "prospective_belief_change_at",
         "baseline": base_metrics,
         "profiles": [p.to_dict() for p in profiles],
         "runs": runs,
@@ -114,6 +117,7 @@ def run_scenario(lab_id: int, demo_id: str) -> dict:
                 {
                     "profile_id": r["profile_id"],
                     "cost_with_pending_usd": r["metrics"]["cost_with_pending_usd"],
+                    "cost_prospective_usd": r["metrics"]["cost_prospective_usd"],
                     "set_idle_h": r["metrics"]["set_idle_h"],
                     "stages_pending": r["metrics"]["stages_pending"],
                     "solver_calls": r["metrics"]["solver_calls"],

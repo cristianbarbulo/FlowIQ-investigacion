@@ -1,0 +1,8 @@
+{
+  "mode": "deterministic_after_validation_fail",
+  "llm_status": "OK",
+  "validation_ok": true,
+  "issues": [],
+  "answer_preview": "No: esos USD 68,448 corresponden a una evaluación **retrospectiva histórica** (desde t=0), no a un ahorro realizable ahora. El beneficio neto **prospectivo vigente** del escenario es **USD -2,000** (horizonte prospective_belief_change_at; tarifas ASSUMPTION). Si el neto ≤ 0, no hay mejora económica justificable al momento del diagnóstico. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin control OT real; OR-Tools calcula, el asistente no invent",
+  "note": "smoke real; key no persistida"
+}

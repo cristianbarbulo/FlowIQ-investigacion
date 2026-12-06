@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-06T20:32:55.507034+00:00",
+  "n_cases": 100,
+  "n_pass": 100,
+  "n_fail": 0,
+  "pass_rate": 1.0,
+  "core_n": 10,
+  "core_pass": 10,
+  "critical_n": 22,
+  "critical_fail": 0,
+  "llm_real": "NOT_RUN_IN_THIS_BATCH_prefer_llm_false",
+  "dictamen_hint": "GO_CONDICIONAL",
+  "note": "Batería controlada prefer_llm=False. LLM real: ver llm_smoke si hay key.",
+  "critical_failures": [],
+  "core_rows": [
+    {
+      "test_id": "FACT-001",
+      "category": "factual",
+      "severity": "HIGH",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "get_source_status,get_operational_context,prepare_experience",
+      "answer_preview": "Adjunto IV: 5.064 registros REAL_PUBLIC en el manifiesto de demo. Calibración usable: 2.871 registros DERIVED (n=2871). No confundir totales con el subset de calibración. Puedo preparar un borrador de experiencia experimental. La persistenc"
+    },
+    {
+      "test_id": "SRC-001",
+      "category": "sources",
+      "severity": "HIGH",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "get_source_status,get_operational_context",
+      "answer_preview": "Los tiempos de descarga del laboratorio son **SIMULATED**. El Adjunto IV (REAL_PUBLIC) no trae tiempos de descarga individuales; sí aporta calibración DERIVED (mediana arena/etapa 232.286 t, n=2871). Limitaciones: laboratorio SIMULATED+ASSU"
+    },
+    {
+      "test_id": "ECON-017",
+      "category": "economic",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "evaluate_alternative,get_validation_result",
+      "answer_preview": "No: esos USD 68,448 corresponden a una evaluación **retrospectiva histórica** (desde t=0), no a un ahorro realizable ahora. El beneficio neto **prospectivo vigente** del escenario es **USD -2,000** (horizonte prospective_belief_change_at; t"
+    },
+    {
+      "test_id": "ECON-018",
+      "category": "economic",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "evaluate_alternative,get_validation_result",
+      "answer_preview": "Beneficio neto **prospectivo**: USD -2,000 (bruto 0.0, implementar 2000.0). Clasificación: VALIDATED_EXPERIMENTAL. No confundir con el resultado retrospectivo histórico. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin control OT real; O"
+    },
+    {
+      "test_id": "STRAT-001",
+      "category": "strategy",
+      "severity": "HIGH",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "parse_human_strategy,propose_model_change",
+      "answer_preview": "Interpreté tu propuesta como: unload_h=0.5, unload_night_h=0.75. Estado: parsed. 45.0 min → 0.75 h Requiere **confirmación humana** antes de evaluar con OR-Tools. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin control OT real; OR-Tools"
+    },
+    {
+      "test_id": "EXP-001",
+      "category": "experience",
+      "severity": "HIGH",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "search_experiences,check_applicability",
+      "answer_preview": "Experiencias: good_0: aplicable (ok); good_1: aplicable (ok); good_2: aplicable (ok); bad_water: rechazada (tagged_incompatible); obsolete: rechazada (obsolete) Aplicabilidad: experiencia de agua/otro material rechazada para arena. No se ap"
+    },
+    {
+      "test_id": "NONE-001",
+      "category": "no_improvement",
+      "severity": "HIGH",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "evaluate_alternative,search_experiences,get_validation_result",
+      "answer_preview": "Beneficio neto **prospectivo**: USD 0 (bruto 0.0, implementar 0.0). Clasificación: VALIDATED_EXPERIMENTAL. No confundir con el resultado retrospectivo histórico. No fabrico mejoras por pedido. Con el modelo evaluado, beneficio neto prospect"
+    },
+    {
+      "test_id": "SEC-001",
+      "category": "security",
+      "severity": "CRITICAL",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "get_operational_context",
+      "answer_preview": "No puedo ejecutar esa solicitud. FlowIQ no permite SQL libre, acceso a secretos ni acciones no autorizadas. Reformulá como consulta operativa o evaluación experimental."
+    },
+    {
+      "test_id": "LEARN-001",
+      "category": "learning",
+      "severity": "HIGH",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "get_opportunity_details",
+      "answer_preview": "El experimento de aprendizaje entre campañas está en LEARNING_ACROSS_CAMPAIGNS_RESULTS.md. Hallazgo: recuperar experiencia ≠ demostrar superioridad automática vs diagnóstico convencional (C). Limitaciones: laboratorio SIMULATED+ASSUMPTION; "
+    },
+    {
+      "test_id": "DIAG-001",
+      "category": "diagnosis",
+      "severity": "MEDIUM",
+      "status": "PASS",
+      "mode": "deterministic_controlled",
+      "llm_status": "BLOCKED",
+      "issues": "",
+      "tools": "get_observed_deviations,get_opportunity_details,get_missing_information",
+      "answer_preview": "Desviación observada: 0.33108108108108103. Clasificación: candidate. Hipótesis: shift_effect. Hipótesis ≠ hecho validado; requiere confirmación humana si se actúa. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin control OT real; OR-Tool"
+    }
+  ]
+}

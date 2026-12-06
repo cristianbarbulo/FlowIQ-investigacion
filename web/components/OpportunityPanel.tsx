@@ -56,7 +56,7 @@ function ExperienceItem({ e, st }: { e: Experience; st: ExpStatus }) {
 type Better = "lower" | "higher";
 
 const METRIC_ROWS: { key: keyof RunMetrics; label: string; better: Better; fmt: (v: number) => string; digits: number }[] = [
-  { key: "cost_with_pending_usd", label: "Costo total con pendientes", better: "lower", fmt: usd, digits: 0 },
+  { key: "cost_prospective_usd", label: "Costo prospectivo (post t_diag)", better: "lower", fmt: usd, digits: 0 },
   { key: "stages_done", label: "Etapas completadas", better: "higher", fmt: (v) => num(v), digits: 0 },
   { key: "stages_pending", label: "Etapas pendientes", better: "lower", fmt: (v) => num(v), digits: 0 },
   { key: "set_idle_h", label: "Set ocioso", better: "lower", fmt: (v) => hours(v, 2), digits: 2 },
@@ -86,8 +86,14 @@ function MetricsTable({
       </thead>
       <tbody>
         {METRIC_ROWS.map((r) => {
-          const b = Number(before[r.key]);
-          const a = Number(after[r.key]);
+          const bRaw = before[r.key];
+          const aRaw = after[r.key];
+          const b = Number(
+            bRaw ?? (r.key === "cost_prospective_usd" ? before.cost_with_pending_usd : bRaw),
+          );
+          const a = Number(
+            aRaw ?? (r.key === "cost_prospective_usd" ? after.cost_with_pending_usd : aRaw),
+          );
           const d = a - b;
           const eps = r.digits === 0 ? 0.5 : 1e-6;
           const improved = r.better === "lower" ? d < -eps : d > eps;
@@ -404,7 +410,8 @@ export default function OpportunityPanel({
             </p>
           )}
           <p className="mt-0.5 text-[11px] text-slate-500">
-            Mismo optimizador ({detail.solver.name}); solo cambia el supuesto operativo. Tarifas de costo hipotéticas.
+            Mismo optimizador ({detail.solver.name}); replay <b className="font-medium">prospectivo</b> desde t_diag.
+            Tarifas ASSUMPTION. Neto ≤ 0 ⇒ no hay mejora justificable aunque haya candidato.
           </p>
         </Block>
 

@@ -28,6 +28,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export default function Dashboard() {
   const [nonce, setNonce] = useState(0);
   const [scenarioId, setScenarioId] = useState("A_mejora");
+  const [juryMode, setJuryMode] = useState(false);
 
   const [health, setHealth] = useState<Health | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -148,7 +149,7 @@ export default function Dashboard() {
   const panelKey = `${scenarioId}-${nonce}`;
 
   return (
-    <div className="flex h-screen min-w-[1200px] flex-col overflow-hidden">
+    <div className={`flex h-screen max-w-[100vw] flex-col overflow-hidden ${juryMode ? "jury-mode" : ""}`}>
       <Header
         health={health}
         healthError={healthError}
@@ -157,50 +158,60 @@ export default function Dashboard() {
         onScenario={setScenarioId}
         onReset={() => setNonce((n) => n + 1)}
         busy={loadingScenario || evalLoading}
+        juryMode={juryMode}
+        onJuryMode={setJuryMode}
       />
       <KpiStrip detail={loadingScenario ? null : detail} evalRun={evalRun} />
 
-      <main className="grid min-h-0 flex-1 grid-cols-[23fr_49fr_28fr] gap-2 p-2 px-3">
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden p-3 md:grid-cols-[minmax(220px,0.9fr)_minmax(0,1.5fr)_minmax(260px,1.1fr)]">
         <SourcesPanel sources={sources} sourcesError={sourcesError} meta={meta} detail={detail} />
 
         {scenarioError ? (
-          <Panel className="col-span-2 h-full items-center justify-center p-6">
+          <Panel className="h-full items-center justify-center p-6 md:col-span-2">
             <div className="max-w-md space-y-2 text-center">
-              <ErrorNote message={`No se pudo cargar el escenario ${scenarioId}: ${scenarioError}`} />
+              <ErrorNote message={`No se pudo cargar el escenario: ${scenarioError}`} />
               <p className="text-[12px] text-slate-500">
-                Verificá que la API esté corriendo en <span className="font-mono">{API_URL}</span>.
+                Verificá que la API esté en <span className="font-mono">{API_URL}</span>.
               </p>
             </div>
           </Panel>
         ) : !detail || loadingScenario ? (
-          <Panel className="col-span-2 h-full items-center justify-center">
+          <Panel className="h-full items-center justify-center md:col-span-2">
             <span className="flex items-center gap-2 text-[12px] text-slate-500">
               <Spinner /> Cargando escenario…
             </span>
           </Panel>
         ) : (
-          <>
-            <OpportunityPanel
-              key={panelKey}
-              detail={detail}
-              evalPre={evalPre}
-              experiences={experiences}
-              evalRun={evalRun}
-              evalLoading={evalLoading}
-              evalError={evalError}
-              onEvaluate={evaluate}
-              decisions={decisions}
-              decisionLoading={decisionLoading}
-              decisionError={decisionError}
-              onDecide={decide}
-            />
-            <AssistantPanel key={`a-${panelKey}`} scenarioId={scenarioId} detail={detail} decisions={decisions} />
-          </>
+          <OpportunityPanel
+            key={panelKey}
+            detail={detail}
+            evalPre={evalPre}
+            experiences={experiences}
+            evalRun={evalRun}
+            evalLoading={evalLoading}
+            evalError={evalError}
+            onEvaluate={evaluate}
+            decisions={decisions}
+            decisionLoading={decisionLoading}
+            decisionError={decisionError}
+            onDecide={decide}
+          />
         )}
+
+        <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+          {detail && !loadingScenario && !scenarioError && (
+            <AssistantPanel key={`a-${panelKey}`} scenarioId={scenarioId} detail={detail} decisions={decisions} />
+          )}
+        </div>
       </main>
 
       <CriteriaComparator key={`crit-${scenarioId}-${nonce}`} scenarioId={scenarioId} />
-      <ResearchStrip data={research} error={researchError} />
+      {!juryMode && <ResearchStrip data={research} error={researchError} />}
+      {juryMode && (
+        <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-2 text-[11px] text-slate-600">
+          Modo jurado: detalle científico colapsado. Activá de nuevo el interruptor para ver resultados de investigación.
+        </div>
+      )}
     </div>
   );
 }

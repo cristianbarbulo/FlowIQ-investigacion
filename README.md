@@ -17,15 +17,21 @@ PYTHONPATH=. .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 cd web && pnpm install && pnpm dev
 ```
 
+**Agente conversacional:** `POST /api/agent/turn` · health `GET /api/agent/health`  
+Sin `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` opera en modo determinista controlado.  
+Auditoría: `FLOWIQ_CONVERSATIONAL_AGENT_MASTER_AUDIT.md` · evidencia `results/conversational_agent/`.
+
 ## Evidencia
 
 | Doc | Contenido |
 |---|---|
+| `FLOWIQ_CONVERSATIONAL_AGENT_MASTER_AUDIT.md` | Auditoría integral del agente |
 | `FINAL_AUDIT.md` | Matriz de auditoría |
 | `ECONOMIC_UNIT_VALIDATION.md` | Unidades de costo |
 | `TEMPORAL_REPLAY_VALIDATION.md` | Replay prospectivo |
 | `FAILURE_ANALYSIS.md` | E vs C y held-out |
 | `RESULTS_FINAL.md` | Resultados |
+| `ACCEPTANCE_REPORT.md` | Cierre MVP PASS/FAIL |
 | `GO_NO_GO_FINAL.md` | Dictamen |
 | `HACKATHON_DEMO_2MIN.md` | Guion 2+2 |
 | `ARCHITECTURE_DECISIONS.md` | Decisiones |

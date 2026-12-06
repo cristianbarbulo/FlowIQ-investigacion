@@ -1,8 +1,8 @@
 """Herramientas estructuradas para LLM — validación server-side; sin código arbitrario.
 
-Sin API key: modo determinista (misma API de chat existente).
-Con OPENAI_API_KEY / ANTHROPIC_API_KEY: el orquestador puede usarse desde /api/chat/llm.
-Los costos NUNCA los calcula el LLM.
+Sin API key: modo determinista (`/api/chat`, `/api/chat/tools`).
+Con OPENAI_API_KEY / ANTHROPIC_API_KEY: orquestación LLM real vía tools.
+Los costos NUNCA los calcula el LLM — solo lee resultados del motor.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import json
 import os
 from typing import Any, Callable
 
+import httpx
 from pydantic import BaseModel, Field
 
 
@@ -33,6 +34,7 @@ ALLOWED_TOOLS = {
     "get_validation_result",
     "explain_score",
     "prepare_experience",
+    "parse_human_strategy",
 }
 
 FORBIDDEN = {
@@ -44,6 +46,52 @@ FORBIDDEN = {
     "change_permissions",
     "access_true_world",
 }
+
+TOOL_SCHEMAS_OPENAI = [
+    {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": {
+                "get_source_status": "Estado y clasificación de fuentes de datos",
+                "get_operational_context": "Belief operativo y contexto del escenario",
+                "get_observed_deviations": "Desviaciones observadas e hipótesis",
+                "get_opportunity_details": "Detalle de la oportunidad candidata",
+                "search_experiences": "Lista experiencias en memoria del escenario",
+                "check_applicability": "Verifica aplicabilidad de una experiencia",
+                "propose_observation": "Borrador de observación humana (requiere confirmación)",
+                "get_missing_information": "Información faltante para decidir",
+                "propose_model_change": "Cambio de modelo propuesto (requiere confirmación)",
+                "evaluate_alternative": "Resultados económicos del motor (NO inventar números)",
+                "get_validation_result": "Métricas before/after del motor",
+                "explain_score": "Componentes del score operativo",
+                "prepare_experience": "Borrador de experiencia para aprobación",
+                "parse_human_strategy": "Traduce texto humano a unload_h/unload_night_h o unsupported",
+            }.get(name, name),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "experience_id": {"type": "string"},
+                    "text": {"type": "string"},
+                    "hypothesis_text": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+    }
+    for name in sorted(ALLOWED_TOOLS)
+]
+
+SYSTEM_PROMPT = """Sos el asistente de FlowIQ (laboratorio Vaca Muerta L17).
+Reglas estrictas:
+1) NUNCA inventes costos, etapas, ni métricas. Solo usá herramientas.
+2) Los números económicos vienen del motor OR-Tools vía evaluate_alternative / get_validation_result.
+3) Distinguí replay prospectivo (vigente) vs retrospectivo histórico (no afirmar como ahorro de demo).
+4) Si el usuario propone un cambio, usá parse_human_strategy y pedí confirmación humana antes de evaluar.
+5) Preferencias ≠ restricciones duras. No rankees personas.
+6) Respondé en español, claro, para ingenieros y jurado. Sin JSON crudo en la respuesta final.
+7) Si una herramienta falla o falta evidencia, decilo.
+"""
 
 
 class ToolRegistry:
@@ -77,11 +125,74 @@ def provider_configured() -> dict:
     }
 
 
+def _minutes_from_text(t: str) -> float | None:
+    import re
+
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*min", t)
+    if m:
+        return float(m.group(1).replace(",", "."))
+    words = {
+        "cuarenta y cinco": 45.0,
+        "treinta": 30.0,
+        "sesenta": 60.0,
+        "quince": 15.0,
+        "veinte": 20.0,
+    }
+    for w, mins in words.items():
+        if w in t and "min" in t:
+            return mins
+    return None
+
+
+def parse_strategy_text(hypothesis_text: str) -> dict:
+    t = (hypothesis_text or "").lower()
+    mins = _minutes_from_text(t)
+    if mins is not None:
+        hours = round(mins / 60.0, 4)
+        night = any(k in t for k in ("noche", "nocturn", "night", "turno"))
+        change = (
+            {"unload_h": 0.5, "unload_night_h": hours, "reason": "human_night_minutes"}
+            if night
+            else {"unload_h": hours, "reason": "human_minutes"}
+        )
+        return {
+            "status": "parsed",
+            "proposed_change": change,
+            "requires_confirmation": True,
+            "unit_conversion": f"{mins} min → {hours} h",
+        }
+    if "noche" in t or "turno" in t or "lenta" in t or "nocturn" in t or "night" in t:
+        return {
+            "status": "parsed",
+            "proposed_change": {"unload_h": 0.5, "unload_night_h": 1.2, "reason": "human_shift"},
+            "requires_confirmation": True,
+        }
+    if "mantener" in t or "no cambiar" in t or "abst" in t:
+        return {"status": "parsed", "proposed_change": {}, "requires_confirmation": True, "action": "keep_model"}
+    if "0." in t or "unload" in t:
+        return {
+            "status": "ambiguous",
+            "proposed_change": {},
+            "note": "Texto ambiguo: pedí unload_h / unload_night_h explícitos.",
+            "requires_confirmation": True,
+        }
+    return {
+        "status": "unsupported_or_ambiguous",
+        "proposed_change": {},
+        "note": "No se pudo mapear a unload_h/unload_night_h. No se inventará un resultado.",
+        "requires_confirmation": False,
+    }
+
+
 def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
     """Handlers de lectura sobre el paquete demo — sin side effects peligrosos."""
 
     def get_source_status() -> dict:
-        return {"note": "ver /api/sources", "classification_env": bundle_scenario.get("classification_env")}
+        return {
+            "note": "ver /api/sources",
+            "classification_env": bundle_scenario.get("classification_env"),
+            "economics_horizon": (bundle_scenario.get("economics") or {}).get("replay_mode"),
+        }
 
     def get_operational_context() -> dict:
         return {
@@ -95,7 +206,10 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
         return {"deviation": o.get("deviation"), "hypotheses": o.get("hypotheses"), "reasons": o.get("reasons")}
 
     def get_opportunity_details() -> dict:
-        return bundle_scenario.get("opportunity") or {}
+        o = dict(bundle_scenario.get("opportunity") or {})
+        # no filtrar números del motor; sí aclarar horizonte
+        o["evaluation_horizon"] = "prospective_at_t_diag"
+        return o
 
     def search_experiences() -> list:
         return bundle_scenario.get("experiences") or []
@@ -118,14 +232,21 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
         return {"proposed_change": o.get("proposed_change"), "requires_confirmation": True}
 
     def evaluate_alternative() -> dict:
+        econ = bundle_scenario.get("economics") or {}
         return {
-            "economics": bundle_scenario.get("economics"),
+            "economics": econ,
+            "evaluation_horizon": econ.get("replay_mode", "prospective_belief_change_at"),
             "solver": bundle_scenario.get("solver"),
-            "note": "Cálculo determinista del motor; no del LLM",
+            "note": "Cálculo determinista del motor; no del LLM. Retrospectivo histórico no se usa como claim.",
+            "retrospective_historical_excluded_from_claim": True,
         }
 
     def get_validation_result() -> dict:
-        return {"before": bundle_scenario.get("before"), "after": bundle_scenario.get("after")}
+        return {
+            "before": bundle_scenario.get("before"),
+            "after": bundle_scenario.get("after"),
+            "evaluation_horizon": (bundle_scenario.get("before") or {}).get("replay_mode"),
+        }
 
     def explain_score() -> dict:
         return bundle_scenario.get("score_after") or {}
@@ -138,6 +259,9 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
             },
             "status": "pending_approval",
         }
+
+    def parse_human_strategy(hypothesis_text: str = "", text: str = "") -> dict:
+        return parse_strategy_text(hypothesis_text or text)
 
     return ToolRegistry(
         {
@@ -154,6 +278,7 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
             "get_validation_result": get_validation_result,
             "explain_score": explain_score,
             "prepare_experience": prepare_experience,
+            "parse_human_strategy": parse_human_strategy,
         }
     )
 
@@ -168,14 +293,197 @@ def orchestrate_deterministic(question: str, registry: ToolRegistry) -> dict:
         calls.append(ToolCall(name="get_observed_deviations"))
     if any(k in q for k in ("experi", "aplica")):
         calls.append(ToolCall(name="search_experiences"))
-    if any(k in q for k in ("costo", "evalu", "mejor")):
+    if any(k in q for k in ("costo", "evalu", "mejor", "beneficio", "neto")):
         calls.append(ToolCall(name="evaluate_alternative"))
+    if any(k in q for k in ("propon", "cambiar", "noche", "mantener", "estrateg")):
+        calls.append(ToolCall(name="parse_human_strategy", arguments={"hypothesis_text": question}))
     if not calls:
         calls.append(ToolCall(name="get_operational_context"))
     results = [registry.run(c) for c in calls]
+    # respuesta legible, no JSON crudo
+    bits = []
+    for r in results:
+        if not r.get("ok"):
+            bits.append(f"{r.get('name')}: error {r.get('error')}")
+            continue
+        name = r["name"]
+        res = r["result"]
+        if name == "evaluate_alternative":
+            e = (res or {}).get("economics") or {}
+            bits.append(
+                f"Economía {e.get('replay_mode', 'prospectivo')}: neto {e.get('net_benefit')} USD "
+                f"(bruto {e.get('gross_saving')}, implementar {e.get('implement_cost')}). "
+                "Cifras del motor; ASSUMPTION de tarifas."
+            )
+        elif name == "parse_human_strategy":
+            bits.append(
+                f"Interpretación: {res.get('status')}. Cambio: {res.get('proposed_change')}. "
+                f"{'Requiere confirmación humana.' if res.get('requires_confirmation') else res.get('note', '')}"
+            )
+        else:
+            bits.append(f"{name}: {json.dumps(res, ensure_ascii=False)[:400]}")
     return {
         "mode": "deterministic_tools",
         "provider": provider_configured(),
         "tool_results": results,
-        "answer": json.dumps(results, ensure_ascii=False)[:2000],
+        "tools_used": [c.name for c in calls],
+        "answer": " ".join(bits)[:2500],
     }
+
+
+def _openai_chat(message: str, registry: ToolRegistry) -> dict:
+    key = os.environ["OPENAI_API_KEY"]
+    model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+    messages: list[dict] = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": message},
+    ]
+    tools_used: list[str] = []
+    tool_results: list[dict] = []
+    with httpx.Client(timeout=60.0) as client:
+        for _ in range(4):
+            resp = client.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": model,
+                    "messages": messages,
+                    "tools": TOOL_SCHEMAS_OPENAI,
+                    "tool_choice": "auto",
+                    "temperature": 0.2,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            choice = data["choices"][0]["message"]
+            tool_calls = choice.get("tool_calls") or []
+            if not tool_calls:
+                return {
+                    "mode": "llm_openai",
+                    "provider": provider_configured(),
+                    "model": model,
+                    "tools_used": tools_used,
+                    "tool_results": tool_results,
+                    "answer": choice.get("content") or "",
+                }
+            messages.append(choice)
+            for tc in tool_calls:
+                fn = tc["function"]["name"]
+                raw_args = tc["function"].get("arguments") or "{}"
+                try:
+                    args = json.loads(raw_args) if isinstance(raw_args, str) else (raw_args or {})
+                except json.JSONDecodeError:
+                    args = {}
+                result = registry.run(ToolCall(name=fn, arguments=args))
+                tools_used.append(fn)
+                tool_results.append(result)
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc["id"],
+                        "content": json.dumps(result, ensure_ascii=False)[:4000],
+                    }
+                )
+    return {
+        "mode": "llm_openai",
+        "provider": provider_configured(),
+        "model": model,
+        "tools_used": tools_used,
+        "tool_results": tool_results,
+        "answer": "Se alcanzó el límite de pasos de herramientas. Revisá tool_results.",
+    }
+
+
+def _anthropic_chat(message: str, registry: ToolRegistry) -> dict:
+    key = os.environ["ANTHROPIC_API_KEY"]
+    model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
+    tools = [
+        {
+            "name": s["function"]["name"],
+            "description": s["function"]["description"],
+            "input_schema": s["function"]["parameters"],
+        }
+        for s in TOOL_SCHEMAS_OPENAI
+    ]
+    messages: list[dict] = [{"role": "user", "content": message}]
+    tools_used: list[str] = []
+    tool_results: list[dict] = []
+    with httpx.Client(timeout=60.0) as client:
+        for _ in range(4):
+            resp = client.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": model,
+                    "max_tokens": 1024,
+                    "system": SYSTEM_PROMPT,
+                    "tools": tools,
+                    "messages": messages,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            content = data.get("content") or []
+            tool_uses = [c for c in content if c.get("type") == "tool_use"]
+            texts = [c.get("text", "") for c in content if c.get("type") == "text"]
+            if not tool_uses:
+                return {
+                    "mode": "llm_anthropic",
+                    "provider": provider_configured(),
+                    "model": model,
+                    "tools_used": tools_used,
+                    "tool_results": tool_results,
+                    "answer": "\n".join(texts).strip(),
+                }
+            messages.append({"role": "assistant", "content": content})
+            result_blocks = []
+            for tu in tool_uses:
+                result = registry.run(ToolCall(name=tu["name"], arguments=tu.get("input") or {}))
+                tools_used.append(tu["name"])
+                tool_results.append(result)
+                result_blocks.append(
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": tu["id"],
+                        "content": json.dumps(result, ensure_ascii=False)[:4000],
+                    }
+                )
+            messages.append({"role": "user", "content": result_blocks})
+    return {
+        "mode": "llm_anthropic",
+        "provider": provider_configured(),
+        "model": model,
+        "tools_used": tools_used,
+        "tool_results": tool_results,
+        "answer": "Se alcanzó el límite de pasos de herramientas.",
+    }
+
+
+def orchestrate_llm(message: str, registry: ToolRegistry) -> dict:
+    """LLM real si hay key; si falla la red, error explícito (no fingir éxito)."""
+    cfg = provider_configured()
+    if cfg["mode"] != "llm_available":
+        out = orchestrate_deterministic(message, registry)
+        out["llm_status"] = "BLOCKED"
+        out["llm_block_reason"] = (
+            "Falta OPENAI_API_KEY o ANTHROPIC_API_KEY en el entorno del servidor. "
+            "Exportá la key y reiniciá uvicorn. El fallback determinista sigue activo."
+        )
+        return out
+    try:
+        if os.environ.get("OPENAI_API_KEY"):
+            out = _openai_chat(message, registry)
+        else:
+            out = _anthropic_chat(message, registry)
+        out["llm_status"] = "OK"
+        return out
+    except Exception as e:  # noqa: BLE001
+        out = orchestrate_deterministic(message, registry)
+        out["llm_status"] = "ERROR_FALLBACK"
+        out["llm_error"] = str(e)
+        out["mode"] = "deterministic_tools_after_llm_error"
+        return out

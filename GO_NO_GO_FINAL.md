@@ -1,39 +1,42 @@
 # GO_NO_GO_FINAL
 
-Fecha: 2026-12-06.
+Fecha: 2026-12-06 (perfeccionamiento hackathon).
 
 ## Dictamen: GO CONDICIONAL
 
 ### Evidencia a favor
 
 1. Datos públicos reales con hash y calibración reproducible.
-2. Separación TrueWorld / OperationalBelief verificada por tests.
-3. OR-Tools CP-SAT ejecutado en el bucle de planificación.
-4. Verificador independiente de costos/masa/inadmisibles.
-5. Replay prospectivo con `belief_change_at` (corrige sesgo retrospectivo).
-6. Filtro de aplicabilidad reduce FP; híbrido C+E recupera patrones en held-out.
-7. Comparador de criterios (perfiles SIMULADOS) con tradeoffs explícitos.
-8. Memoria colectiva SQLite con supersesión.
-9. TMS mock experimental (no comercial).
-10. UI pantalla única + demo local sin LLM obligatorio.
+2. Separación TrueWorld / OperationalBelief.
+3. OR-Tools CP-SAT en el bucle.
+4. Replay prospectivo vigente en demo/API (neto A = −2000; retrospectivo aislado).
+5. Comparador de criterios con nombres legibles; UI pantalla única profesional.
+6. Memoria SQLite persistente.
+7. TMS mock experimental.
+8. Experimento aprendizaje entre campañas ejecutado y documentado.
+9. Asistente con tools + orquestador LLM (activable con key de servidor).
+10. Informe de aceptación actualizado.
 
 ### Evidencia en contra / límites
 
-1. No hay −5% económico vs C en evaluación V3 histórica.
-2. Held-out n=12 no es validación de campo.
-3. Sin prueba humana (H8).
-4. Costos ASSUMPTION.
-5. Sin conector comercial real.
-6. Desarrollo previo del hackathon: confirmar con organización.
+1. No hay −5% económico vs C en eval V3 histórica.
+2. Aprendizaje entre campañas: FlowIQ (E) **no supera** al diagnóstico por eventos (C) de forma demostrable.
+3. Held-out / campañas = laboratorio; no campo.
+4. Sin prueba humana (H8).
+5. Costos ASSUMPTION.
+6. Sin conector comercial real.
+7. LLM real **BLOCKED** hasta configurar API key.
+8. Confirmar con organización reglas de código previo al hackathon.
 
-### Afirmable ante jurado
+### Afirmable
 
-El ciclo Datos→Desviación→Criterio→Evaluación (mismo solver)→Memoria funciona de forma verificable en laboratorio.
+El ciclo Datos→Desviación→Criterio→Evaluación (mismo solver, prospectivo)→Memoria funciona.
+El conocimiento puede recuperarse entre campañas; el **beneficio marginal medido** es débil / no superior a C.
 
 ### No afirmable
 
-Superioridad de costo industrial, productividad humana, ni “aprendizaje colectivo” como ventaja económica demostrada fuera del lab.
+Superioridad de costo industrial, productividad humana, ni “más memoria ⇒ siempre mejor”.
 
 ### Clasificación
 
-**GO CONDICIONAL** — apto para demostración técnica honesta; no para promesa comercial de ahorro.
+**GO CONDICIONAL** — demo técnica honesta para hackathon; no promesa comercial de ahorro.

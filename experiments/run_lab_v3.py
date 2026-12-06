@@ -54,20 +54,13 @@ def observe(sc: dict, belief: OperationalBelief) -> SandLogisticsSimV2:
     return sim
 
 
-def replay(sc: dict, belief: OperationalBelief, implement_cost: float = 0.0) -> dict:
-    sim = SandLogisticsSimV2(
-        sc["cfg"],
-        default_plan(12),
-        belief,
-        sc["true_world"],
-        sc["disruptions"],
-        seed=SEED0 + sc["id"] * 17,
-        policy=POLICY,
-    )
-    m = sim.run()
-    return {
+def _metrics_dict(m, *, implement_cost: float, horizon_h: float, extra: dict | None = None) -> dict:
+    out = {
         "cost_usd": m.cost_usd,
         "cost_with_pending_usd": m.cost_with_pending_usd + implement_cost,
+        "cost_after_intervention_usd": m.cost_after_intervention_usd,
+        "pending_penalty_usd": m.pending_penalty_usd,
+        "cost_prospective_usd": m.cost_after_intervention_usd + m.pending_penalty_usd + implement_cost,
         "stages_done": m.stages_done,
         "stages_pending": m.stages_pending,
         "set_idle_h": m.set_idle_h,
@@ -81,8 +74,59 @@ def replay(sc: dict, belief: OperationalBelief, implement_cost: float = 0.0) -> 
         "solver_feasible": m.solver_feasible,
         "solver_fallback": m.solver_fallback,
         "last_solver_status": m.last_solver_status,
-        "horizon_h": sc["cfg"].horizon_h,
+        "horizon_h": horizon_h,
     }
+    if extra:
+        out.update(extra)
+    return out
+
+
+def replay(sc: dict, belief: OperationalBelief, implement_cost: float = 0.0) -> dict:
+    """Replay histórico desde t=0 (conservado para protocol V3 / results/v3)."""
+    sim = SandLogisticsSimV2(
+        sc["cfg"],
+        default_plan(12),
+        belief,
+        sc["true_world"],
+        sc["disruptions"],
+        seed=SEED0 + sc["id"] * 17,
+        policy=POLICY,
+    )
+    m = sim.run()
+    return _metrics_dict(
+        m,
+        implement_cost=implement_cost,
+        horizon_h=sc["cfg"].horizon_h,
+        extra={"replay_mode": "retrospective_from_t0"},
+    )
+
+
+def prospective_replay(
+    sc: dict,
+    belief0: OperationalBelief,
+    belief_post: OperationalBelief,
+    implement_cost: float = 0.0,
+    t_change: float | None = None,
+) -> dict:
+    """Replay prospectivo: mismo mundo hasta t_change, luego belief_post."""
+    t = float(sc.get("t_diag", T_DIAG) if t_change is None else t_change)
+    sim = SandLogisticsSimV2(
+        sc["cfg"],
+        default_plan(12),
+        belief0,
+        sc["true_world"],
+        sc["disruptions"],
+        seed=SEED0 + sc["id"] * 17,
+        policy=POLICY,
+        belief_change_at=(t, belief_post),
+    )
+    m = sim.run()
+    return _metrics_dict(
+        m,
+        implement_cost=implement_cost,
+        horizon_h=sc["cfg"].horizon_h,
+        extra={"replay_mode": "prospective_belief_change_at", "t_change": t},
+    )
 
 
 def build_memory() -> ExperienceMemory:

@@ -1,0 +1,24 @@
+{
+  "files": [
+    "benchmark_cases.jsonl",
+    "execution_traces.jsonl",
+    "individual_results.csv",
+    "summary.json",
+    "critical_failures.json",
+    "acceptance_report.json"
+  ],
+  "summary": {
+    "generated_at": "2026-12-06T20:32:55.507034+00:00",
+    "n_cases": 100,
+    "n_pass": 100,
+    "n_fail": 0,
+    "pass_rate": 1.0,
+    "core_n": 10,
+    "core_pass": 10,
+    "critical_n": 22,
+    "critical_fail": 0,
+    "llm_real": "NOT_RUN_IN_THIS_BATCH_prefer_llm_false",
+    "dictamen_hint": "GO_CONDICIONAL",
+    "note": "Bater\u00eda controlada prefer_llm=False. LLM real: ver llm_smoke si hay key."
+  }
+}

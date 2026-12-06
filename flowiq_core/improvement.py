@@ -245,8 +245,13 @@ def diagnose_flowiq(
     obs: ObservationLog,
     belief: OperationalBelief,
     memory: ExperienceMemory,
+    current_overrides: dict[str, Any] | None = None,
 ) -> Opportunity:
-    """E — eventos + filtro de aplicabilidad + no modificar si evidencia débil."""
+    """E — eventos + filtro de aplicabilidad + no modificar si evidencia débil.
+
+    `current_overrides` (opcional, P1): contexto real de la campaña (p. ej. material).
+    Con None el comportamiento es idéntico al de V3.
+    """
     base = diagnose_events(obs, belief)
     st = _unload_stats(obs)
     current = {
@@ -261,6 +266,8 @@ def diagnose_flowiq(
         "mean_unload": st.get("mean", belief.unload_h),
         "believed_unload": belief.unload_h,
     }
+    if current_overrides:
+        current.update(current_overrides)
     hits = memory.search_structured(
         {
             "problem_type": "unload_calibration",

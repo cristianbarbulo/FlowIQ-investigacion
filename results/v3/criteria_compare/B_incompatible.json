@@ -5,9 +5,13 @@
   "mechanism_hidden_from_profiles": true,
   "shared_observation_n": 74,
   "optimizer": "OR-Tools CP-SAT (mismo para todos)",
+  "replay_mode": "prospective_belief_change_at",
   "baseline": {
     "cost_usd": 1208460.0,
     "cost_with_pending_usd": 1568460.0,
+    "cost_after_intervention_usd": 706156.0,
+    "pending_penalty_usd": 360000.0,
+    "cost_prospective_usd": 1066156.0,
     "stages_done": 19,
     "stages_pending": 15,
     "set_idle_h": 139.5,
@@ -21,7 +25,9 @@
     "solver_feasible": 0,
     "solver_fallback": 0,
     "last_solver_status": "OPTIMAL",
-    "horizon_h": 72.0
+    "horizon_h": 72.0,
+    "replay_mode": "prospective_belief_change_at",
+    "t_change": 36.0
   },
   "profiles": [
     {
@@ -206,28 +212,33 @@
         "unload_night_h": 1.2
       },
       "metrics": {
-        "cost_usd": 1186012.0,
-        "cost_with_pending_usd": 1500012.0,
-        "stages_done": 21,
-        "stages_pending": 13,
-        "set_idle_h": 137.25,
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_after_intervention_usd": 706156.0,
+        "pending_penalty_usd": 360000.0,
+        "cost_prospective_usd": 1068156.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
         "set_interrupt_h": 4.0,
-        "mean_obs_unload_h": 0.8136363636363637,
+        "mean_obs_unload_h": 0.815686274509804,
         "inadmissible": 0,
-        "mass_error_t": 9.094947017729282e-13,
-        "deliveries": 154,
+        "mass_error_t": 0.0,
+        "deliveries": 153,
         "solver_calls": 72,
         "solver_optimal": 72,
         "solver_feasible": 0,
         "solver_fallback": 0,
         "last_solver_status": "OPTIMAL",
-        "horizon_h": 72.0
+        "horizon_h": 72.0,
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
       },
       "score": {
-        "utility_under_profile": 0.2926,
+        "utility_under_profile": 0.2834,
         "continuity": 0.0,
-        "cost_score": 1.0,
-        "compliance": 0.6176,
+        "cost_score": 0.9981,
+        "compliance": 0.5588,
         "constraints_ok": true,
         "inadmissible": 0,
         "primary_objective": "continuity",
@@ -298,7 +309,8 @@
           "accept:good_0",
           "accept:good_1",
           "accept:good_2",
-          "selected:good_0"
+          "selected:good_0",
+          "hybrid:keep_pattern_from_events"
         ]
       },
       "reasoning": {
@@ -348,13 +360,16 @@
         "unload_night_h": null
       },
       "metrics": {
-        "cost_usd": 1191708.0,
-        "cost_with_pending_usd": 1505708.0,
-        "stages_done": 21,
-        "stages_pending": 13,
-        "set_idle_h": 137.25,
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_after_intervention_usd": 706156.0,
+        "pending_penalty_usd": 360000.0,
+        "cost_prospective_usd": 1068156.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
         "set_interrupt_h": 4.0,
-        "mean_obs_unload_h": 0.8202614379084967,
+        "mean_obs_unload_h": 0.815686274509804,
         "inadmissible": 0,
         "mass_error_t": 0.0,
         "deliveries": 153,
@@ -363,13 +378,15 @@
         "solver_feasible": 0,
         "solver_fallback": 0,
         "last_solver_status": "OPTIMAL",
-        "horizon_h": 72.0
+        "horizon_h": 72.0,
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
       },
       "score": {
-        "utility_under_profile": 0.6426,
+        "utility_under_profile": 0.6328,
         "continuity": 0.0,
-        "cost_score": 1.0,
-        "compliance": 0.6176,
+        "cost_score": 0.9981,
+        "compliance": 0.5588,
         "constraints_ok": true,
         "inadmissible": 0,
         "primary_objective": "cost",
@@ -471,6 +488,9 @@
       "metrics": {
         "cost_usd": 1208460.0,
         "cost_with_pending_usd": 1570460.0,
+        "cost_after_intervention_usd": 706156.0,
+        "pending_penalty_usd": 360000.0,
+        "cost_prospective_usd": 1068156.0,
         "stages_done": 19,
         "stages_pending": 15,
         "set_idle_h": 139.5,
@@ -484,12 +504,14 @@
         "solver_feasible": 0,
         "solver_fallback": 0,
         "last_solver_status": "OPTIMAL",
-        "horizon_h": 72.0
+        "horizon_h": 72.0,
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
       },
       "score": {
-        "utility_under_profile": 0.4453,
+        "utility_under_profile": 0.4451,
         "continuity": 0.0,
-        "cost_score": 0.9987,
+        "cost_score": 0.9981,
         "compliance": 0.5588,
         "constraints_ok": true,
         "inadmissible": 0,
@@ -602,28 +624,33 @@
         "unload_night_h": 1.2
       },
       "metrics": {
-        "cost_usd": 1186012.0,
-        "cost_with_pending_usd": 1500012.0,
-        "stages_done": 21,
-        "stages_pending": 13,
-        "set_idle_h": 137.25,
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_after_intervention_usd": 706156.0,
+        "pending_penalty_usd": 360000.0,
+        "cost_prospective_usd": 1068156.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
         "set_interrupt_h": 4.0,
-        "mean_obs_unload_h": 0.8136363636363637,
+        "mean_obs_unload_h": 0.815686274509804,
         "inadmissible": 0,
-        "mass_error_t": 9.094947017729282e-13,
-        "deliveries": 154,
+        "mass_error_t": 0.0,
+        "deliveries": 153,
         "solver_calls": 72,
         "solver_optimal": 72,
         "solver_feasible": 0,
         "solver_fallback": 0,
         "last_solver_status": "OPTIMAL",
-        "horizon_h": 72.0
+        "horizon_h": 72.0,
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
       },
       "score": {
-        "utility_under_profile": 0.3926,
+        "utility_under_profile": 0.3833,
         "continuity": 0.0,
-        "cost_score": 1.0,
-        "compliance": 0.6176,
+        "cost_score": 0.9981,
+        "compliance": 0.5588,
         "constraints_ok": true,
         "inadmissible": 0,
         "primary_objective": "balanced",
@@ -666,7 +693,8 @@
     "recommend_investigate": {
       "profile_id": "sim_continuity",
       "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
-      "cost_with_pending_usd": 1500012.0,
+      "cost_with_pending_usd": 1570460.0,
+      "cost_prospective_usd": 1068156.0,
       "can_be_superseded": true,
       "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
     },
@@ -734,7 +762,7 @@
           "unload_night_h": 1.2,
           "reason": "shift"
         },
-        "outcome_cost": 1500012.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -746,7 +774,7 @@
           "unload_h": 0.831,
           "reason": "mean_bias"
         },
-        "outcome_cost": 1505708.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -755,7 +783,7 @@
         "experience_draft_id": "exp_sim_conservative",
         "profile_id": "sim_conservative",
         "decision": "keep_model",
-        "outcome_cost": 1570460.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -768,7 +796,7 @@
           "unload_night_h": 1.2,
           "reason": "shift"
         },
-        "outcome_cost": 1500012.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -778,11 +806,13 @@
     "no_engineer_ranking": true
   },
   "future_decision_potential": {
-    "baseline_cost": 1568460.0,
-    "best_strategy_cost": 1500012.0,
-    "potential_improvement_usd": 68448.0,
-    "potential_improvement_pct": 0.04364025859760529,
-    "classification": "VALIDATED_EXPERIMENTAL"
+    "baseline_cost": 1066156.0,
+    "best_strategy_cost": 1068156.0,
+    "potential_improvement_usd": -2000.0,
+    "potential_improvement_pct": -0.0018758980862087725,
+    "classification": "VALIDATED_EXPERIMENTAL",
+    "replay_mode": "prospective_belief_change_at",
+    "t_change": 36.0
   },
   "answers": {
     "1_shared_information": {
@@ -865,30 +895,34 @@
     "4_results": [
       {
         "profile_id": "sim_continuity",
-        "cost_with_pending_usd": 1500012.0,
-        "set_idle_h": 137.25,
-        "stages_pending": 13,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_prospective_usd": 1068156.0,
+        "set_idle_h": 139.5,
+        "stages_pending": 15,
         "solver_calls": 72
       },
       {
         "profile_id": "sim_cost",
-        "cost_with_pending_usd": 1505708.0,
-        "set_idle_h": 137.25,
-        "stages_pending": 13,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_prospective_usd": 1068156.0,
+        "set_idle_h": 139.5,
+        "stages_pending": 15,
         "solver_calls": 72
       },
       {
         "profile_id": "sim_conservative",
         "cost_with_pending_usd": 1570460.0,
+        "cost_prospective_usd": 1068156.0,
         "set_idle_h": 139.5,
         "stages_pending": 15,
         "solver_calls": 72
       },
       {
         "profile_id": "sim_explorer",
-        "cost_with_pending_usd": 1500012.0,
-        "set_idle_h": 137.25,
-        "stages_pending": 13,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_prospective_usd": 1068156.0,
+        "set_idle_h": 139.5,
+        "stages_pending": 15,
         "solver_calls": 72
       }
     ],
@@ -980,7 +1014,8 @@
     "7_worth_investigating": {
       "profile_id": "sim_continuity",
       "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
-      "cost_with_pending_usd": 1500012.0,
+      "cost_with_pending_usd": 1570460.0,
+      "cost_prospective_usd": 1068156.0,
       "can_be_superseded": true,
       "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
     },
@@ -1018,11 +1053,13 @@
       }
     ],
     "9_future_improvement": {
-      "baseline_cost": 1568460.0,
-      "best_strategy_cost": 1500012.0,
-      "potential_improvement_usd": 68448.0,
-      "potential_improvement_pct": 0.04364025859760529,
-      "classification": "VALIDATED_EXPERIMENTAL"
+      "baseline_cost": 1066156.0,
+      "best_strategy_cost": 1068156.0,
+      "potential_improvement_usd": -2000.0,
+      "potential_improvement_pct": -0.0018758980862087725,
+      "classification": "VALIDATED_EXPERIMENTAL",
+      "replay_mode": "prospective_belief_change_at",
+      "t_change": 36.0
     },
     "10_collective_memory": [
       {
@@ -1033,7 +1070,7 @@
           "unload_night_h": 1.2,
           "reason": "shift"
         },
-        "outcome_cost": 1500012.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -1045,7 +1082,7 @@
           "unload_h": 0.831,
           "reason": "mean_bias"
         },
-        "outcome_cost": 1505708.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -1054,7 +1091,7 @@
         "experience_draft_id": "exp_sim_conservative",
         "profile_id": "sim_conservative",
         "decision": "keep_model",
-        "outcome_cost": 1570460.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"
@@ -1067,7 +1104,7 @@
           "unload_night_h": 1.2,
           "reason": "shift"
         },
-        "outcome_cost": 1500012.0,
+        "outcome_cost": 1068156.0,
         "constraints_ok": true,
         "evidence_level": "simulated",
         "version_tag": "collective_v3_criteria"

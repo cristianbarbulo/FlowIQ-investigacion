@@ -239,7 +239,7 @@ def score_strategy(
     idle = float(metrics.get("set_idle_h", 0))
     horizon = float(metrics.get("horizon_h", 72.0))
     continuity = max(0.0, 1.0 - idle / max(horizon, 1.0))
-    cost = float(metrics.get("cost_with_pending_usd", 0))
+    cost = float(metrics.get("cost_prospective_usd", metrics.get("cost_with_pending_usd", 0)))
     if ref_cost and ref_cost > 0:
         cost_score = max(0.0, min(1.0, 2.0 - cost / ref_cost))
     else:
@@ -272,8 +272,12 @@ def compare_strategies(
     runs: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Compara estrategias objetivamente. Detecta si una posterior supera a la mejor conocida."""
+    def _cost(r: dict[str, Any]) -> float:
+        m = r["metrics"]
+        return float(m.get("cost_prospective_usd", m.get("cost_with_pending_usd", 0)))
+
     admissible = [r for r in runs if r.get("score", {}).get("constraints_ok", True)]
-    by_cost = sorted(admissible, key=lambda r: r["metrics"]["cost_with_pending_usd"])
+    by_cost = sorted(admissible, key=_cost)
     by_idle = sorted(admissible, key=lambda r: r["metrics"]["set_idle_h"])
     by_pending = sorted(admissible, key=lambda r: r["metrics"]["stages_pending"])
 
@@ -320,7 +324,8 @@ def compare_strategies(
         recommend_investigate = {
             "profile_id": by_cost[0]["profile_id"],
             "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
-            "cost_with_pending_usd": by_cost[0]["metrics"]["cost_with_pending_usd"],
+            "cost_with_pending_usd": by_cost[0]["metrics"].get("cost_with_pending_usd"),
+            "cost_prospective_usd": _cost(by_cost[0]),
             "can_be_superseded": True,
             "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra.",
         }
@@ -332,7 +337,7 @@ def compare_strategies(
                 "experience_draft_id": f"exp_{r['profile_id']}",
                 "profile_id": r["profile_id"],
                 "decision": r["opportunity"].get("proposed_change") or "keep_model",
-                "outcome_cost": r["metrics"]["cost_with_pending_usd"],
+                "outcome_cost": _cost(r),
                 "constraints_ok": r["score"]["constraints_ok"],
                 "evidence_level": "simulated",
                 "version_tag": "collective_v3_criteria",

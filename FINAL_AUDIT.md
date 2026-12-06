@@ -14,7 +14,7 @@ Fecha: 2026-12-06. Rama: `research-l17-v3`.
 | Memoria filtro | Validado | FP D 0.33 vs E 0 | — | — | — | — | V3 eval |
 | Colaboración externa | Funcional insuficiente | gateway | Sin beneficio medido | Bajo | Conservar límites | P2 | audit seguridad |
 | Adaptadores UI | Parcial | badges | Solo etiqueta | Medio | TMS mock eventos | P5 | test_tms |
-| Chat LLM | Parcial | determinista | Sin provider | Medio | tools + fallback | P2 | /api/chat/tools |
+| Chat LLM | No cableado | determinista | Sin endpoint LLM | Medio | documentar FAIL | P2 | ACCEPTANCE_REPORT #2 |
 | Comparador criterios | Validado | UI+lab | Perfiles sim | — | custom API | P3 | criteria tests |
 | Memoria persistente | Validado | SQLite | — | — | memory_store | P4 | test_memory_persist |
 | UI pantalla única | Validado | web build | — | — | conservada | P6 | playwright |

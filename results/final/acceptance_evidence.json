@@ -1,0 +1,501 @@
+{
+  "generated_at": "2026-12-06T20:11:29.353278+00:00",
+  "api_base": "http://127.0.0.1:8000",
+  "items": {
+    "health": {
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "engine": "v3-final",
+        "optimizer": "OR-Tools CP-SAT",
+        "llm_required": false,
+        "llm_provider": {
+          "openai": false,
+          "anthropic": false,
+          "mode": "deterministic_fallback",
+          "note": "Las keys solo viven en el servidor. El navegador nunca las recibe."
+        },
+        "bundle": true,
+        "memory": "sqlite_local"
+      }
+    },
+    "llm": {
+      "provider_configured": {
+        "openai": false,
+        "anthropic": false,
+        "mode": "deterministic_fallback",
+        "note": "Las keys solo viven en el servidor. El navegador nunca las recibe."
+      },
+      "env_openai": false,
+      "env_anthropic": false,
+      "chat_deterministic": {
+        "http": 200,
+        "mode": "deterministic"
+      },
+      "chat_tools": {
+        "http": 200,
+        "mode": "deterministic_tools"
+      },
+      "chat_llm_endpoint": {
+        "http": 404,
+        "body": {
+          "detail": "Not Found"
+        }
+      },
+      "verdict_note": "Sin API key y sin endpoint /api/chat/llm cableado: LLM real = NOT TESTED/FAIL. Fallback determinista verificado por separado."
+    },
+    "tms_ingest": {
+      "n_records_before": 2,
+      "ingest_http": 200,
+      "ingest": {
+        "results": [
+          {
+            "status": "duplicate_skipped",
+            "event_id": "tms_demo_arrive_1"
+          },
+          {
+            "status": "duplicate_skipped",
+            "event_id": "tms_demo_unload_1"
+          }
+        ],
+        "status": {
+          "source_id": "tms_mock",
+          "name": "TMS experimental (mock)",
+          "status": "simulated_adapter",
+          "n_records": 2,
+          "sha16": "dd27a494f78e2751",
+          "note": "Avancargo/TMS compatible \u2014 adaptador experimental, integraci\u00f3n real pendiente.",
+          "classification": "SIMULATED"
+        }
+      },
+      "n_records_after": 2,
+      "sources_updated": true,
+      "context_http": 200,
+      "events_http": 200,
+      "n_events": 2
+    },
+    "two_users_criteria": {
+      "profiles_compare_http": 200,
+      "n_profile_runs": 4,
+      "comparison": {
+        "shared_information": {
+          "n_unload_events": 74,
+          "belief_unload_h": 0.5,
+          "belief_unload_night_h": null,
+          "note": "Misma observaci\u00f3n y mismo belief inicial para todos los perfiles."
+        },
+        "n_profiles": 4,
+        "best_by_cost": "sim_continuity",
+        "best_by_continuity": "sim_continuity",
+        "best_by_pending_work": "sim_continuity",
+        "tradeoffs": [],
+        "recommend_investigate": {
+          "profile_id": "sim_continuity",
+          "reason": "Menor costo con pendiente entre estrategias admisibles (laboratorio).",
+          "cost_with_pending_usd": 1570460.0,
+          "cost_prospective_usd": 1068156.0,
+          "can_be_superseded": true,
+          "note": "Una estrategia posterior puede superar a esta si la evidencia lo demuestra."
+        },
+        "knowledge_from_each": [
+          {
+            "profile_id": "sim_continuity",
+            "kind": "positive_candidate",
+            "summary": "Propuso {'unload_h': 0.5, 'unload_night_h': 1.2, 'reason': 'shift'}",
+            "applicability_conditions": {
+              "material": "sand",
+              "objective": "continuity",
+              "model_version": "v3"
+            },
+            "stops_being_applicable_when": [
+              "Si el material deja de ser arena",
+              "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+              "Si aparecen restricciones duras violadas en replay",
+              "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+            ]
+          },
+          {
+            "profile_id": "sim_cost",
+            "kind": "positive_candidate",
+            "summary": "Propuso {'unload_h': 0.831, 'reason': 'mean_bias'}",
+            "applicability_conditions": {
+              "material": "sand",
+              "objective": "cost",
+              "model_version": "v3"
+            },
+            "stops_being_applicable_when": [
+              "Si el material deja de ser arena",
+              "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+              "Si aparecen restricciones duras violadas en replay",
+              "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+            ]
+          },
+          {
+            "profile_id": "sim_conservative",
+            "kind": "negative_or_abstention",
+            "summary": "No propuso cambio o evidencia insuficiente \u2014 experiencia negativa/abstenci\u00f3n \u00fatil."
+          },
+          {
+            "profile_id": "sim_explorer",
+            "kind": "positive_candidate",
+            "summary": "Propuso {'unload_h': 0.5, 'unload_night_h': 1.2, 'reason': 'shift'}",
+            "applicability_conditions": {
+              "material": "sand",
+              "objective": "balanced",
+              "model_version": "v3"
+            },
+            "stops_being_applicable_when": [
+              "Si el material deja de ser arena",
+              "Si la desviaci\u00f3n observada cae bajo el umbral del perfil",
+              "Si aparecen restricciones duras violadas en replay",
+              "Si una estrategia posterior demuestra mejor utilidad bajo el mismo objetivo"
+            ]
+          }
+        ],
+        "collective_memory_candidates": [
+          {
+            "experience_draft_id": "exp_sim_continuity",
+            "profile_id": "sim_continuity",
+            "decision": {
+              "unload_h": 0.5,
+              "unload_night_h": 1.2,
+              "reason": "shift"
+            },
+            "outcome_cost": 1068156.0,
+            "constraints_ok": true,
+            "evidence_level": "simulated",
+            "version_tag": "collective_v3_criteria"
+          },
+          {
+            "experience_draft_id": "exp_sim_cost",
+            "profile_id": "sim_cost",
+            "decision": {
+              "unload_h": 0.831,
+              "reason": "mean_bias"
+            },
+            "outcome_cost": 1068156.0,
+            "constraints_ok": true,
+            "evidence_level": "simulated",
+            "version_tag": "collective_v3_criteria"
+          },
+          {
+            "experience_draft_id": "exp_sim_conservative",
+            "profile_id": "sim_conservative",
+            "decision": "keep_model",
+            "outcome_cost": 1068156.0,
+            "constraints_ok": true,
+            "evidence_level": "simulated",
+            "version_tag": "collective_v3_criteria"
+          },
+          {
+            "experience_draft_id": "exp_sim_explorer",
+            "profile_id": "sim_explorer",
+            "decision": {
+              "unload_h": 0.5,
+              "unload_night_h": 1.2,
+              "reason": "shift"
+            },
+            "outcome_cost": 1068156.0,
+            "constraints_ok": true,
+            "evidence_level": "simulated",
+            "version_tag": "collective_v3_criteria"
+          }
+        ],
+        "supersession_policy": "El conocimiento colectivo es versionado. Una estrategia nueva evaluada con el mismo optimizador puede reemplazar a la mejor conocida si mejora el objetivo autorizado sin violar restricciones duras \u2014 incluso cuestionando experiencias anteriores.",
+        "no_engineer_ranking": true
+      },
+      "potential": {
+        "baseline_cost": 1066156.0,
+        "best_strategy_cost": 1068156.0,
+        "potential_improvement_usd": -2000.0,
+        "potential_improvement_pct": -0.0018758980862087725,
+        "classification": "VALIDATED_EXPERIMENTAL",
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
+      },
+      "user1_night": {
+        "http": 200,
+        "economics": {
+          "cost_original": 1066156.0,
+          "cost_alternative": 1066156.0,
+          "implement_cost": 2000.0,
+          "gross_saving": 0.0,
+          "net_benefit": -2000.0,
+          "classification": "VALIDATED_EXPERIMENTAL",
+          "replay_mode": "prospective_belief_change_at",
+          "t_change": 36.0
+        }
+      },
+      "user2_keep": {
+        "http": 200,
+        "economics": {
+          "cost_original": 1066156.0,
+          "cost_alternative": 1066156.0,
+          "implement_cost": 2000.0,
+          "gross_saving": 0.0,
+          "net_benefit": -2000.0,
+          "classification": "VALIDATED_EXPERIMENTAL",
+          "replay_mode": "prospective_belief_change_at",
+          "t_change": 36.0
+        }
+      },
+      "strategies_differ": true,
+      "distinct_strategy_kinds": [
+        "negative_or_abstention",
+        "positive_candidate"
+      ]
+    },
+    "memory_before_restart": {
+      "save": {
+        "http": 200,
+        "body": {
+          "id": "2eb0ac95-1b3c-4bcc-9421-ec194e915824",
+          "status": "approved_experimental",
+          "persisted": true
+        }
+      },
+      "list": {
+        "http": 200,
+        "n": 1
+      },
+      "sqlite_path": "/Users/cristianbarbulo/Dev/Clientes/FlowIQ-investigacion/data/local/collective_memory.sqlite3"
+    },
+    "prospective_demo_A": {
+      "t_diag": 36.0,
+      "belief_before": {
+        "unload_h": 0.5
+      },
+      "belief_after": {
+        "unload_h": 0.5,
+        "unload_night_h": 1.15
+      },
+      "before_prospective": {
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1568460.0,
+        "cost_after_intervention_usd": 706156.0,
+        "pending_penalty_usd": 360000.0,
+        "cost_prospective_usd": 1066156.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.815686274509804,
+        "inadmissible": 0,
+        "mass_error_t": 0.0,
+        "deliveries": 153,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0,
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
+      },
+      "after_prospective": {
+        "cost_usd": 1208460.0,
+        "cost_with_pending_usd": 1570460.0,
+        "cost_after_intervention_usd": 706156.0,
+        "pending_penalty_usd": 360000.0,
+        "cost_prospective_usd": 1068156.0,
+        "stages_done": 19,
+        "stages_pending": 15,
+        "set_idle_h": 139.5,
+        "set_interrupt_h": 4.0,
+        "mean_obs_unload_h": 0.815686274509804,
+        "inadmissible": 0,
+        "mass_error_t": 0.0,
+        "deliveries": 153,
+        "solver_calls": 72,
+        "solver_optimal": 72,
+        "solver_feasible": 0,
+        "solver_fallback": 0,
+        "last_solver_status": "OPTIMAL",
+        "horizon_h": 72.0,
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
+      },
+      "economics_prospective": {
+        "cost_original": 1066156.0,
+        "cost_alternative": 1066156.0,
+        "implement_cost": 2000.0,
+        "gross_saving": 0.0,
+        "net_benefit": -2000.0,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "economics_retrospective_historical_only": {
+        "cost_original": 1568460.0,
+        "cost_alternative": 1498012.0,
+        "implement_cost": 2000.0,
+        "gross_saving": 70448.0,
+        "net_benefit": 68448.0,
+        "classification": "VALIDATED_EXPERIMENTAL"
+      },
+      "verify_baseline": {
+        "feasible": false,
+        "violations": [
+          "cost_mismatch reported=1208460.0 recomputed=1116000.0"
+        ],
+        "checks": {
+          "no_inadmissible": true,
+          "mass_balance": true,
+          "cost_recompute": false,
+          "pending_penalty_recompute": true,
+          "total_ge_incurred": true
+        },
+        "recomputed_cost_usd": 1116000.0,
+        "recomputed_pending_penalty_usd": 360000.0
+      },
+      "note": "No usar cifra retrospectiva como claim de demo."
+    },
+    "api_evaluation_live": {
+      "http": 200,
+      "body": {
+        "run_id": "66088a0c-ba67-44a9-bb84-414655f1930e",
+        "scenario_id": "A_mejora",
+        "belief_before": {
+          "unload_h": 0.5
+        },
+        "belief_after": {
+          "unload_h": 0.5,
+          "unload_night_h": 1.2
+        },
+        "before": {
+          "cost_usd": 1208460.0,
+          "cost_with_pending_usd": 1568460.0,
+          "cost_after_intervention_usd": 706156.0,
+          "pending_penalty_usd": 360000.0,
+          "cost_prospective_usd": 1066156.0,
+          "stages_done": 19,
+          "stages_pending": 15,
+          "set_idle_h": 139.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.815686274509804,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 153,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0,
+          "replay_mode": "prospective_belief_change_at",
+          "t_change": 36.0
+        },
+        "after": {
+          "cost_usd": 1208460.0,
+          "cost_with_pending_usd": 1570460.0,
+          "cost_after_intervention_usd": 706156.0,
+          "pending_penalty_usd": 360000.0,
+          "cost_prospective_usd": 1068156.0,
+          "stages_done": 19,
+          "stages_pending": 15,
+          "set_idle_h": 139.5,
+          "set_interrupt_h": 4.0,
+          "mean_obs_unload_h": 0.815686274509804,
+          "inadmissible": 0,
+          "mass_error_t": 0.0,
+          "deliveries": 153,
+          "solver_calls": 72,
+          "solver_optimal": 72,
+          "solver_feasible": 0,
+          "solver_fallback": 0,
+          "last_solver_status": "OPTIMAL",
+          "horizon_h": 72.0,
+          "replay_mode": "prospective_belief_change_at",
+          "t_change": 36.0
+        },
+        "economics": {
+          "cost_original": 1066156.0,
+          "cost_alternative": 1066156.0,
+          "implement_cost": 2000.0,
+          "gross_saving": 0.0,
+          "net_benefit": -2000.0,
+          "classification": "VALIDATED_EXPERIMENTAL",
+          "replay_mode": "prospective_belief_change_at",
+          "t_change": 36.0
+        },
+        "solver": {
+          "name": "OR-Tools CP-SAT",
+          "status_before": "OPTIMAL",
+          "status_after": "OPTIMAL",
+          "calls_before": 72,
+          "calls_after": 72
+        },
+        "provenance": "VALIDATED_EXPERIMENTAL",
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
+      }
+    },
+    "sensitivity": {
+      "rows": [
+        {
+          "tariff_factor": 0.25,
+          "prospective_net": -2000.0,
+          "prospective_stages_delta": 0,
+          "retrospective_net": 15612.0,
+          "retrospective_stages_delta": -2
+        },
+        {
+          "tariff_factor": 0.5,
+          "prospective_net": -2000.0,
+          "prospective_stages_delta": 0,
+          "retrospective_net": 33224.0,
+          "retrospective_stages_delta": -2
+        },
+        {
+          "tariff_factor": 1.0,
+          "prospective_net": -2000.0,
+          "prospective_stages_delta": 0,
+          "retrospective_net": 68448.0,
+          "retrospective_stages_delta": -2
+        },
+        {
+          "tariff_factor": 2.0,
+          "prospective_net": -2000.0,
+          "prospective_stages_delta": 0,
+          "retrospective_net": 138896.0,
+          "retrospective_stages_delta": -2
+        },
+        {
+          "tariff_factor": 4.0,
+          "prospective_net": -2000.0,
+          "prospective_stages_delta": 0,
+          "retrospective_net": 279792.0,
+          "retrospective_stages_delta": -2
+        }
+      ],
+      "conclusion": "Prospectivo en t_diag: neto \u2248 \u2212implement en todos los factores (no inventa oportunidad por tarifa alta). Retrospectivo: el \u0394 f\u00edsico de etapas es estable; el USD escala con tarifas ASSUMPTION."
+    },
+    "no_improvement_C": {
+      "http": 200,
+      "classification": "none",
+      "economics": {
+        "cost_original": 915638.8426706184,
+        "cost_alternative": 915638.8426706184,
+        "implement_cost": 0.0,
+        "gross_saving": 0.0,
+        "net_benefit": 0.0,
+        "classification": "VALIDATED_EXPERIMENTAL",
+        "replay_mode": "prospective_belief_change_at",
+        "t_change": 36.0
+      },
+      "bundle_note": "Escenario adequate: abstenci\u00f3n / sin cambio injustificado."
+    },
+    "offline_local": {
+      "llm_required": true,
+      "provider_mode": "deterministic_fallback",
+      "deterministic_chat_ok": true,
+      "note": "Corrido en localhost sin depender de LLM externo."
+    },
+    "memory_after_restart": {
+      "recovered_id": "2eb0ac95-1b3c-4bcc-9421-ec194e915824",
+      "author": "Usuario_Hack_1",
+      "n_after_user2": 2,
+      "user2_followup_id": "e48257f5-eec4-42db-998c-5fc01435f31f",
+      "note": "Tras reinicio de API, la experiencia aprobada persiste en SQLite; usuario 2 registra mejora/abstenci\u00f3n posterior.",
+      "checked_at": "2026-12-06T20:11:49.722831+00:00"
+    }
+  }
+}

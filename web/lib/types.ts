@@ -11,6 +11,13 @@ export interface Health {
   optimizer: string;
   llm_required: boolean;
   bundle: boolean;
+  memory?: string;
+  llm_provider?: {
+    openai: boolean;
+    anthropic: boolean;
+    mode: string;
+    note?: string;
+  };
 }
 
 export interface ScenarioMeta {
@@ -83,6 +90,11 @@ export interface UnloadEvent {
 export interface RunMetrics {
   cost_usd: number;
   cost_with_pending_usd: number;
+  cost_after_intervention_usd?: number;
+  pending_penalty_usd?: number;
+  cost_prospective_usd?: number;
+  replay_mode?: string;
+  t_change?: number;
   stages_done: number;
   stages_pending: number;
   set_idle_h: number;
@@ -106,6 +118,8 @@ export interface Economics {
   gross_saving: number;
   net_benefit: number;
   classification: string;
+  replay_mode?: string;
+  t_change?: number;
 }
 
 export interface Score {
@@ -163,6 +177,10 @@ export interface ScenarioDetail {
   evidence_quality: EvidenceQuality;
   experiences: Experience[];
   solver: SolverInfo;
+  evaluation_horizon?: string;
+  economics_claim_source?: string;
+  historical_retrospective_available?: boolean;
+  historical_retrospective_note?: string;
 }
 
 export interface EvaluationPrecomputed {

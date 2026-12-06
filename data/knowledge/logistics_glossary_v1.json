@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "classification": "TECHNICAL_CURATED",
+  "terms": {
+    "set_fractura": "Conjunto de equipos que ejecuta etapas de fractura hidráulica en un pad.",
+    "pad": "Locación superficial donde operan uno o más sets.",
+    "etapa": "Unidad de trabajo de fractura; consume arena (toneladas) en un tiempo de set.",
+    "arena_fractura": "Proppant; material que mantiene abiertas las fracturas.",
+    "ultima_milla": "Tramo logístico depósito/transload → pad.",
+    "stock_fisico": "Inventario medido en sitio.",
+    "stock_disponible": "Inventario utilizable (físico menos reservas/restricciones).",
+    "tiempo_descarga": "Duración de unload en pad (horas).",
+    "restriccion_dura": "Condición no negociable (inventario negativo, sobrellenado, inadmisibles).",
+    "preferencia_operativa": "Objetivo autorizado (continuidad, costo); no anula restricciones duras.",
+    "replay_prospectivo": "Evaluación desde t_diag en adelante; claim vigente de demo.",
+    "replay_retrospectivo": "Evaluación desde t=0 con belief alternativo; histórico, no ahorro 'ahora'."
+  },
+  "units": {
+    "toneladas": "t",
+    "horas": "h",
+    "minutos": "min (convertir a h /60)",
+    "usd": "USD hipotéticos ASSUMPTION en laboratorio",
+    "etapas": "conteo entero"
+  }
+}

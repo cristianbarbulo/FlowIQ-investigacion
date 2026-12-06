@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from adapters.sources import list_sources
-from experiments.run_lab_v3 import T_DIAG, build_memory, observe, replay
+from experiments.run_lab_v3 import T_DIAG, build_memory, observe, prospective_replay, replay
 from experiments.scenarios_v2 import scenario
 from flowiq_core.economics import opportunity_net_benefit
 from flowiq_core.experience import applicability
@@ -34,8 +34,11 @@ def main() -> None:
         obs = sim.observations_as_of(T_DIAG)
         opp = diagnose_flowiq(obs, belief0, mem)
         belief1 = apply_opportunity(belief0, opp)
-        before = replay(sc, belief0, 0.0)
-        after = replay(sc, belief1, opp.implement_cost_usd)
+        # Cifras de demo = prospectivas (t_diag). Retrospectiva solo como histórico.
+        before = prospective_replay(sc, belief0, belief0, 0.0)
+        after = prospective_replay(sc, belief0, belief1, opp.implement_cost_usd)
+        before_retro = replay(sc, belief0, 0.0)
+        after_retro = replay(sc, belief1, opp.implement_cost_usd)
         current = {
             "material": "sand",
             "duration_h": abs(opp.deviation) if opp.deviation == opp.deviation else 0.5,
@@ -63,10 +66,18 @@ def main() -> None:
                 }
             )
         econ = opportunity_net_benefit(
-            before["cost_with_pending_usd"],
-            after["cost_with_pending_usd"] - opp.implement_cost_usd,
+            before["cost_prospective_usd"],
+            after["cost_prospective_usd"] - opp.implement_cost_usd,
             opp.implement_cost_usd,
         )
+        econ["replay_mode"] = "prospective_belief_change_at"
+        econ["t_change"] = T_DIAG
+        econ_retro = opportunity_net_benefit(
+            before_retro["cost_with_pending_usd"],
+            after_retro["cost_with_pending_usd"] - opp.implement_cost_usd,
+            opp.implement_cost_usd,
+        )
+        econ_retro["replay_mode"] = "retrospective_from_t0_historical_only"
         packages[did] = {
             "demo_id": did,
             "lab_scenario_id": sid,
@@ -81,8 +92,9 @@ def main() -> None:
             "before": before,
             "after": after,
             "economics": econ,
-            "score_before": score_from_metrics(before, before["cost_with_pending_usd"]),
-            "score_after": score_from_metrics(after, before["cost_with_pending_usd"]),
+            "economics_retrospective_historical": econ_retro,
+            "score_before": score_from_metrics(before, before["cost_prospective_usd"]),
+            "score_after": score_from_metrics(after, before["cost_prospective_usd"]),
             "evidence_quality": evidence_quality(len(obs.unload_events), 4, 6),
             "experiences": exps,
             "solver": {
@@ -90,7 +102,7 @@ def main() -> None:
                 "calls_before": before["solver_calls"],
                 "calls_after": after["solver_calls"],
                 "last_status_after": after["last_solver_status"],
-                "note": "Mismo optimizador; solo cambia OperationalBelief",
+                "note": "Mismo optimizador; replay prospectivo desde t_diag; solo cambia OperationalBelief",
             },
             "lab_row_E": next(r for r in rows if r["scenario"] == str(sid) and r["method"] == "E_flowiq"),
             "lab_row_A": next(r for r in rows if r["scenario"] == str(sid) and r["method"] == "A_original"),

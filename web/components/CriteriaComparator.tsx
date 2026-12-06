@@ -3,8 +3,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { API_URL, api } from "@/lib/api";
 import type { CriteriaCompare, CriteriaProfile } from "@/lib/types";
+import { PROFILE_LABEL } from "@/lib/labels";
 import { num, pct, usd } from "@/lib/format";
 import { Block, ErrorNote, Panel, Spinner } from "./ui";
+
+function profileName(id: string, label?: string) {
+  return PROFILE_LABEL[id] ?? label ?? id;
+}
+
+function stratLabel(s: unknown): string {
+  if (!s || s === "keep_model") return "Mantener modelo";
+  if (typeof s === "string") return s;
+  const o = s as Record<string, unknown>;
+  const parts: string[] = [];
+  if (o.unload_h != null) parts.push(`día ${o.unload_h} h`);
+  if (o.unload_night_h != null) parts.push(`noche ${o.unload_night_h} h`);
+  if (o.reason) parts.push(String(o.reason));
+  return parts.join(" · ") || "cambio propuesto";
+}
 
 function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
   const [text, setText] = useState("Probar descarga más lenta de noche");
@@ -94,29 +110,29 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
       </div>
       {err && <p className="mt-1 text-[11px] text-red-700">{err}</p>}
       {draft && (
-        <pre className="mt-1 max-h-24 overflow-auto rounded bg-white p-2 text-[10px] text-slate-700">
-          {JSON.stringify(draft, null, 2)}
-        </pre>
+        <div className="mt-1 rounded border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700">
+          <div>
+            Estado: <span className="font-medium">{String(draft.status ?? "—")}</span>
+          </div>
+          <div>
+            Cambio interpretado:{" "}
+            <span className="font-medium">
+              {draft.proposed_change && Object.keys(draft.proposed_change as object).length
+                ? stratLabel(draft.proposed_change)
+                : "mantener modelo / sin cambio"}
+            </span>
+          </div>
+          {typeof draft.note === "string" && <p className="mt-0.5 text-slate-500">{draft.note}</p>}
+        </div>
       )}
       {result && (
         <p className="mt-1 text-[11px] text-emerald-800">
-          Evaluación live registrada (mismo OR-Tools). Revisá costos en la respuesta JSON del
-          endpoint / en red.
+          Evaluación con el mismo OR-Tools registrada. Revisá el beneficio neto en los indicadores
+          superiores (horizonte prospectivo).
         </p>
       )}
     </div>
   );
-}
-
-function stratLabel(s: unknown): string {
-  if (!s || s === "keep_model") return "Mantener modelo";
-  if (typeof s === "string") return s;
-  const o = s as Record<string, unknown>;
-  const parts: string[] = [];
-  if (o.unload_h != null) parts.push(`unload=${o.unload_h}`);
-  if (o.unload_night_h != null) parts.push(`noche=${o.unload_night_h}`);
-  if (o.reason) parts.push(String(o.reason));
-  return parts.join(" · ") || JSON.stringify(s);
 }
 
 export default function CriteriaComparator({ scenarioId }: { scenarioId: string }) {
@@ -178,10 +194,10 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
       >
         <div>
           <h2 className="text-[13px] font-semibold tracking-tight text-petrol-900">
-            Comparador de criterios y experiencias
+            Inteligencia colectiva — criterios y experiencias
           </h2>
           <p className="text-[11px] text-slate-500">
-            Misma evidencia · criterios distintos · mismo OR-Tools · sin ranking de personas
+            Misma evidencia · distintos criterios · mismo optimizador · sin ranking de personas
           </p>
         </div>
         <span className="text-[11px] text-petrol-700">{open ? "Ocultar" : "Mostrar"}</span>
@@ -220,7 +236,7 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                           )
                         }
                       />
-                      <span className="font-medium text-slate-800">{p.label}</span>
+                      <span className="font-medium text-slate-800">{profileName(p.profile_id, p.label)}</span>
                       <span className="rounded bg-slate-200 px-1 font-mono text-[9px] uppercase text-slate-600">
                         {p.primary_objective}
                       </span>
@@ -266,7 +282,7 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                         );
                         return (
                           <li key={c.profile_id} className="rounded border border-slate-100 px-2 py-1">
-                            <span className="font-medium text-petrol-900">{c.profile_id}</span>
+                            <span className="font-medium text-petrol-900">{profileName(c.profile_id)}</span>
                             {" · "}objetivo {c.objective} · umbral {c.threshold}
                             <div className="text-slate-600">Estrategia: {stratLabel(strat?.strategy)}</div>
                             <div className="text-slate-500">
@@ -287,7 +303,7 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                         <thead className="text-slate-500">
                           <tr>
                             <th className="py-1 pr-2">Perfil</th>
-                            <th className="py-1 pr-2">Costo+pend.</th>
+                            <th className="py-1 pr-2">Costo prospectivo</th>
                             <th className="py-1 pr-2">Idle set</th>
                             <th className="py-1 pr-2">Pend.</th>
                             <th className="py-1">Restricciones</th>
@@ -296,8 +312,10 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                         <tbody>
                           {tableRows.map((r) => (
                             <tr key={r.profile_id} className="border-t border-slate-100">
-                              <td className="py-1 pr-2 font-medium">{r.label}</td>
-                              <td className="tnum py-1 pr-2">{usd(r.metrics.cost_with_pending_usd)}</td>
+                              <td className="py-1 pr-2 font-medium">{profileName(r.profile_id, r.label)}</td>
+                              <td className="tnum py-1 pr-2">
+                                {usd(r.metrics.cost_prospective_usd ?? r.metrics.cost_with_pending_usd)}
+                              </td>
                               <td className="tnum py-1 pr-2">{num(r.metrics.set_idle_h, 2)} h</td>
                               <td className="tnum py-1 pr-2">{r.metrics.stages_pending}</td>
                               <td className="py-1">
@@ -327,7 +345,7 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                     <ul className="space-y-1 text-[11px] text-slate-700">
                       {(answers?.["6_new_knowledge"] || []).map((k) => (
                         <li key={k.profile_id}>
-                          <span className="font-medium">{k.profile_id}</span>:{" "}
+                          <span className="font-medium">{profileName(k.profile_id)}</span>:{" "}
                           {k.positive ? "candidato positivo" : "abstención / negativo útil"} —{" "}
                           {stratLabel(k.strategy)}
                         </li>
@@ -335,7 +353,11 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                     </ul>
                     <p className="mt-2 text-[11px] text-petrol-900">
                       Investigar:{" "}
-                      <strong>{answers?.["7_worth_investigating"]?.profile_id ?? "—"}</strong>
+                      <strong>
+                        {answers?.["7_worth_investigating"]?.profile_id
+                          ? profileName(answers["7_worth_investigating"].profile_id)
+                          : "—"}
+                      </strong>
                       {answers?.["7_worth_investigating"]?.reason
                         ? ` — ${answers["7_worth_investigating"].reason}`
                         : ""}
@@ -346,8 +368,14 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                 <Panel className="p-0">
                   <Block title="8–9 · Aplicabilidad y mejora futura">
                     <p className="text-[11px] text-slate-700">
-                      Mejora potencial vs baseline:{" "}
-                      <span className="tnum font-semibold text-emerald-800">
+                      Mejora potencial vs baseline (prospectivo):{" "}
+                      <span
+                        className={`tnum font-semibold ${
+                          data.future_decision_potential.potential_improvement_usd > 0
+                            ? "text-emerald-800"
+                            : "text-amber-800"
+                        }`}
+                      >
                         {usd(data.future_decision_potential.potential_improvement_usd)} (
                         {pct(data.future_decision_potential.potential_improvement_pct)})
                       </span>
@@ -364,11 +392,11 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                     <ul className="max-h-28 space-y-1 overflow-y-auto text-[11px] scroll-thin">
                       {(answers?.["10_collective_memory"] || []).map((m) => (
                         <li key={m.experience_draft_id} className="border-b border-slate-50 pb-1">
-                          <span className="font-mono text-[10px] text-slate-500">
-                            {m.experience_draft_id}
+                          <span className="font-medium text-slate-700">
+                            {profileName(m.profile_id)}
                           </span>
                           <div>
-                            {stratLabel(m.decision)} · {usd(m.outcome_cost)} · v={m.version_tag}
+                            {stratLabel(m.decision)} · {usd(m.outcome_cost)}
                           </div>
                         </li>
                       ))}
@@ -379,6 +407,21 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
                   </Block>
                 </Panel>
               </div>
+
+              <Panel className="p-0">
+                <Block title="Aprendizaje entre campañas (experimento)">
+                  <p className="mb-2 text-[11px] text-slate-600">
+                    ¿El conocimiento de una campaña mejora la siguiente? Evidencia de laboratorio — no
+                    curva artificial. Ver LEARNING_ACROSS_CAMPAIGNS_RESULTS.md.
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/charts/learning_across_campaigns.png"
+                    alt="Aprendizaje acumulativo entre campañas"
+                    className="max-h-48 w-full rounded border border-slate-200 object-contain bg-white"
+                  />
+                </Block>
+              </Panel>
             </>
           )}
         </div>
