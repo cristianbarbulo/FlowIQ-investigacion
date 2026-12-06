@@ -390,66 +390,176 @@ class CustomStrategyIn(BaseModel):
     min_deviation_to_act: float | None = None
     hypothesis_text: str = ""
     confirm: bool = False
+    proposal_hash: str | None = None
+    register_experience: bool = False
 
 
 @app.post("/api/criteria/custom")
 def criteria_custom(body: CustomStrategyIn) -> dict:
-    """Estrategia humana abierta → esquema permitido → evaluación con mismo OR-Tools."""
-    if not body.confirm:
-        understood = {
-            "label": body.label,
-            "primary_objective": body.primary_objective,
-            "proposed_change": {
-                k: v
-                for k, v in {
-                    "unload_h": body.unload_h,
-                    "unload_night_h": body.unload_night_h,
-                }.items()
-                if v is not None
-            },
-            "hypothesis_text": body.hypothesis_text,
-            "status": "awaiting_confirmation",
-            "note": "Confirmá para evaluar. Preferencias ≠ restricciones duras.",
+    """Criterio humano abierto → Engineering Engine tipado → OR-Tools/SimPy.
+
+    Ya no depende exclusivamente de unload_h / unload_night_h.
+    Ambigüedad → preguntas de aclaración (no «mantener modelo» automático).
+    """
+    from flowiq_core.engine.compiler import compile_strategy
+    from flowiq_core.engine.evaluate import evaluate_strategy_set
+    from flowiq_core.engine.registry import list_capabilities
+
+    text = (body.hypothesis_text or "").strip()
+    if not text and body.unload_h is None and body.unload_night_h is None:
+        raise HTTPException(422, "hypothesis_text requerido")
+
+    # Compat: si solo vienen floats legacy, sintetizar texto
+    if not text:
+        bits = []
+        if body.unload_h is not None:
+            bits.append(f"unload diurno {body.unload_h} h")
+        if body.unload_night_h is not None:
+            bits.append(f"unload nocturno {body.unload_night_h} h")
+        text = "; ".join(bits)
+
+    compiled = compile_strategy(text)
+    compiled.pop("belief_obj", None)
+    validation = compiled.get("validation") or {}
+    kind = validation.get("interpretation_kind") or compiled.get("status")
+    preview = compiled.get("preview") or {}
+    caps = list_capabilities()
+    caps_brief = [
+        {
+            "id": c.get("capability_id"),
+            "status": c.get("status"),
+            "title": c.get("title") or c.get("name"),
         }
-        if not understood["proposed_change"] and body.hypothesis_text:
-            # intentar mapear frases simples
-            t = body.hypothesis_text.lower()
-            if "noche" in t or "turno" in t:
-                understood["proposed_change"] = {"unload_h": 0.5, "unload_night_h": 1.2, "reason": "human_shift"}
-                understood["parsed_from_text"] = True
-            elif "mantener" in t or "no cambiar" in t:
-                understood["proposed_change"] = {}
-                understood["parsed_from_text"] = True
-            else:
-                understood["status"] = "unsupported_or_ambiguous"
-                understood["note"] = (
-                    "No se pudo mapear la hipótesis a una modificación soportada "
-                    "(unload_h / unload_night_h). No se inventará un resultado."
-                )
-        return understood
+        for c in caps
+    ]
 
-    change = {
-        k: v
-        for k, v in {"unload_h": body.unload_h, "unload_night_h": body.unload_night_h}.items()
-        if v is not None
+    base = {
+        "label": body.label,
+        "primary_objective": body.primary_objective or preview.get("objective") or "balanced",
+        "hypothesis_text": text,
+        "engine": "engineering_engine_v1",
+        "compile_status": compiled.get("status"),
+        "interpretation_kind": kind,
+        "proposal": compiled.get("proposal"),
+        "preview": preview,
+        "validation": validation,
+        "hash": compiled.get("hash"),
+        "capabilities_available": caps_brief,
+        "capabilities_used": validation.get("capabilities_used") or [],
+        "clarifying_questions": validation.get("clarifying_questions")
+        or preview.get("clarifying_questions")
+        or [],
+        "proposed_change": {
+            # legacy summary for UI antigua — no es la fuente de verdad
+            **{
+                o.get("parameter"): o.get("value")
+                for o in (preview.get("changes") or [])
+                if o.get("parameter") in ("unload_h", "unload_night_h") and o.get("value") is not None
+            }
+        },
+        "note": compiled.get("note")
+        or "Preferencias ≠ restricciones duras. Confirmá para evaluar con OR-Tools + SimPy.",
     }
-    if not change and body.hypothesis_text:
-        t = body.hypothesis_text.lower()
-        if "noche" in t or "turno" in t:
-            change = {"unload_h": 0.5, "unload_night_h": 1.2}
-        elif "mantener" in t:
-            change = {}
-        else:
-            raise HTTPException(422, "estrategia no soportada por el simulador actual")
 
-    # reutilizar evaluación live
-    return evaluations(
-        EvalIn(
-            scenario_id=body.scenario_id,
-            unload_h=change.get("unload_h"),
-            unload_night_h=change.get("unload_night_h"),
+    if compiled.get("status") in ("AMBIGUOUS",) or kind == "ambiguous":
+        base["status"] = "ambiguous"
+        base["note"] = (
+            "Propuesta ambigua: hace falta aclaración conversacional. "
+            "No se fuerza «mantener modelo» ni se inventa un resultado."
         )
+        base["agent_hint"] = (
+            "Podés responder las preguntas en este mismo cuadro o continuar en el asistente."
+        )
+        return base
+
+    if compiled.get("status") in ("UNSUPPORTED",) or kind == "unsupported":
+        base["status"] = "unsupported"
+        base["note"] = (
+            "Capacidad no soportada por el motor actual. "
+            + "; ".join(validation.get("unsupported") or [])
+        )
+        return base
+
+    if compiled.get("status") in ("INADMISSIBLE", "INVALID") or kind == "inadmissible":
+        base["status"] = "inadmissible" if kind == "inadmissible" else "invalid"
+        base["note"] = "Propuesta inválida o físicamente inadmisible: " + ", ".join(
+            validation.get("issues") or []
+        )
+        return base
+
+    if not body.confirm:
+        base["status"] = "awaiting_confirmation"
+        base["note"] = (
+            "Interpretación tipada lista. Confirmá para compilar/evaluar con OR-Tools + SimPy. "
+            "No se aplicará parcialmente sin confirmación."
+        )
+        return base
+
+    if body.proposal_hash and compiled.get("hash") and body.proposal_hash != compiled.get("hash"):
+        raise HTTPException(409, "proposal_hash_mismatch: la propuesta cambió; reinterpretá")
+
+    eval_out = evaluate_strategy_set(
+        [text],
+        mechanism="crew_change",
+        include_combined=False,
     )
+    alt = (eval_out.get("alternatives") or [{}])[0]
+    experience_draft = None
+    if body.register_experience:
+        from flowiq_core.experience import Experience
+        from flowiq_core.memory_store import CollectiveMemoryStore
+
+        exp = Experience(
+            id="",
+            org="lab_org",
+            problem_type="human_criterion_open",
+            context={
+                "material": "sand",
+                "kind": "crew_change",
+                "hypothesis": text,
+                "capabilities": validation.get("capabilities_used") or [],
+            },
+            missing_info=[],
+            decision=preview.get("title") or text[:120],
+            policy="engineering_engine",
+            expected={},
+            observed={
+                "net_benefit": (alt.get("economics") or {}).get("net_benefit"),
+                "solver_calls": (alt.get("after") or {}).get("solver_calls"),
+            },
+            constraints={},
+            evidence_level="simulated",
+            model_version="engine-1",
+            notes="Borrador experimental desde criterio humano abierto",
+            tags=["criteria_custom", "lab"],
+        )
+        eid = CollectiveMemoryStore().save_experience(
+            exp,
+            approval_status="draft",
+            author_experimental=body.label,
+            limitations="VALIDATED_EXPERIMENTAL lab; no campo real",
+            applicability={"material": "sand"},
+        )
+        experience_draft = {"id": eid, "approval_status": "draft"}
+
+    return {
+        **base,
+        "status": "evaluated",
+        "evaluation": eval_out,
+        "economics": alt.get("economics"),
+        "after": alt.get("after"),
+        "solver": {
+            "name": "OR-Tools CP-SAT",
+            "policy": (alt.get("after") or {}).get("policy") or "policy_ortools",
+            "calls": int((alt.get("after") or {}).get("solver_calls") or 0),
+            "status": (alt.get("after") or {}).get("last_solver_status")
+            or (alt.get("after") or {}).get("solver_status"),
+        },
+        "experience_draft": experience_draft,
+        "provenance": "VALIDATED_EXPERIMENTAL",
+        "replay_mode": "prospective_belief_change_at",
+        "note": "Evaluación prospectiva con Engineering Engine + OR-Tools + SimPy. No es ahorro de campo.",
+    }
 
 
 class MemoryIn(BaseModel):

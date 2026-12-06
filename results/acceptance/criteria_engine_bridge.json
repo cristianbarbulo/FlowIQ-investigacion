@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-06T21:15:52.929480+00:00",
+  "component": "CriteriaComparator.CustomStrategyBox",
+  "endpoint": "POST /api/criteria/custom",
+  "engine": "engineering_engine_v1",
+  "cases": [
+    {
+      "text": "Probar descarga triple a la tarde",
+      "status": "ambiguous",
+      "kind": "ambiguous",
+      "caps": [],
+      "questions": [
+        "¿«Descarga triple» significa tres posiciones/bahías de descarga simultáneas?",
+        "¿O triplicar el tiempo de descarga por camión?",
+        "¿La ventana «a la tarde» es 14–20 h del horizonte, u otro intervalo?"
+      ],
+      "title": "Estrategia propuesta: propuesta_ambigua",
+      "hash": "b6dee68012a4d79e"
+    },
+    {
+      "text": "Reducir a una posición durante el cambio de cuadrilla",
+      "status": "awaiting_confirmation",
+      "kind": "ok",
+      "caps": [
+        "crew_availability"
+      ],
+      "questions": [],
+      "title": "Estrategia propuesta: capacidad cuadrilla",
+      "hash": "a0598662e03b8d16"
+    },
+    {
+      "text": "Escalonar las llegadas de camiones",
+      "status": "awaiting_confirmation",
+      "kind": "ok",
+      "caps": [
+        "congestion_queues"
+      ],
+      "questions": [],
+      "title": "Estrategia propuesta: escalonamiento",
+      "hash": "5153a89e04345552"
+    },
+    {
+      "text": "Aumentar el stock preventivo",
+      "status": "awaiting_confirmation",
+      "kind": "ok",
+      "caps": [
+        "inventory_policy"
+      ],
+      "questions": [],
+      "title": "Estrategia propuesta: inventario preventivo",
+      "hash": "8e5d132c78be1269"
+    },
+    {
+      "text": "Reducir a una posición en cambio de cuadrilla, escalonar llegadas y aumentar el stock preventivo",
+      "status": "awaiting_confirmation",
+      "kind": "ok",
+      "caps": [
+        "congestion_queues",
+        "crew_availability",
+        "inventory_policy"
+      ],
+      "questions": [],
+      "title": "Estrategia propuesta: escalonamiento + capacidad cuadrilla + inventario preventivo",
+      "hash": "a9eae5b027a3a630"
+    },
+    {
+      "text": "Priorizar continuidad con un límite económico de costo",
+      "status": "ambiguous",
+      "kind": "ambiguous",
+      "caps": [],
+      "questions": [
+        "¿Cuál es el tope económico en USD que no querés superar?"
+      ],
+      "title": "Estrategia propuesta: propuesta_ambigua",
+      "hash": "1c030fd796f8be02"
+    },
+    {
+      "text": "Simular logística de agua completa y cuadrillas de fractura completa",
+      "status": "unsupported",
+      "kind": "unsupported",
+      "caps": [],
+      "questions": [],
+      "title": "Estrategia propuesta: no_soportada",
+      "hash": null
+    },
+    {
+      "text": "Tres posiciones de descarga por la tarde",
+      "status": "awaiting_confirmation",
+      "kind": "ok",
+      "caps": [
+        "crew_availability"
+      ],
+      "questions": [],
+      "title": "Estrategia propuesta: capacidad ×3",
+      "hash": "29bfdb05f0704426"
+    }
+  ],
+  "eval_combined": {
+    "status": "evaluated",
+    "economics": {
+      "cost_original": 594592.0,
+      "cost_alternative": 596592.0,
+      "implement_cost": 2000.0,
+      "gross_saving": 0.0,
+      "net_benefit": -2000.0,
+      "classification": "VALIDATED_EXPERIMENTAL",
+      "note": "Prospectivo; implement incluido en alternativa"
+    },
+    "solver": {
+      "name": "OR-Tools CP-SAT",
+      "policy": "policy_ortools",
+      "calls": 72,
+      "status": "OPTIMAL"
+    },
+    "experience_draft": {
+      "id": "570582e4-6b87-4195-adb7-6093b9285a97",
+      "approval_status": "draft"
+    }
+  },
+  "llm_agent_smoke": {
+    "mode": "deterministic_after_investigator_fallback",
+    "answer_head": "Estrategia tipada «Estrategia propuesta: escalonamiento + capacidad cuadrilla»: stagger_min_gap_h=0.25 h; ventana [24.0, 28.0, 1] posiciones. Estado compilación: OK. Capacidades: congestion_queues, crew_availability. Ventana de cambio de turno asumida 24–28 h si no está digitalizada. Requiere **conf",
+    "tools": [
+      "list_domain_capabilities",
+      "get_operational_model",
+      "compile_strategy_proposal",
+      "parse_human_strategy",
+      "validate_strategy_proposal",
+      "preview_model_changes",
+      "evaluate_strategy",
+      "compile_strategy_proposal",
+      "evaluate_strategy",
+      "evaluate_alternative"
+    ]
+  },
+  "playwright": "e2e/criteria-engine.spec.ts 5/5 PASS",
+  "pytest": "42 PASS"
+}

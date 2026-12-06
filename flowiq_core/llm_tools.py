@@ -271,16 +271,29 @@ def parse_strategy_text(hypothesis_text: str) -> dict:
             ]
             change["discharge_positions"] = 2
     unit_bits = [o.rationale for o in prop.ops if o.rationale]
+    status = prop.validation_status if prop.ops else prop.interpretation_kind or "ambiguous"
+    if prop.interpretation_kind == "ambiguous" and not prop.ops:
+        status = "ambiguous"
+    elif prop.interpretation_kind == "unsupported":
+        status = "unsupported"
+    elif prop.interpretation_kind == "inadmissible":
+        status = "inadmissible"
     return {
-        "status": prop.validation_status if prop.ops else "unsupported_or_ambiguous",
+        "status": status,
         "proposed_change": change,
-        "requires_confirmation": bool(prop.ops),
+        "requires_confirmation": bool(prop.ops) and prop.requires_confirmation,
         "unit_conversion": "; ".join(unit_bits),
         "engine_proposal": prop.model_dump(),
         "preview": preview,
+        "clarifying_questions": prop.clarifying_questions,
+        "interpretation_kind": prop.interpretation_kind,
         "note": None
         if prop.ops
-        else "No se pudo mapear a capacidades soportadas. No se inventará un resultado.",
+        else (
+            "Propuesta ambigua: aclará antes de evaluar. No se fuerza mantener modelo."
+            if status == "ambiguous"
+            else "No se pudo mapear a capacidades soportadas. No se inventará un resultado."
+        ),
     }
 
 

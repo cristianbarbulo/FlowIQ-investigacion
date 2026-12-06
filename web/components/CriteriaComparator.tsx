@@ -18,18 +18,33 @@ function stratLabel(s: unknown): string {
   const parts: string[] = [];
   if (o.unload_h != null) parts.push(`día ${o.unload_h} h`);
   if (o.unload_night_h != null) parts.push(`noche ${o.unload_night_h} h`);
+  if (o.stagger_min_gap_h != null) parts.push(`escalón ${o.stagger_min_gap_h} h`);
+  if (o.inventory_safety_stages != null) parts.push(`stock +${o.inventory_safety_stages} etapas`);
   if (o.reason) parts.push(String(o.reason));
   return parts.join(" · ") || "cambio propuesto";
 }
 
+function changeLines(preview: Record<string, unknown> | null | undefined): string[] {
+  const changes = (preview?.changes as Array<Record<string, unknown>> | undefined) || [];
+  return changes.map((c) => {
+    const rationale = String(c.rationale || "");
+    if (rationale) return rationale;
+    const win = c.window as unknown[] | null;
+    if (win) return `${String(c.op)} · ventana ${JSON.stringify(win)}`;
+    return `${String(c.parameter ?? c.op)}${c.value != null ? ` = ${String(c.value)}` : ""}`;
+  });
+}
+
 function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
-  const [text, setText] = useState("Probar descarga más lenta de noche");
+  const [text, setText] = useState(
+    "Durante el cambio de cuadrilla una sola posición, escalonar llegadas y aumentar el stock preventivo",
+  );
   const [draft, setDraft] = useState<Record<string, unknown> | null>(null);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const preview = async () => {
+  const callCustom = async (confirm: boolean, register = false) => {
     setBusy(true);
     setErr(null);
     try {
@@ -38,14 +53,22 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           scenario_id: scenarioId,
-          label: "Perfil personalizado",
+          label: "Criterio humano abierto",
           hypothesis_text: text,
-          confirm: false,
+          confirm,
+          proposal_hash: confirm ? draft?.hash ?? null : null,
+          register_experience: register,
         }),
       });
       if (!r.ok) throw new Error(await r.text());
-      setDraft(await r.json());
-      setResult(null);
+      const data = await r.json();
+      if (confirm) {
+        setResult(data);
+        setDraft(data);
+      } else {
+        setDraft(data);
+        setResult(null);
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -53,83 +76,121 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
     }
   };
 
-  const confirm = async () => {
-    setBusy(true);
-    setErr(null);
-    try {
-      const change = (draft?.proposed_change || {}) as Record<string, number>;
-      const r = await fetch(`${API_URL}/api/criteria/custom`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          scenario_id: scenarioId,
-          label: "Perfil personalizado",
-          hypothesis_text: text,
-          unload_h: change.unload_h ?? null,
-          unload_night_h: change.unload_night_h ?? null,
-          confirm: true,
-        }),
-      });
-      if (!r.ok) throw new Error(await r.text());
-      setResult(await r.json());
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const status = String(draft?.status ?? "");
+  const canConfirm = Boolean(draft) && ["awaiting_confirmation", "evaluated"].includes(status);
+  const questions = (draft?.clarifying_questions as string[] | undefined) || [];
+  const preview = (draft?.preview as Record<string, unknown> | undefined) || null;
+  const econ = (result?.economics as Record<string, unknown> | undefined) || null;
 
   return (
-    <div className="rounded border border-slate-200 bg-slate-50 px-2 py-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-        Criterio humano abierto (SIMULATED parsing)
+    <div className="rounded border border-petrol-200 bg-petrol-50/40 px-3 py-2.5" data-testid="criteria-open">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-petrol-900">
+        Criterio humano abierto · Engineering Engine
       </p>
-      <div className="mt-1 flex flex-wrap gap-2">
-        <input
-          className="min-w-[280px] flex-1 rounded border border-slate-200 px-2 py-1 text-[12px]"
+      <p className="mt-0.5 text-[11px] text-slate-600">
+        Capacidad, congestión, cuadrillas, inventario y compuestos — no solo tiempos de descarga.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <textarea
+          data-testid="criteria-open-input"
+          className="min-h-[64px] min-w-[280px] flex-1 rounded border border-slate-200 bg-white px-2 py-1.5 text-[12px]"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Hipótesis o estrategia…"
+          placeholder="Escribí una estrategia en lenguaje natural…"
         />
-        <button
-          type="button"
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-[11px]"
-          onClick={preview}
-          disabled={busy}
-        >
-          Interpretar
-        </button>
-        <button
-          type="button"
-          className="rounded bg-petrol-900 px-2 py-1 text-[11px] text-white disabled:opacity-40"
-          onClick={confirm}
-          disabled={busy || !draft || draft.status === "unsupported_or_ambiguous"}
-        >
-          Confirmar y evaluar
-        </button>
+        <div className="flex flex-col gap-1.5">
+          <button
+            type="button"
+            data-testid="criteria-open-interpret"
+            className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px]"
+            onClick={() => callCustom(false)}
+            disabled={busy || !text.trim()}
+          >
+            Interpretar
+          </button>
+          <button
+            type="button"
+            data-testid="criteria-open-confirm"
+            className="rounded bg-petrol-900 px-2.5 py-1.5 text-[11px] text-white disabled:opacity-40"
+            onClick={() => callCustom(true, false)}
+            disabled={busy || !canConfirm}
+          >
+            Confirmar y evaluar
+          </button>
+          <button
+            type="button"
+            data-testid="criteria-open-register"
+            className="rounded border border-petrol-700 bg-white px-2.5 py-1.5 text-[11px] text-petrol-900 disabled:opacity-40"
+            onClick={() => callCustom(true, true)}
+            disabled={busy || status !== "evaluated"}
+          >
+            Registrar experiencia
+          </button>
+        </div>
       </div>
       {err && <p className="mt-1 text-[11px] text-red-700">{err}</p>}
       {draft && (
-        <div className="mt-1 rounded border border-slate-200 bg-white px-2 py-1.5 text-[11px] text-slate-700">
-          <div>
-            Estado: <span className="font-medium">{String(draft.status ?? "—")}</span>
-          </div>
-          <div>
-            Cambio interpretado:{" "}
-            <span className="font-medium">
-              {draft.proposed_change && Object.keys(draft.proposed_change as object).length
-                ? stratLabel(draft.proposed_change)
-                : "mantener modelo / sin cambio"}
+        <div className="mt-2 rounded border border-slate-200 bg-white px-2.5 py-2 text-[11.5px] text-slate-750 text-slate-700">
+          <div className="flex flex-wrap gap-2">
+            <span>
+              Estado: <span className="font-semibold">{status}</span>
             </span>
+            {draft.interpretation_kind != null && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">
+                {String(draft.interpretation_kind)}
+              </span>
+            )}
+            {(draft.capabilities_used as string[] | undefined)?.length ? (
+              <span className="text-slate-500">
+                caps: {(draft.capabilities_used as string[]).join(", ")}
+              </span>
+            ) : null}
           </div>
-          {typeof draft.note === "string" && <p className="mt-0.5 text-slate-500">{draft.note}</p>}
+          {preview?.title ? <p className="mt-1 font-medium text-petrol-900">{String(preview.title)}</p> : null}
+          {changeLines(preview).length > 0 && (
+            <ul className="mt-1 list-inside list-disc text-slate-700">
+              {changeLines(preview).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {status === "ambiguous" && (
+            <div className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-amber-950">
+              <p className="font-medium">Hace falta aclarar (no se fuerza mantener modelo)</p>
+              <ul className="mt-1 list-inside list-disc">
+                {questions.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-[10.5px] text-amber-900">
+                Respondé abajo reformulando (ej. «tres posiciones de descarga por la tarde») y volvé a Interpretar.
+              </p>
+            </div>
+          )}
+          {status === "unsupported" && (
+            <p className="mt-1 text-amber-800">{String(draft.note)}</p>
+          )}
+          {typeof draft.note === "string" && status !== "unsupported" && (
+            <p className="mt-1 text-slate-500">{draft.note}</p>
+          )}
         </div>
       )}
-      {result && (
-        <p className="mt-1 text-[11px] text-emerald-800">
-          Evaluación con el mismo OR-Tools registrada. Revisá el beneficio neto en los indicadores
-          superiores (horizonte prospectivo).
-        </p>
+      {result && status === "evaluated" && (
+        <div className="mt-2 rounded border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11.5px] text-emerald-950">
+          <p className="font-medium">Evaluación prospectiva (OR-Tools + SimPy)</p>
+          <p className="mt-0.5">
+            Neto: {econ?.net_benefit != null ? `${Number(econ.net_benefit).toLocaleString("es-AR")} USD` : "n/d"} ·
+            solver calls: {String((result.solver as Record<string, unknown> | undefined)?.calls ?? "—")} ·{" "}
+            {String((result.solver as Record<string, unknown> | undefined)?.status ?? "")}
+          </p>
+          {result.experience_draft ? (
+            <p className="mt-1 text-emerald-800">
+              Experiencia en borrador: {String((result.experience_draft as Record<string, unknown>).id)}
+            </p>
+          ) : (
+            <p className="mt-1 text-slate-600">Podés registrar la experiencia con el botón dedicado.</p>
+          )}
+        </div>
       )}
     </div>
   );

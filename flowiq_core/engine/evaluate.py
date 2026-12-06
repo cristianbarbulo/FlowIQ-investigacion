@@ -159,6 +159,10 @@ def evaluate_strategy_set(
                         "set_idle_h",
                         "truck_wait_h",
                         "inadmissible",
+                        "solver_calls",
+                        "last_solver_status",
+                        "solver_status",
+                        "policy",
                     )
                 },
                 "preview": c["preview"],

@@ -180,12 +180,12 @@ function Chat({ scenarioId }: { scenarioId: string }) {
               }`}
             >
               <div className="whitespace-pre-wrap">{m.text}</div>
-              {m.card?.type === "experiences" && m.card.body && (
+              {m.card?.type === "experiences" && m.card.body != null ? (
                 <ExperienceCard body={m.card.body as Record<string, unknown>} />
-              )}
-              {m.card?.type === "economics" && m.card.body && (
+              ) : null}
+              {m.card?.type === "economics" && m.card.body != null ? (
                 <EconomicsCard body={m.card.body as Record<string, unknown>} />
-              )}
+              ) : null}
               {m.meta && m.role === "assistant" && (
                 <div className="mt-2 text-[10.5px] tracking-wide text-slate-400">{m.meta}</div>
               )}

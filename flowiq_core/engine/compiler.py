@@ -38,7 +38,12 @@ def validate_strategy(proposal: StrategyProposal) -> dict[str, Any]:
 
     if not proposal.ops:
         issues.append("empty_ops")
-        unsupported.append("no_mappable_operations")
+        if proposal.interpretation_kind == "unsupported":
+            unsupported.append("explicitly_unsupported_scope")
+        elif proposal.interpretation_kind == "ambiguous":
+            issues.append("ambiguous_needs_clarification")
+        else:
+            unsupported.append("no_mappable_operations")
 
     for op in proposal.ops:
         if op.op == StrategyOpType.KEEP_CURRENT_MODEL:
@@ -82,6 +87,12 @@ def validate_strategy(proposal: StrategyProposal) -> dict[str, Any]:
 
     ok = not issues and not unsupported
     status = "OK" if ok else ("UNSUPPORTED" if unsupported and not proposal.ops else "INVALID")
+    if proposal.interpretation_kind == "ambiguous" and not proposal.ops:
+        status = "AMBIGUOUS"
+        ok = False
+    elif proposal.interpretation_kind == "inadmissible":
+        status = "INADMISSIBLE"
+        ok = False
     if unsupported and proposal.ops and not [i for i in issues if not i.startswith("partial")]:
         status = "PARTIAL"
         ok = False
@@ -92,6 +103,8 @@ def validate_strategy(proposal: StrategyProposal) -> dict[str, Any]:
         "issues": issues,
         "unsupported": unsupported,
         "capabilities_used": sorted(set(caps_used)),
+        "clarifying_questions": list(proposal.clarifying_questions or []),
+        "interpretation_kind": proposal.interpretation_kind,
         "preview": strategy_to_preview(proposal),
     }
 
@@ -140,10 +153,12 @@ def compile_strategy(
         }
 
     compiled = belief_from_ops(base, proposal.ops)
+    # Hash estable: sin proposal_id (cada parseo genera UUID distinto)
     payload = {
-        "proposal_id": proposal.proposal_id,
-        "ops": [o.model_dump() for o in proposal.ops],
+        "ops": [o.model_dump(exclude_none=True) for o in proposal.ops],
         "belief": _belief_dict(compiled),
+        "objective": proposal.objective,
+        "human_rationale": proposal.human_rationale,
     }
     h = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()[:16]
     return {
