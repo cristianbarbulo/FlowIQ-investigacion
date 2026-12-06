@@ -1,0 +1,20 @@
+[project]
+name = "flowiq-investigacion"
+version = "0.1.0"
+description = "Laboratorio experimental FlowIQ L17 — no es el producto del hackathon"
+requires-python = ">=3.13"
+dependencies = [
+  "pandas>=2.2",
+  "numpy>=2.0",
+  "scipy>=1.14",
+  "simpy>=4.1",
+  "ortools>=9.10",
+  "matplotlib>=3.9",
+  "pytest>=8.0",
+  "rich>=13.0",
+  "pyarrow>=17.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

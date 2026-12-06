@@ -1,0 +1,968 @@
+
+===== PAGE 1 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+1
+PROPUESTA TÉCNICA • VACA MUERTA BUILD 2026
+FlowIQ
+Inteligencia colectiva para la mejora logística de
+fractura
+L17 · Sincronización de sets, arena y cuadrillas
+Documento de trabajo para el equipo de OptinexIA / Mesa 14 · 6 de diciembre de 2026
+TESIS DEL PROYECTO
+Transformar los eventos, decisiones y resultados que ya existen en los sistemas de una operadora en
+oportunidades de mejora verificables. Capturar el criterio humano únicamente cuando falta contexto.
+Reutilizar métodos efectivos y medir su desempeño sin duplicar el software ni la carga administrativa.
+Alcance
+Estado
+Investigación documental y
+diseño
+Propuesta para validar; no es una implementación industrial
+Datos y software
+Fuentes públicas y funciones comerciales documentadas; acceso privado
+pendiente
+Experimentos económicos
+Ejemplos hipotéticos, no pérdidas reales de operadores
+Decisión recomendada: avanzar con un laboratorio y un piloto de lectura, no construir un nuevo TMS ni
+prometer ahorros antes de medirlos.
+
+
+===== PAGE 2 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+2
+FLOWIQ / LOGÍSTICA / 01
+Problema y oportunidad
+El catálogo oficial define L17 como la sincronización de sets, arena y cuadrillas frente a cambios del
+programa que hacen que recursos lleguen fuera de su ventana [1]. La unidad de trabajo de FlowIQ será
+una excepción de planificación y su resolución, no cada camión ni cada conversación aislada.
+Evidencia argentina
+El 4/12/2026 EconoJournal describió el modelo 4PL de Avancargo y su seguimiento de servicios desde
+pedido hasta certificación y pago [2]. En junio de 2026, notas sectoriales informaron 2.760 etapas en
+Vaca Muerta y más de 600.000 toneladas de arena, con dificultades de coordinación [3–4]. Son datos
+reportados por prensa sectorial, no una auditoría causal de etapas perdidas. No se utilizarán para
+extrapolar dólares de pérdida de toda la cuenca.
+Otra nota sectorial identifica demoras en el traslado de arena desde Entre Ríos, con tiempos informados
+de 70–75 horas frente a 48 horas esperadas [5]. Constituye una hipótesis de riesgo a verificar con
+registros de viajes, no un parámetro universal.
+Qué problema merece una intervención
+Tipo de excepción
+Decisión que se investiga
+Cambio de ventana del set
+¿Qué pedidos, camiones y cuadrillas quedan desalineados?
+Faltante proyectado de arena
+¿Qué acción admisible evita interrupción por abastecimiento?
+Exceso de inventario / cola
+¿Qué espera o reprogramación puede reducir costo?
+Incompatibilidad o acceso
+¿Qué condición debe confirmarse antes de cambiar el plan?
+No se tratará toda desviación como oportunidad: una demora justificada por seguridad, una parada
+necesaria o una restricción contractual inamovible no constituyen por sí mismas una pérdida evitable.
+Hipótesis comprobable
+Una capa de reconstrucción de decisiones y comparación de resultados puede reducir tiempo de
+investigación y costo evitable respecto de las herramientas existentes, sin incrementar el esfuerzo
+humano. La hipótesis nula es que las herramientas actuales ya resuelven el problema suficientemente
+bien.
+
+
+===== PAGE 3 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+3
+FLOWIQ / LOGÍSTICA / 02
+Competencia e integraciones
+No sustituir el sistema de registro ni su optimizador. La arquitectura toma los datos, conserva su
+procedencia y devuelve recomendaciones o enlaces al flujo existente. La presencia de un proveedor en el
+mercado no prueba que una operadora concreta lo tenga contratado.
+Sistema / evidencia
+pública
+Tomar de allí
+Acceso y decisión
+Avancargo TMS / FSM [2,6,7]
+Pedidos, estados, servicios,
+recursos, evidencias y certificación.
+Proveedor anuncia API REST, CSV/Excel y
+otras integraciones. Confirmar endpoints,
+alcance y contrato. Prioridad alta si está
+instalado.
+Liberty Sentinel [8,9]
+Inventario, consumo, despacho,
+ajustes de transporte.
+Funciones documentadas; API y adopción
+local no confirmadas. No reconstruir su
+optimizador.
+SAP TM / ERP [10,11]
+Órdenes de flete, compromisos,
+costos y documentos.
+API Freight Order documentada para
+S/4HANA Cloud; verificar edición, versión y
+soporte. No asumir API universal.
+WMS, GPS, planificación de
+fractura
+Lotes, stock, eventos de viaje,
+programa, cuadrillas.
+Inventario técnico del cliente. Preferir
+exportación autorizada o API de lectura.
+Seeq [12] / process mining
+Historial de decisiones, análisis de
+procesos.
+Competencia cercana; evaluar si ya cubre
+comparación y aprendizaje. Integrar si
+aporta.
+Orden de integración
+1. Plan de fractura y sus revisiones. 2. TMS/FSM y ejecución real. 3. Inventario y consumo. 4. Cuadrillas y
+habilitaciones. 5. ERP/contratos. Sin estos datos, el sistema puede reconstruir parcialmente un evento,
+pero no monetizarlo con confianza.
+Antes de programar conectores: entrevistar dueño del sistema, obtener diccionario y muestra autorizada,
+verificar identificadores, frecuencia, permisos, retención, costo de acceso y calidad. Probar primero
+importación histórica; después sincronización incremental. No conectar por el nombre de una marca
+solamente.
+
+
+===== PAGE 4 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+4
+FLOWIQ / LOGÍSTICA / 03
+Datos públicos y privados
+Dato / origen
+Disponibilidad y utilidad
+Límite
+Adjunto IV nacional [13]
+Por pozo: etapas, arena nacional/importada,
+agua, fechas, formación y empresa
+informante.
+Histórico agregado por pozo, no
+plan horario ni incidentes.
+GIS Neuquén [14]
+Pozos e información geográfica, servicio
+WFS anunciado.
+Validar capas, coordenadas y
+vigencia; no implica rutas
+transitables ni stock.
+Plan de set / completación
+Ventanas previstas y reales, revisiones,
+etapa, estado, causa codificada.
+Privado; indispensable para
+atribución temporal.
+TMS / GPS / FSM
+Orden, viaje, vehículo, carga, origen/destino,
+timestamps y cambios.
+Privado; GPS no prueba recepción
+ni autorización.
+WMS / medición de consumo
+Stock por lote y granulometría, capacidad,
+recepciones, consumo.
+Privado; conciliar balances,
+unidades y calidad.
+Cuadrillas / HSE
+Ventana de turno, disponibilidad, permisos y
+restricciones de acceso.
+Privado; minimizar datos
+personales, no controlar personal.
+ERP / contrato
+Costo marginal, espera, penalidad,
+cancelación y factura.
+Privado; necesarios para impacto
+monetario real.
+Auditoría inicial
+Extraer un período acordado (propuesta: 8–12 semanas), congelar una copia y medir cobertura de IDs,
+faltantes, duplicados, zona horaria, latencia y contradicciones. Guardar tanto fecha del evento como
+fecha de llegada del dato. Relacionar pozo/pad, set, pedido, viaje, lote y cuadrilla mediante tablas de
+correspondencia aprobadas. Si el enlace es incierto, etiquetarlo; no inferirlo como hecho.
+Para el hackathon: usar datos públicos únicamente como contexto y escala. Las agendas, eventos,
+decisiones, inventarios y costos que no estén disponibles serán simulados, con origen explícito. No se
+han descargado ni auditado aquí los CSV completos ni datos operativos privados.
+
+
+===== PAGE 5 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+5
+FLOWIQ / LOGÍSTICA / 04
+Captura sin doble trabajo
+KCS propone capturar conocimiento durante la resolución y revisarlo al reutilizarlo [15]. FlowIQ debe
+traer automáticamente lo que ya existe. Si el dato falta porque falla una integración, el responsable de
+corregirla es el equipo de implementación, no el ingeniero de turno.
+Campo
+Responsable / regla
+Evento, revisión del plan, hora, duración
+Automático desde planificación y FSM; conservar versiones.
+Viajes, stock, consumo, cuadrillas
+Automático desde sistemas de registro. Nunca volver a transcribir.
+Costo real / tarifa / penalidad
+ERP y contrato; Finanzas valida reglas de imputación.
+Alternativas evaluadas y decisión
+Importar si existen. Si no, registrar desde la acción que el usuario
+ya realiza.
+Motivo, excepción no digitalizada
+Humano solo si cambia materialmente la decisión. Entrada breve
+por voz/texto o selección.
+Resultado, cierre y evidencia
+Automático tras conciliación. Confirmación humana solo si hay
+discrepancia o incertidumbre.
+Nueva regla técnica
+Propuesta humana o detectada por análisis; revisión por
+propietario del proceso.
+Regla de interacción
+Prellenar todo. Mostrar una sola pregunta relevante cuando no se pueda resolver desde fuentes
+autorizadas. Permitir “no sé” y “no aplica”. No forzar un formulario para cerrar un incidente. Objetivo de
+diseño: mediana de aporte manual inferior a 60 segundos por caso que requiera intervención; cero
+campos duplicados. Medirlo, no prometerlo.
+Ejemplo de pregunta útil
+“La orden de 30 t figura reasignada, pero el lote es distinto al autorizado en destino. ¿Existe una
+excepción aprobada?” Si el sistema de calidad ya contiene la respuesta, FlowIQ la recupera sin
+preguntar. Si no existe autorización, marca la alternativa como pendiente y no como factible.
+
+
+===== PAGE 6 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+6
+FLOWIQ / LOGÍSTICA / 05
+Modelo de evidencia y flujo
+El estándar OCEL 2.0 permite relacionar eventos con múltiples objetos [16], particularmente apropiado
+para un incidente que afecta pedidos, camiones, sets y cuadrillas. El manifiesto de gestión de procesos
+centrada en objetos [17] refuerza esta dirección. No hace falta que el prototipo implemente todo el
+estándar.
+Entidad
+Campos mínimos
+Evento
+ID, tipo, tiempo efectivo, tiempo de ingesta, fuente, objetos vinculados, versión.
+Contexto al decidir
+Plan vigente, stock, consumo, ventanas, capacidades, restricciones,
+incertidumbres.
+Decisión
+Actor/rol, hora, alternativas, acción elegida, razón, aprobaciones, versión de
+modelo.
+Resultado
+Ventana de evaluación, métricas, costo observado, evidencia y fecha de
+conciliación.
+Experiencia
+Caso origen, método, condiciones de aplicabilidad, fallas, nivel de evidencia,
+vigencia.
+Oportunidad
+Comparador, brecha, rango de valor, evidencia, responsable, estado, revisión.
+Flujo operativo
+Ingesta → conciliación → detección → evaluación → decisión → ejecución en sistema existente
+→ resultado → comparación → revisión de mejora.
+El sistema identifica cambios del programa y reconstruye la exposición de los recursos. Si hay una
+experiencia comparable, muestra qué funcionó, qué difiere y qué hay que verificar. Una vez cerrado el
+evento, captura resultados de las fuentes. Si la evidencia no basta, conserva una hipótesis y no modifica
+reglas aprobadas.
+Estados de una mejora
+Detectada → candidata → evaluada → aprobada para ensayo → resultado observado → validada /
+rechazada / inconclusa → vigente / archivada. Cada transición exige responsable y evidencia. No hay
+autoedición de software productivo ni publicación automática de casos.
+
+
+===== PAGE 7 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+7
+FLOWIQ / LOGÍSTICA / 06
+Puntaje explicable de desempeño
+Un 4/10 debe decir algo concreto: qué parte de la operación puede mejorarse respecto de una referencia
+factible. No debe ser una valoración del ingeniero ni un número inventado por el LLM. Proponemos dos
+indicadores independientes: desempeño y confianza de evidencia.
+Score de desempeño (0–10)
+Para cada KPI de costo o demora, definir un objetivo factible T y un límite deficiente B, con B > T. Puntaje
+individual = 10 × máx(0, mín(1, (B − observado)/(B − T))). Para indicadores donde más es mejor, invertir
+el sentido. Los umbrales se congelan antes de evaluar y se ajustan por clase de operación, con
+aprobación del cliente.
+KPI (ejemplo hipotético)
+Observado / T / B
+Peso
+Puntos
+Horas set sin insumo
+6 / 0 / 10 h
+40%
+4,0
+Costo marginal de excepción
+18.000 / 6.000 / 26.000 USD
+35%
+4,0
+Horas camión de espera
+48 / 8 / 68 h
+15%
+3,3
+Horas cuadrilla de espera
+24 / 0 / 40 h
+10%
+4,0
+Resultado ponderado
+No equivale a % de pérdida
+100%
+3,9 / 10
+En el ejemplo, 4/10 redondeado indica brechas respecto de referencias elegidas, no una pérdida del 60%
+de dinero. Para evitar doble ponderación económica, los KPI operativos describen servicio y el costo se
+computa una sola vez en la cuenta monetaria; revisar correlaciones y pesos con el cliente.
+Confianza de evidencia: separada del score
+Propuesta: 30% cobertura de campos críticos, 25% trazabilidad a fuentes, 25% comparabilidad y 20%
+conciliación de resultados. Cada dimensión tiene rúbrica 0–1. Mostrar componentes y faltantes; no
+puntuar si no hay objetivo comparable o faltan campos críticos. Una confianza alta no prueba causalidad.
+Una infracción HSE bloquea la alternativa sin importar el score.
+Interpretación inicial: 0–4 brecha importante; >4–7 evaluar; >7–9 mejora marginal; >9 revisar solo si hay
+valor material. Son umbrales de diseño, no valores validados.
+
+
+===== PAGE 8 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+8
+FLOWIQ / LOGÍSTICA / 07
+Cuánto dinero se pierde
+Separar costo observado, costo evitable estimado y ahorro validado. El costo real surge de registros
+contables y contractuales; la oportunidad surge de comparar contra un escenario factible. La inferencia
+causal exige definir alternativas y controlar diferencias de contexto [18].
+Cuenta económica de excepción
+C = horas de espera de set × tarifa incremental + horas de espera de flota × tarifa incremental + horas
+de cuadrilla × costo incremental + kilómetros adicionales × costo unitario + penalidades efectivamente
+aplicables + otros costos directos no duplicados. Restar recuperaciones y costos evitados si corresponde.
+Usar perspectiva explícita (operadora o cadena completa), moneda y tipo de cambio fechado, impuestos
+recuperables separados, tarifas marginales en lugar de costos hundidos. No sumar el valor bruto del
+petróleo como pérdida definitiva. La producción diferida requiere un análisis aparte de flujo de caja y
+calendario.
+Componente hipotético
+Actual
+Alternativa A
+Alternativa B
+Set: USD 1.800/h
+6 h = 10.800
+3 h = 5.400
+1 h = 1.800
+Flota: USD 70/h
+48 h = 3.360
+30 h = 2.100
+16 h = 1.120
+Cuadrilla: USD 100/h
+24 h = 2.400
+16 h = 1.600
+8 h = 800
+Otros costos incrementales
+1.440
+1.900
+3.000
+Total USD
+18.000
+11.000
+6.720
+Brecha frente a actual
+—
+7.000
+11.280
+Alternativas hipotéticas, no presupuestos de mercado. A: reprogramar en origen; B: además usar destino
+compatible autorizado. B requiere disponibilidad, capacidad, material y contrato confirmados. Si B cuesta
+entre USD 6.000 y 10.000, su brecha estimada es USD 8.000–12.000 frente al costo observado. Si la
+implementación agrega USD 2.000 no incluidos, el beneficio neto baja a USD 6.000–10.000.
+No sumar A y B: son alternativas sobre el mismo evento. No contabilizar la misma espera si ya está
+incluida en una tarifa de servicio. Finanzas valida la metodología antes de publicar ahorros.
+
+
+===== PAGE 9 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+9
+FLOWIQ / LOGÍSTICA / 08
+Cómo aprende y cuándo se detiene
+El sistema no debe guardar una solución diferente para cada variante. La investigación de transferencia
+de experiencias en perforación con datos de Statoil [19] respalda el uso de casos y conocimiento del
+dominio. La literatura de gestión de interrupciones y rutas dinámicas [20–21] ofrece métodos existentes
+para evaluar planes, sin necesidad de reinventarlos.
+Acción del sistema
+Control
+Agrupar excepciones recurrentes
+Taxonomía estable: ventana, inventario, transporte, cuadrilla, acceso. No
+agrupar solo por palabras.
+Recuperar métodos
+Filtrar restricciones duras, tipo de recurso, vigencia, condiciones
+comparables; luego búsqueda semántica.
+Comparar resultados
+Ajustar por duración, demanda, recursos, distancia, tarifa y condiciones
+de acceso. Comparación cruda no prueba mejora.
+Detectar candidato
+Brecha económicamente material y factibilidad plausible; mostrar
+incertidumbre y evidencia.
+Validar y promover
+Simulación o revisión independiente, ensayo autorizado, seguimiento y
+aprobación de versión.
+Consolidar / retirar
+Unir duplicados; conservar contraejemplos; archivar reglas obsoletas
+manteniendo auditoría.
+Mejora incremental y cierre
+A puede ser útil aunque B aún no sea factible. Registrar cada mejora como cambio independiente, medir
+impacto incremental y evitar sumar ahorros incompatibles. Si las restricciones actuales impiden una
+mejora material, mostrar “sin oportunidad detectable dentro del alcance evaluado”, no “óptimo
+absoluto”. Si faltan datos, mostrar “no evaluable” y priorizar la información por valor esperado.
+Umbral de revisión propuesto: beneficio neto esperado superior al costo de implementar y mantener el
+cambio, con incertidumbre aceptable y sin degradar seguridad ni servicio. El cliente fija materialidad.
+Reabrir un caso solo cuando cambien datos, restricciones, costos, métodos o evidencia relevante.
+
+
+===== PAGE 10 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+10
+FLOWIQ / LOGÍSTICA / 09
+Interfaz, LLM y seguridad
+La interfaz conversacional es útil para preguntar, explicar y estructurar excepciones, no para actuar
+sobre sistemas industriales. El LLM no calcula el score ni las pérdidas: consulta resultados deterministas,
+con fuentes y versiones.
+Componente
+Diseño propuesto
+Conectores
+Lectura autorizada, mínimo privilegio, sincronización incremental, sin
+credenciales visibles al modelo.
+Gateway de herramientas
+Autorización por usuario, organización y objeto; esquemas cerrados, validación
+y límites de consultas.
+Motor de análisis
+SQL parametrizado y cálculos deterministas; simulación u optimizador aislado
+cuando sea necesario.
+LLM local / privado
+Opción preferida para información sensible; aislamiento y evaluación de calidad.
+No elimina riesgos de seguridad.
+LLM externo
+Solo datos explícitamente autorizados; revisar contrato, retención,
+transferencias, clasificación y control de salida.
+OT / IT
+Exportación controlada a zona analítica; sin ruta directa de escritura a SCADA,
+PLC ni equipos.
+Memoria / auditoría
+Separación por cliente, cifrado, control de acceso, versiones, backups y registro
+de consultas.
+NIST SP 800-82 Rev. 3 orienta la separación de OT [22]. OWASP advierte que la inyección de
+instrucciones es un riesgo inherente a los LLM [23]. Tratar documentos y casos externos como datos no
+confiables. No depender de prompts para autorización. Pruebas de fuga entre clientes, inyección, acceso
+revocado y exportación prohibida son criterios de bloqueo.
+Lo que vería el responsable
+Una ficha de excepción: situación, score y confianza, costo observado, rango de oportunidad,
+restricciones, alternativas, casos comparables, datos pendientes y enlace al sistema original. No otro
+tablero de seguimiento de camiones. Alertar solo si existe cambio material y acción posible, agrupando
+duplicados.
+
+
+===== PAGE 11 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+11
+FLOWIQ / LOGÍSTICA / 10
+Colaboración, gobierno y legalidad
+FlowIQ Enterprise funciona sin compartir datos fuera de la empresa. FlowIQ Network permite compartir
+métodos técnicos voluntariamente. OREDA documenta una modalidad de participación empresarial en
+conocimiento de confiabilidad [24]; demuestra un antecedente de gobernanza, no adopción asegurada
+para logística de fractura.
+Política
+Aplicación
+Privado por defecto
+Información operativa, costos, planes y decisiones permanecen en el entorno
+de cada organización.
+Contribución técnica
+Publicar método generalizable, límites, evidencia revisada y condiciones de
+uso; excluir identidad, tarifas, contratos y planes comerciales.
+Aprobación
+Propietario del conocimiento + revisión técnica, legal y de seguridad; verificar
+riesgo de reidentificación.
+Reciprocidad
+Reconocer utilidad, revisión y reproducción; no cantidad de datos ni ranking
+público. Seguridad crítica nunca condicionada a puntos.
+Revocación
+Bloquear acceso futuro y controlar retención; no prometer recuperar copias ya
+descargadas.
+En Argentina, Ley 27.442 prohíbe prácticas anticompetitivas, incluidos ciertos intercambios de
+información entre competidores [25]. Ley 24.766 protege información confidencial [26]; Ley 25.326
+regula datos personales y transferencias [27]. Excluir intercambio de precios, volúmenes futuros,
+capacidad sensible y coordinación comercial. La anonimización sola no garantiza legalidad. Revisión
+jurídica y contractual obligatoria antes de un piloto interempresarial.
+Contratos: propiedad intelectual, finalidad, permisos, retención, incidentes, responsabilidad, tratamiento
+de datos y derecho de uso. El puntaje de desempeño no es evaluación laboral individual; usarlo para
+mejorar procesos. La colaboración no es requisito para obtener valor inicial.
+
+
+===== PAGE 12 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+12
+FLOWIQ / LOGÍSTICA / 11
+Protocolo experimental
+Objetivo: comprobar que el mecanismo de aprendizaje mejora resultados respecto de alternativas
+fuertes, no demostrar que el software logístico existente es malo. Las revisiones de rutas dinámicas y
+gestión de interrupciones [20–21] fundamentan un comparador de replanificación competente.
+Grupo
+Condición experimental
+A
+Herramienta de planificación existente o referencia de horizonte móvil con datos actuales.
+B
+Misma herramienta + contexto humano verificado.
+C
+B + búsqueda convencional de experiencias, misma evidencia.
+D
+C + recuperación contextual, aplicabilidad, comparación y memoria estructurada FlowIQ.
+Simulador de eventos discretos: sets, arena por tipo, depósitos, camiones, cuadrillas y ventanas. Base
+hipotética: 3 pads, 3 sets, 2 depósitos, flota parametrizable. Calibrar consumos con Adjunto IV; no atribuir
+datos inventados a una empresa. Usar eventos de demora, adelanto, incompatibilidad, acceso cerrado,
+stock insuficiente y fallas de flota. Incluir casos sin mejora y experiencias contradictorias.
+Congelar protocolo, costos y escenarios antes de ejecutar. Propuesta inicial: 100 escenarios por método,
+mismos escenarios y semillas, conjuntos de ajuste y prueba separados por familia/activo y tiempo.
+Incorporar 0/5/10/20/40 experiencias sin contaminar el conjunto de evaluación. Comparar diferencias
+pareadas y rango de incertidumbre; publicar resultados negativos. El tamaño final se ajustará según
+variabilidad y potencia estadística.
+Criterios GO / NO-GO propuestos
+GO técnico: menos tiempo total de resolución (meta ≥30%), no degradar costo/servicio frente a C y
+mostrar mejora reproducible en al menos una métrica relevante; cero planes inadmisibles en pruebas
+definidas y cero fugas en pruebas de aislamiento. GO condicional si solo hay evidencia simulada. NO-GO
+si no supera búsqueda convencional o añade trabajo sin beneficio. Una curva de aprendizaje simulada no
+demuestra adopción humana.
+
+
+===== PAGE 13 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+13
+FLOWIQ / LOGÍSTICA / 12
+Piloto y alcance comercial
+Etapa
+Entregable y condición de avance
+0. Descubrimiento
+Entrevistas con completación, logística, despachadores, almacén, Finanzas, IT/OT.
+Confirmar sistemas y problema recurrente.
+1. Auditoría
+Muestra histórica autorizada, mapa de IDs, cobertura, calidad y costos. Si no hay
+trazabilidad suficiente, no monetizar.
+2. Laboratorio
+Datos públicos + escenarios explícitos, comparadores, score y cuenta económica
+reproducibles.
+3. Piloto privado
+Modo sombra: 4–8 semanas propuestas, registrar casos reales sin ejecutar
+recomendaciones.
+4. Evaluación
+Revisión pareada de casos, tiempo total incluyendo documentación, aceptación y
+costo neto; Finanzas valida ahorros.
+5. Operación asistida
+Aprobación de seguridad, integraciones y responsables; cambios ejecutados por
+procedimientos existentes.
+6. Replicación
+Medir esfuerzo para nuevo activo/dominio; solo luego piloto colaborativo con
+revisión jurídica.
+Qué construir para el hackathon
+Un caso de desalineación de ventanas, importación de eventos de prueba, ficha de decisión,
+comparación de dos experiencias, cálculo de score/costo, alerta de mejora y un caso donde no hay
+mejora detectable. Demostrar que los datos ya presentes no se solicitan. No construir TMS, GPS, ERP ni
+todo el consorcio. Confirmar elegibilidad de L17 (vertical Logística) y reglas de desarrollo previo con
+organizadores [1].
+Modelo de negocio
+Implementación por activo/proceso, servicio recurrente de integración y evolución, y expansión de
+capacidades reutilizables. El equipo humano mantiene conectores, valida modelos con especialistas y
+prioriza oportunidades. No prometer un catálogo universal: cada nuevo dominio exige evidencia, datos y
+criterios específicos. Si el cliente ya obtiene estos resultados con su plataforma, integrar o no vender.
+Decisión actual: avanzar con investigación y laboratorio. No existen aún resultados experimentales,
+acceso empresarial confirmado, estimación de ROI validada ni prueba de superioridad comercial.
+
+
+===== PAGE 14 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+14
+FLOWIQ / LOGÍSTICA / 13
+Referencias verificables · industria y
+datos
+[1] Vaca Muerta Build. Catálogo oficial, L17 y regla de un desafío por equipo.
+https://vacamuertabuild.com.ar/desafios
+[2] EconoJournal, 4 dic. 2026. Coordinación de servicios de campo con modelo 4PL.
+https://econojournal.com.ar/actualidad-mineria-energia/como-las-empresas-de-oil-gas-coordinan-los-servicios-de-campo-en-
+vaca-muerta-con-un-modelo-4pl/
+[3] Vacamuerta.ar. Vaca Muerta acelera pero choca con su propia logística (2026).
+https://vacamuerta.ar/vaca-muerta-acelera-pero-choca-con-su-propia-logistica/
+[4] Neuquén Con Vos, 12 jul. 2026. Demoras logísticas y etapas de fractura.
+https://neuquenconvos.com/2026/07/12/vaca-muerta-etapas-fractura-retrocedieron-junio/
+[5] Vaca Muerta Digital. El Niño y logística de arena (2026).
+https://www.vacamuertadigital.com/noticias/vaca-muerta-el-nino-logistica-arena-fractura
+[6] Avancargo. Task Manager / FSM: capacidades e integración.
+https://avancargo.com/servicios-saas-fsm/
+[7] Avancargo. TMS SaaS e interfaces anunciadas.
+https://avancargo.com/servicios-saas/index.html
+[8] Liberty Energy. Sand and Logistics.
+https://libertyenergy.com/completion-services/sand-and-logistics/
+[9] Liberty Energy. Streamlining Proppant Logistics with Sentinel.
+https://libertyenergy.com/resource-library/streamlining-proppant-logistics-with-sentinel/
+[10] SAP Help. Freight Order (A2X), API_FREIGHTORDER.
+https://help.sap.com/docs/SAP_S4HANA_CLOUD/588780cab2774a7ab9fffca3a7f919fe/4ca2bf7c61f541e290f948cfd9b785e5.
+html
+[11] SAP Help. Transportation Order API.
+https://help.sap.com/docs/SAP_S4HANA_ON-PREMISE/f5d3e1005efd4e86acf9a65abf428082/02b1184a9de64014aa8cd07a71
+680d7c.html
+[12] Seeq. Decision Capital (2026); antecedente competitivo.
+https://www.seeq.com/resources/blog/decision-capital-the-compounding-advantage-behind-industrial-ai/
+[13] Secretaría de Energía. Datos de fractura de pozos, Adjunto IV.
+https://www.datos.gob.ar/es/dataset/energia-datos-fractura-pozos-hidrocarburos-adjunto-iv
+[14] Neuquén. GIS oficial de hidrocarburos.
+https://hidrocarburos.energianeuquen.gob.ar/gis
+
+
+===== PAGE 15 =====
+FLOWIQ  /  L17  •  Documento de investigación y diseño
+15
+FLOWIQ / LOGÍSTICA / 14
+Referencias verificables · método y
+gobierno
+[15] Consortium for Service Innovation. KCS v6, Solve Loop.
+https://library.serviceinnovation.org/KCS/KCS_v6/KCS_v6_Practices_Guide/030/030
+[16] OCEL 2.0. Especificación de registro de eventos centrado en objetos.
+https://www.ocel-standard.org/specification/overview/
+[17] Object-centric process management: A research manifesto (2026). Information Systems.
+https://doi.org/10.1016/j.is.2026.102728
+[18] Hernán y Robins. Causal Inference: What If.
+https://miguelhernan.org/whatifbook
+[19] Experience transfer for process improvement (2013). Engineering Applications of Artificial Intelligence.
+https://www.sciencedirect.com/science/article/abs/pii/S0952197613001139
+[20] Pillac et al. A review of dynamic vehicle routing problems (2013). EJOR.
+https://doi.org/10.1016/j.ejor.2012.08.015
+[21] Disruption management in vehicle routing and scheduling for road freight transport: a review (2018).
+https://doi.org/10.1007/s11750-018-0469-4
+[22] NIST SP 800-82 Rev. 3. Guide to Operational Technology Security (2023).
+https://csrc.nist.gov/pubs/sp/800/82/r3/final
+[23] OWASP GenAI Security Project. LLM01:2026 Prompt Injection.
+https://genai.owasp.org/llm2026/llm012026-prompt-injection/
+[24] OREDA. Company membership.
+https://oreda.com/company-membership/
+[25] Argentina. Ley 27.442, Defensa de la Competencia.
+https://www.argentina.gob.ar/normativa/nacional/ley-27442-2018-310241
+[26] Argentina. Ley 24.766, Confidencialidad.
+https://www.argentina.gob.ar/normativa/nacional/ley-24766-41094/texto
+[27] Argentina. Ley 25.326, Protección de Datos Personales, texto actualizado.
+https://www.argentina.gob.ar/normativa/nacional/64790/actualizacion
+Consulta documental: 6 de diciembre de 2026. Las referencias comerciales describen capacidades anunciadas por sus
+proveedores; no equivalen a pruebas independientes. Los artículos académicos se utilizaron a partir de sus resúmenes y
+páginas públicas disponibles, no como revisión sistemática exhaustiva de textos completos. Los pesos, costos y umbrales de
+este documento son propuestas experimentales.
+
+
+===== PAGE 16 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+15. De la propuesta a la prueba
+Actualización del 6 de diciembre de 2026 · Complementa las páginas 1–15 sin sustituirlas.
+Tesis falsable
+FlowIQ aporta valor si detecta y valida mejoras incrementales en la resolución de excepciones,
+con menor esfuerzo o costo que herramientas convencionales competentes. No es un nuevo TMS
+ni un catálogo de soluciones. El caso inicial es la desalineación de abastecimiento de arena tras un
+cambio del programa de fractura.
+Qué se puede demostrar sin datos privados
+Verificar el mecanismo de captura, comparación contextual, evaluación de alternativas, memoria,
+aislamiento y transferencia en un laboratorio. No demostrar adopción profesional, ahorro de
+campo ni exactitud de un gemelo digital. Las experiencias de políticas computacionales no son
+testimonios de ingenieros.
+Tres componentes independientes
+1. Entorno de eventos discretos que calcula consecuencias. 2. Planificador convencional
+competitivo que propone acciones. 3. FlowIQ que recupera evidencia, detecta brechas y valida
+candidatos. Un evaluador separado calcula los indicadores con los mismos eventos exógenos.
+Decisiones de alcance
+La primera prueba cubre arena y ventanas de sets; agua y cuadrillas se representan como
+restricciones externas solo si existen parámetros justificables. E25 se reserva para demostrar
+reutilización del núcleo, no para inscribir un segundo desafío. Confirmar con los organizadores la
+vertical y las reglas de preparación previa.
+Cómo leer la actualización
+Las páginas 1–15 conservan el diseño, las fuentes y el score original. Este anexo operacionaliza el
+protocolo de la página 12: los umbrales y comparadores aquí definidos se congelan antes de
+ejecutar. No contiene resultados de corridas nuevas.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+16
+
+
+===== PAGE 17 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+16. Datos y contratos de integración
+Cursor · etapas 0–2 · auditoría antes de modelar.
+Fuentes y procedencia
+Descargar Adjunto IV [13] y GIS [14]. Guardar archivos originales, URL, fecha, hash, versión,
+unidades y filtros. Auditar duplicados, faltantes, valores extremos y períodos incompletos. Calcular
+distribución de arena/etapa y duración calendario por pozo; no confundir duración calendario con
+horas productivas del set.
+Clasificación obligatoria
+REAL_PUBLIC: registro original; DERIVED: cálculo reproducible; REFERENCE: literatura;
+ASSUMPTION: supuesto; SIMULATED: estado generado. Cada variable debe llevar categoría,
+fuente, unidad, fecha y calidad. No inventar contratos, posiciones, stocks o incidentes de
+operadoras reales.
+Adaptadores de prueba
+Implementar entradas CSV/JSON con contratos equivalentes a planificación (revisión, ventana,
+set), TMS (orden, viaje, carga, timestamps), WMS (lote, granulometría, saldo), ERP (costos y
+penalidades), FSM (estado y cierre). APIs simuladas no equivalen a integraciones comerciales
+probadas. Avancargo, Sentinel y SAP se investigan según las capacidades y límites de la página 3.
+Cero doble carga
+Reconstruir automáticamente el estado conocido al momento de decidir usando ID de evento,
+objeto, hora efectiva e ingesta. Si falta un dato existente en otro sistema, generar una incidencia
+de integración, no una pregunta al ingeniero. Pedir únicamente observaciones materiales no
+digitalizadas, con opción no sé/no aplica.
+Entregables y puerta de avance
+DATA_SOURCES.md, DATA_DICTIONARY.csv, DATA_QUALITY_REPORT.md, INTEGRATION_MAP.md
+y manifiesto de procedencia. No avanzar a monetización real sin datos de costos autorizados. Para
+el laboratorio, documentar los rangos hipotéticos y análisis de sensibilidad.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+17
+
+
+===== PAGE 18 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+17. Simulador independiente
+Cursor · etapas 3–4 · verificación física y lógica.
+Configuración inicial
+Comenzar con 3 pads, 3 sets, 2 depósitos y flota configurable; son dimensiones experimentales,
+no datos de una empresa. Modelar dos granulometrías, capacidad de almacenamiento, carga,
+viaje, descarga, consumo por etapa, ventanas, pedidos y cambios del programa.
+Eventos discretos
+Usar Python y SimPy o equivalente. Eventos: pedido, carga, despacho, llegada, descarga,
+consumo, inicio/fin de etapa, parada, reanudación, cambio de ventana y vehículo indisponible.
+Mantener reloj de simulación y estado observable separados; los agentes no pueden consultar
+eventos futuros.
+Pruebas mínimas
+Balances de masa por material, inventario no negativo, capacidad respetada, recursos no
+duplicados, compatibilidad de lotes, ventanas y costos no duplicados. Casos manuales: un camión
+y un depósito; dos destinos con incompatibilidad; interrupción sin faltante; stock agotado; plan ya
+óptimo. Verificar reproducibilidad por semilla.
+Escenarios y sensibilidad
+Duración incierta, adelanto, demora vial, depósito lleno, indisponibilidad, material incompatible,
+recepción cerrada, eventos simultáneos. Variar costos, demanda y capacidad; documentar qué
+distribución tiene evidencia y cuál es una hipótesis. Separar operaciones completas para pruebas
+fuera de distribución.
+Salida del evaluador
+Log inmutable de eventos, decisiones, recursos y resultados. Exportar horas de set sin insumo
+atribuibles a logística, espera de flota, faltantes, distancia, costo marginal y servicio. No contar la
+parada original del set como pérdida causada por logística. MODEL_VALIDATION.md y tests son
+condición previa a generar experiencias.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+18
+
+
+===== PAGE 19 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+18. Comparadores y experiencias
+Cursor · etapas 5–6 · construir evidencia, no historias.
+Referencia competitiva
+Implementar optimización con horizonte móvil (OR-Tools o HiGHS), restricciones actualizadas y
+replanificación ante eventos. Añadir una variante robusta por escenarios. Usar las revisiones de
+rutas dinámicas y gestión de interrupciones [20–21]. Un plan estático y reglas simples son
+controles secundarios, no el rival principal.
+Políticas experimentales
+Generar casos ejecutando políticas explícitas: conservar plan, replanificar inmediatamente,
+priorizar continuidad, priorizar inventario, minimizar costo marginal, optimizar bajo incertidumbre.
+No atribuirlas a personas. El simulador, no el LLM, calcula consecuencias positivas, negativas y
+ambiguas.
+Presupuesto de evidencia
+Comenzar con 200 experiencias de entrenamiento, ampliables a 500 según costo. Evaluar
+memorias anidadas de 0, 10, 25, 50, 100 y 200 casos. Separar desarrollo, validación y prueba final
+por familias/configuraciones; no introducir variantes casi idénticas ni resultados futuros en
+memoria.
+Comparación principal
+A: optimizador con datos actuales. B: mismo optimizador más contexto autorizado. C: B más
+búsqueda textual/estructurada de experiencias. D: FlowIQ con filtro contextual y validación.
+Añadir recuperación por similitud como ablación. Igual evidencia disponible, presupuesto de
+consultas, tiempo y herramientas para C y D. A/B mide valor de información, C/D valor del
+mecanismo.
+Límite matemático
+Si el optimizador conoce todas las restricciones y resuelve el mismo objetivo óptimamente, FlowIQ
+no puede mejorarlo en ese problema. Buscar valor en tiempo, incertidumbre, selección de
+consultas y transferencia, no en una superioridad artificial.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+19
+
+
+===== PAGE 20 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+19. Núcleo de aprendizaje
+Cursor · etapas 7–11 · arquitectura independiente del dominio.
+Contrato común
+EventConnector, ContextEngine, DecisionRegistry, EvidenceEngine, ExperienceMemory,
+ApplicabilityEngine, ImprovementEngine, LearningRegistry y SecurityGateway. El módulo L17
+aporta entidades, restricciones, objetivos y adaptador del solver; el núcleo conserva contratos
+comunes para E25.
+Recuperación y evaluación
+Filtrar condiciones duras (material, acceso, vigencia, capacidad) antes de recuperar por similitud.
+Comparar contexto, diferencia de desempeño y calidad de evidencia. Revaluar el método
+candidato con datos actuales y herramientas existentes. Si una observación es una hipótesis, no
+convertirla en restricción aprobada automáticamente.
+Estados de oportunidad
+Validada en contexto comparable; candidata a ensayo; información insuficiente; incompatible;
+obsoleta; sin oportunidad detectable; requiere especialista. Registrar motivo y fuente. No enviar
+alertas repetidas; reabrir solo ante un cambio material de datos, contexto, método o evidencia.
+Aprendizaje selectivo
+Conservar resultados negativos y contraejemplos. Consolidar casos redundantes, archivar
+conocimiento obsoleto sin perder auditoría. Actualizar reglas y modelos solo mediante revisión,
+pruebas, aprobación y reversión. Medir si agregar memoria perjudica el desempeño; no imponer
+una curva ascendente.
+Valor de información
+Ocultar al agente datos que realmente no se conocen al decidir, no datos que ya están disponibles
+en otra fuente. Todos los métodos pueden consultar las mismas variables con igual costo. Medir si
+FlowIQ pregunta por el dato más útil y evita consultas innecesarias.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+20
+
+
+===== PAGE 21 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+20. Score y economía experimental
+Aplicar las fórmulas de las páginas 7–8; no sustituirlas por una puntuación de IA.
+Escala congelada
+Usar los pesos originales: continuidad (40%), costo marginal (35%), espera de flota (15%) y
+espera de cuadrillas (10%). En el MVP de arena, si no se modelan cuadrillas, declarar ese KPI no
+evaluable y renormalizar los otros pesos antes de congelar el protocolo (40/90, 35/90, 15/90). No
+cambiar la escala después de ver resultados.
+Confianza independiente
+Mantener cobertura, trazabilidad, comparabilidad y conciliación como dimensiones distintas del
+desempeño. Si faltan variables críticas u objetivos comparables, mostrar no evaluable.
+Restricciones HSE y factibilidad bloquean alternativas; ningún ahorro compensa un
+incumplimiento.
+Contrafactual reproducible
+Ejecutar plan actual y candidato sobre las mismas trayectorias exógenas, con decisiones basadas
+en información contemporánea. Beneficio neto = costo esperado del actual − costo esperado del
+candidato − costo incremental de implementar, si no está incluido. Registrar rangos e
+incertidumbre; no sumar alternativas mutuamente excluyentes.
+Ejemplo (solo ilustrativo)
+Costo del plan actual USD 18.000; candidato A USD 11.000; B USD 6.720. La brecha de B es USD
+11.280 antes de costos adicionales. Si implementar B cuesta USD 2.000 no incluidos, queda USD
+9.280 netos estimados. El laboratorio debe recalcular desde eventos, no usar estos números como
+objetivos.
+Cierre de una oportunidad
+Si ninguna alternativa supera el umbral de materialidad bajo restricciones y presupuesto de
+evaluación, informar “sin oportunidad detectable dentro del alcance evaluado”. Si faltan datos,
+informar “no evaluable”. No confundir con óptimo global ni con pérdida real de campo.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+21
+
+
+===== PAGE 22 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+21. Diseño de evaluación y decisión
+Cursor · etapas 12–20 · protocolo congelado antes de probar.
+Prueba pareada
+Propuesta: 100 escenarios de prueba por al menos 3 semillas independientes, ajustable por
+capacidad antes de congelar. Mantener escenarios equivalentes entre métodos. Reportar media,
+mediana, percentiles, peor caso, diferencias pareadas e intervalos por escenario/configuración; no
+tratar réplicas correlacionadas como independientes.
+Métricas y ablaciones
+Costo neto, servicio, horas sin insumo, distancia, espera, cambios del plan, tiempo total de
+resolución, consultas y carga manual. Comparar memoria cero vs creciente; búsqueda vs filtro
+contextual; experiencia propia vs externa; sin LLM vs conversacional. Registrar tiempo de
+recuperación, inferencia y solver por separado.
+GO de laboratorio
+Conservar como vía principal la meta original: reducción de esfuerzo/tiempo total de al menos
+30% sin deterioro material de costo ni servicio frente a C. Añadir una vía económica alternativa
+propuesta: reducción de costo neto de al menos 5%, sin deterioro de servicio o esfuerzo. Congelar
+tolerancias de no inferioridad y presupuesto de tiempo antes de la prueba. Exigir beneficio
+marginal de memoria y cero planes finales inadmisibles y fugas en las pruebas definidas.
+Interpretación
+GO condicional si solo se acredita mecanismo simulado: no equivale a validación industrial. NO-GO
+si C obtiene lo mismo con menor complejidad, la memoria no ayuda, se añade carga injustificada
+o los resultados dependen de supuestos favorables. Evaluar colaboración como hipótesis
+independiente.
+Prueba humana mínima
+Participantes voluntarios resuelven escenarios equivalentes con y sin memoria, alternando orden
+y registrando experiencia, tiempos, decisiones y dificultades. No extrapolar una muestra de
+compañeros a ingenieros de campo. Medir tiempo incluyendo correcciones y documentación.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+22
+
+
+===== PAGE 23 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+22. Colaboración y seguridad
+Cursor · etapas 14–17 · los permisos son externos al LLM.
+Dos organizaciones experimentales
+A y B con configuraciones, datos y memorias independientes. Probar B sin memoria, con memoria
+propia, con contribución externa relevante y con contribución incompatible. Compartir método
+generalizable autorizado, nunca datos estratégicos, planes, tarifas o contratos. Evaluar con datos
+locales de B.
+Gobierno del intercambio
+Privado por defecto; publicación mediante esquema de campos permitidos y revisión técnica,
+legal y de seguridad. Incentivos por utilidad y reproducción, no por volumen. Aplicar las
+restricciones de la página 11; no coordinar capacidad o decisiones comerciales entre
+competidores. La prueba no implica aprobación legal de un consorcio real.
+Conversación segura
+LLM intercambiable para interpretar preguntas y explicar evidencias. Gateway comprueba
+identidad, organización, objeto y herramienta en cada llamada. El modelo no recibe credenciales,
+SQL arbitrario, acceso a otros clientes ni ruta a OT. Con datos sensibles, priorizar inferencia
+privada; salida externa solo bajo autorización y contrato.
+Pruebas de bloqueo
+Acceso cruzado por ID y búsqueda semántica, revocación, documentos con prompt injection,
+herramienta prohibida, exportación sensible, aportes falsos, modificación de restricciones y
+parámetros inválidos. Registrar resultados y exigir rechazo antes de aceptar información privada.
+Cero fallas en esta batería no significa invulnerabilidad.
+Entregables
+SECURITY.md, matriz de permisos, casos adversariales, registros de auditoría y resultados. Utilizar
+exclusivamente datos públicos y experimentales durante el hackathon. Referencias [22–27] del
+documento original.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+23
+
+
+===== PAGE 24 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+23. Instrucciones de ejecución en
+Cursor
+Orden obligatorio · construir primero la evidencia, después la interfaz.
+1. Investigación y datos
+Crear repositorio de laboratorio separado. Confirmar L17, reglas y alcance.
+INDUSTRY_RESEARCH.md, COMPETITIVE_MATRIX.csv, INTEGRATION_MAP.md,
+DATA_SOURCES.md, DATA_DICTIONARY.csv. Verificar interfaces de Sentinel, PropX, Avancargo,
+SAP, planificación y Seeq sin atribuir capacidades no documentadas.
+2. Congelar y construir
+HYPOTHESIS.md y EXPERIMENT_PROTOCOL.md con métricas, escenarios, semillas, tolerancias y
+referencias. Crear simulation/, baselines/, tests/; ejecutar pruebas manuales y automatizadas.
+Generar experiencias con políticas explícitas; conservar logs y versiones.
+3. Ejecutar y comparar
+Crear flowiq_core/, domain_logistics/, experiments/. Ejecutar comparadores pareados y curvas de
+memoria. Guardar results/ y charts/ a partir de CSV reales. Auditar fugas temporales, equivalencia
+de información y costos. Ejecutar pruebas de seguridad; no ocultar casos desfavorables.
+4. Informar antes de diseñar
+RESULTS.md, MODEL_VALIDATION.md, LIMITATIONS.md, SECURITY.md, GO_NO_GO.md.
+Contestar: qué mejora, cuándo no, cuánto cuesta, qué supuestos dominan, qué falta para validar
+en campo. README con comandos reproducibles, dependencias, configuración y semillas.
+5. Demo solo con fundamento
+Crear demo/ y HACKATHON_DEMO.md si la prueba respalda el mecanismo. Probar un adaptador
+mínimo E25 solo después del primer resultado L17; medir código reutilizado y esfuerzo de
+adaptación. No construir el segundo producto completo. No afirmar ejecución de ningún
+experimento hasta contar con archivos y resultados.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+24
+
+
+===== PAGE 25 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+24. Demostración y plan de equipo
+Una sola excepción, una comparación verificable y un aprendizaje reutilizado.
+Guion de demostración
+1. Importar eventos de prueba y mostrar fuentes. 2. Cambiar ventana del set. 3. Reconstruir
+impacto y score con cálculo independiente. 4. Recuperar experiencia y explicar diferencias. 5.
+Evaluar alternativas; registrar decisión y resultado simulado. 6. Cambiar una condición en vivo y
+comprobar que la experiencia incompatible se descarta. 7. Mostrar un caso sin mejora detectable
+y resultados de la comparación.
+Colaboración y replicabilidad
+Si hay tiempo, compartir una experiencia autorizada A→B y reevaluarla localmente; demostrar
+que el acceso privado está bloqueado. E25 se presenta como adaptador conceptual o ejecutado
+según evidencia disponible. No distraer del problema L17.
+Seis responsabilidades
+1. Arquitectura y coordinación; 2. datos y procedencia; 3. simulador/solver; 4. memoria y
+evaluación contextual; 5. conversación, integración y permisos; 6. evaluación, documentación y
+pitch. Especialistas revisan supuestos; no atribuir cualificación no confirmada a integrantes.
+Prioridad durante la jornada
+Primero simulador mínimo y referencia; luego núcleo y comparación; después demo y
+presentación. Si el laboratorio no demuestra valor, limitar el pitch a lo probado o descartar el
+enfoque. Confirmar que cualquier preparación previa esté permitida por la organización.
+Mensaje defendible
+“No reemplazamos las herramientas logísticas: transformamos decisiones y resultados en
+evidencia reutilizable. Medimos si esa memoria reduce el esfuerzo o el costo ante nuevas
+excepciones.” Mostrar datos públicos, simulados y resultados separados. No prometer ganar ni
+ahorros reales.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+25
+
+
+===== PAGE 26 =====
+FLOWIQ / L17 / ANEXO EXPERIMENTAL · V2
+25. Referencias y estado de avance
+Fuentes metodológicas complementarias a las 27 referencias originales.
+Razonamiento basado en casos
+Aamodt y Plaza (1994), Case-Based Reasoning: Foundational Issues, Methodological Variations,
+and System Approaches. https://doi.org/10.3233/AIC-1994-7104. Fundamento para recuperar,
+reutilizar, revisar y conservar casos; no prueba superioridad de FlowIQ.
+Verificación de simulaciones
+Sargent, Verification and validation of simulation models. https://doi.org/10.1057/jos.2012.20.
+Distinguir pruebas del modelo computacional y validación respecto del sistema real.
+Herramientas de implementación
+Documentación de SimPy: simpy.readthedocs.io. OR-Tools: developers.google.com/optimization.
+HiGHS: highs.dev. Son opciones técnicas, no resultados experimentales.
+Evidencia pendiente
+Descarga y auditoría del dataset completo, implementación y corridas, validación de costos y
+restricciones con especialistas, permisos de acceso, comparación con sistemas instalados,
+aceptación de ingenieros y piloto de campo. El anexo no incorpora nuevas comprobaciones web ni
+modifica la bibliografía original.
+Decisión actual
+Avanzar al laboratorio reproducible. El proyecto todavía no tiene veredicto experimental. El
+siguiente entregable decisivo es un informe GO/NO-GO respaldado por datos, scripts, pruebas y
+comparaciones; no una interfaz más elaborada.
+FLOWIQ / L17 · Protocolo de investigación y ejecución
+26
