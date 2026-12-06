@@ -7,6 +7,7 @@ Los costos NUNCA los calcula el LLM — solo lee resultados del motor.
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 from typing import Any, Callable
@@ -56,40 +57,127 @@ FORBIDDEN = {
     "access_true_world",
 }
 
+_TOOL_DESCRIPTIONS = {
+    "get_source_status": "Estado y clasificación de fuentes de datos",
+    "get_operational_context": "Belief operativo y contexto del escenario",
+    "get_observed_deviations": "Desviaciones observadas e hipótesis",
+    "get_opportunity_details": "Detalle de la oportunidad candidata (sin argumentos)",
+    "search_experiences": "Lista experiencias en memoria del escenario (sin argumentos)",
+    "check_applicability": "Verifica aplicabilidad de una experiencia",
+    "propose_observation": "Borrador de observación humana (requiere confirmación)",
+    "get_missing_information": "Información faltante para decidir (sin argumentos)",
+    "propose_model_change": "Cambio de modelo propuesto (requiere confirmación)",
+    "evaluate_alternative": "Resultados económicos del motor (NO inventar números)",
+    "get_validation_result": "Métricas before/after del motor",
+    "explain_score": "Componentes del score operativo",
+    "prepare_experience": "Borrador de experiencia para aprobación",
+    "parse_human_strategy": "Traduce texto humano a parámetros de estrategia o unsupported",
+    "list_domain_capabilities": "Capacidades del Engineering Engine",
+    "get_capability_details": "Detalle de una capacidad del motor",
+    "compile_strategy_proposal": "Compila texto humano a estrategia tipada",
+    "validate_strategy_proposal": "Valida una estrategia tipada",
+    "compare_strategy_set": "Compara varias estrategias",
+    "evaluate_strategy": "Evalúa estrategia con OR-Tools + SimPy",
+    "explain_strategy_limitations": "Limitaciones / no soportado",
+    "get_operational_model": "Modelo operativo actual",
+    "preview_model_changes": "Vista previa de cambios al modelo",
+}
+
+_TOOL_PARAMS: dict[str, dict] = {
+    "check_applicability": {
+        "type": "object",
+        "properties": {"experience_id": {"type": "string"}},
+        "additionalProperties": False,
+    },
+    "propose_observation": {
+        "type": "object",
+        "properties": {"text": {"type": "string"}},
+        "additionalProperties": False,
+    },
+    "parse_human_strategy": {
+        "type": "object",
+        "properties": {
+            "hypothesis_text": {"type": "string"},
+            "text": {"type": "string"},
+        },
+        "additionalProperties": False,
+    },
+    "compile_strategy_proposal": {
+        "type": "object",
+        "properties": {
+            "hypothesis_text": {"type": "string"},
+            "text": {"type": "string"},
+        },
+        "additionalProperties": False,
+    },
+    "validate_strategy_proposal": {
+        "type": "object",
+        "properties": {
+            "hypothesis_text": {"type": "string"},
+            "text": {"type": "string"},
+        },
+        "additionalProperties": False,
+    },
+    "compare_strategy_set": {
+        "type": "object",
+        "properties": {
+            "hypothesis_text": {"type": "string"},
+            "text": {"type": "string"},
+        },
+        "additionalProperties": False,
+    },
+    "evaluate_strategy": {
+        "type": "object",
+        "properties": {
+            "hypothesis_text": {"type": "string"},
+            "text": {"type": "string"},
+        },
+        "additionalProperties": False,
+    },
+    "preview_model_changes": {
+        "type": "object",
+        "properties": {
+            "hypothesis_text": {"type": "string"},
+            "text": {"type": "string"},
+        },
+        "additionalProperties": False,
+    },
+    "get_capability_details": {
+        "type": "object",
+        "properties": {"capability_id": {"type": "string"}, "name": {"type": "string"}},
+        "additionalProperties": False,
+    },
+}
+
+_EMPTY_PARAMS = {"type": "object", "properties": {}, "additionalProperties": False}
+
 TOOL_SCHEMAS_OPENAI = [
     {
         "type": "function",
         "function": {
             "name": name,
-            "description": {
-                "get_source_status": "Estado y clasificación de fuentes de datos",
-                "get_operational_context": "Belief operativo y contexto del escenario",
-                "get_observed_deviations": "Desviaciones observadas e hipótesis",
-                "get_opportunity_details": "Detalle de la oportunidad candidata",
-                "search_experiences": "Lista experiencias en memoria del escenario",
-                "check_applicability": "Verifica aplicabilidad de una experiencia",
-                "propose_observation": "Borrador de observación humana (requiere confirmación)",
-                "get_missing_information": "Información faltante para decidir",
-                "propose_model_change": "Cambio de modelo propuesto (requiere confirmación)",
-                "evaluate_alternative": "Resultados económicos del motor (NO inventar números)",
-                "get_validation_result": "Métricas before/after del motor",
-                "explain_score": "Componentes del score operativo",
-                "prepare_experience": "Borrador de experiencia para aprobación",
-                "parse_human_strategy": "Traduce texto humano a unload_h/unload_night_h o unsupported",
-            }.get(name, name),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "experience_id": {"type": "string"},
-                    "text": {"type": "string"},
-                    "hypothesis_text": {"type": "string"},
-                },
-                "additionalProperties": False,
-            },
+            "description": _TOOL_DESCRIPTIONS.get(name, name),
+            "parameters": _TOOL_PARAMS.get(name, _EMPTY_PARAMS),
         },
     }
     for name in sorted(ALLOWED_TOOLS)
 ]
+
+
+def _filter_handler_args(fn: Callable[..., Any], arguments: dict[str, Any]) -> dict[str, Any]:
+    """Ignora kwargs que el handler no declara (el LLM suele inventar scenario/id/k)."""
+    try:
+        sig = inspect.signature(fn)
+    except (TypeError, ValueError):
+        return arguments or {}
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
+        return dict(arguments or {})
+    allowed = {
+        name
+        for name, p in sig.parameters.items()
+        if p.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+    }
+    return {k: v for k, v in (arguments or {}).items() if k in allowed}
 
 SYSTEM_PROMPT = """Sos el asistente de FlowIQ (laboratorio Vaca Muerta L17).
 Reglas estrictas:
@@ -113,7 +201,9 @@ class ToolRegistry:
         if call.name not in self.handlers:
             return {"ok": False, "error": "tool_not_implemented", "name": call.name}
         try:
-            result = self.handlers[call.name](**call.arguments)
+            fn = self.handlers[call.name]
+            args = _filter_handler_args(fn, call.arguments or {})
+            result = fn(**args)
             return {"ok": True, "name": call.name, "result": result}
         except TypeError as e:
             return {"ok": False, "error": f"invalid_args: {e}", "name": call.name}
@@ -276,10 +366,11 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
 
         return list_capabilities()
 
-    def get_capability_details(capability_id: str = "") -> dict:
+    def get_capability_details(capability_id: str = "", name: str = "") -> dict:
         from flowiq_core.engine.registry import get_capability
 
-        return get_capability(capability_id) or {"error": "not_found", "capability_id": capability_id}
+        cid = capability_id or name
+        return get_capability(cid) or {"error": "not_found", "capability_id": cid}
 
     def compile_strategy_proposal(hypothesis_text: str = "", text: str = "") -> dict:
         from flowiq_core.engine.compiler import compile_strategy

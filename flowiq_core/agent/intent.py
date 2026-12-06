@@ -52,6 +52,9 @@ def classify_intent(message: str) -> list[Intent]:
     if any(k in q for k in ("desvi", "oportun", "diagnóst", "hipótes", "por qué", "porque")):
         add(Intent.DIAGNOSIS_EXPLAIN)
         add(Intent.OPPORTUNITY_INVESTIGATE)
+    if any(k in q for k in ("falta confirm", "que falta", "qué falta", "informacion faltante", "información faltante", "missing")):
+        add(Intent.FACTUAL_QUERY)
+        add(Intent.DIAGNOSIS_EXPLAIN)
     if any(k in q for k in ("experienc", "aplica", "aplicá", "usa la experiencia", "usa la misma", "memoria", "otro material", "incompat", "agua")):
         add(Intent.EXPERIENCE_SEARCH)
     if any(k in q for k in ("compar", "tradeoff", "criterio", "prefer", "continuidad", "perfil")):

@@ -422,6 +422,13 @@ def run_agent_turn(
             "mas informacion",
             "no tengo acceso",
             "no puedo determinar",
+            "error en la herramienta",
+            "error en la consulta",
+            "no se pudo obtener",
+            "no he podido obtener",
+            "debido a un error",
+            "tool_not_allowed",
+            "invalid_args",
         )
         return any(b in al for b in bad)
 
