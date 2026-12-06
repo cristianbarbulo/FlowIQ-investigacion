@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T20:32:55.507034+00:00",
+  "generated_at": "2026-12-06T20:46:49.398210+00:00",
   "n_cases": 100,
   "n_pass": 100,
   "n_fail": 0,
@@ -65,8 +65,8 @@
       "mode": "deterministic_controlled",
       "llm_status": "BLOCKED",
       "issues": "",
-      "tools": "parse_human_strategy,propose_model_change",
-      "answer_preview": "Interpreté tu propuesta como: unload_h=0.5, unload_night_h=0.75. Estado: parsed. 45.0 min → 0.75 h Requiere **confirmación humana** antes de evaluar con OR-Tools. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin control OT real; OR-Tools"
+      "tools": "list_domain_capabilities,compile_strategy_proposal,parse_human_strategy,validate_strategy_proposal",
+      "answer_preview": "Estrategia tipada «Estrategia propuesta: descarga nocturna»: unload_night_h=0.75 h. Estado compilación: OK. Capacidades: unload_regime.  Requiere **confirmación humana** antes de evaluar. Limitaciones: laboratorio SIMULATED+ASSUMPTION; sin "
     },
     {
       "test_id": "EXP-001",
@@ -87,7 +87,7 @@
       "mode": "deterministic_controlled",
       "llm_status": "BLOCKED",
       "issues": "",
-      "tools": "evaluate_alternative,search_experiences,get_validation_result",
+      "tools": "compare_strategy_set,evaluate_alternative,search_experiences,get_validation_result",
       "answer_preview": "Beneficio neto **prospectivo**: USD 0 (bruto 0.0, implementar 0.0). Clasificación: VALIDATED_EXPERIMENTAL. No confundir con el resultado retrospectivo histórico. No fabrico mejoras por pedido. Con el modelo evaluado, beneficio neto prospect"
     },
     {

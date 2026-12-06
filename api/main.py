@@ -573,6 +573,7 @@ def agent_health() -> dict:
         "validators": True,
         "state_machine": True,
         "math_engine": BUNDLE.exists(),
+        "engineering_engine": True,
         "memory": (ROOT / "data" / "local" / "collective_memory.sqlite3").exists()
         or True,
         "audit_dir": "results/conversational_agent/",
@@ -581,6 +582,47 @@ def agent_health() -> dict:
             "Con key, el LLM redacta sobre tools ya ejecutadas y validadas."
         ),
     }
+
+
+@app.get("/api/engine/capabilities")
+def engine_capabilities() -> dict:
+    from flowiq_core.engine.registry import list_capabilities
+
+    return {"capabilities": list_capabilities(), "version": "engine-1"}
+
+
+class StrategyCompileIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    scenario_id: str = "A_mejora"
+
+
+@app.post("/api/engine/compile")
+def engine_compile(body: StrategyCompileIn) -> dict:
+    from flowiq_core.engine.compiler import compile_strategy
+
+    out = compile_strategy(body.text)
+    # no exponer belief_obj no serializable
+    out.pop("belief_obj", None)
+    out["scenario_id"] = body.scenario_id
+    return out
+
+
+class StrategyEvalIn(BaseModel):
+    texts: list[str] = Field(min_length=1, max_length=4)
+    scenario_id: str = "A_mejora"
+    mechanism: str = "crew_change"
+    include_combined: bool = True
+
+
+@app.post("/api/engine/evaluate")
+def engine_evaluate(body: StrategyEvalIn) -> dict:
+    from flowiq_core.engine.evaluate import evaluate_strategy_set
+
+    return evaluate_strategy_set(
+        body.texts,
+        mechanism=body.mechanism,
+        include_combined=body.include_combined and len(body.texts) >= 2,
+    )
 
 
 @app.get("/api/research/learning-across-campaigns")

@@ -20,8 +20,18 @@ import {
   reasonLabel,
 } from "@/lib/labels";
 import { hours, num, pct, signed, usd } from "@/lib/format";
+import { api } from "@/lib/api";
 import UnloadChart from "./UnloadChart";
 import { Block, Button, ClassBadge, Dot, ErrorNote, KV, Panel, PanelHeader, Spinner } from "./ui";
+
+function StepLabel({ n, title }: { n: string; title: string }) {
+  return (
+    <div className="mb-1 flex items-baseline gap-2">
+      <span className="font-mono text-[10px] font-semibold tracking-wide text-petrol-800">{n}</span>
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-700">{title}</span>
+    </div>
+  );
+}
 
 type ExpStatus = { ok: boolean; selected: boolean; why: string };
 
@@ -140,6 +150,87 @@ function numOrNull(s: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function EngineStrategyBox({ scenarioId }: { scenarioId: string }) {
+  const [text, setText] = useState(
+    "Durante el cambio de turno dejemos una sola posición de descarga, escalonemos las llegadas y prioricemos que el set no se quede sin arena.",
+  );
+  const [preview, setPreview] = useState<{ title?: string; changes?: unknown[]; assumptions?: string[] } | null>(null);
+  const [evalOut, setEvalOut] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function compile() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api.engineCompile(text, scenarioId);
+      setPreview(r.preview ?? null);
+      setEvalOut(r.note ?? r.status);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function evaluate() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api.engineEvaluate([text], scenarioId);
+      const alt = r.alternatives[0];
+      const net = alt?.economics?.net_benefit;
+      setEvalOut(
+        `Baseline prospectivo vs estrategia: neto ${net ?? "n/d"} USD · etapas ${alt?.after?.stages_done ?? "?"} · ` +
+          `estado ${alt?.status}. No es ahorro de campo.`,
+      );
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={2000}
+        className="w-full resize-none rounded border border-slate-300 px-2 py-1.5 text-[12px] focus:border-petrol-700 focus:outline-none"
+        placeholder="Escribí una estrategia en lenguaje natural…"
+      />
+      <div className="flex flex-wrap gap-1.5">
+        <Button variant="primary" disabled={busy || !text.trim()} onClick={compile}>
+          {busy && <Spinner />} Interpretar estrategia
+        </Button>
+        <Button disabled={busy || !text.trim()} onClick={evaluate}>
+          Evaluar alternativas (SimPy)
+        </Button>
+      </div>
+      {preview && (
+        <div className="rounded border border-petrol-200 bg-petrol-50/50 px-2 py-1.5 text-[11.5px] text-slate-800">
+          <div className="font-semibold text-petrol-900">{preview.title}</div>
+          <ul className="mt-1 list-inside list-disc text-slate-700">
+            {(preview.changes as Array<Record<string, unknown>> | undefined)?.map((c, i) => (
+              <li key={i}>
+                {String(c.op)} · {String(c.parameter ?? "")} {c.value != null ? `= ${String(c.value)}` : ""}{" "}
+                {c.window ? `(ventana ${JSON.stringify(c.window)})` : ""}
+              </li>
+            ))}
+          </ul>
+          {(preview.assumptions?.length ?? 0) > 0 && (
+            <p className="mt-1 text-[11px] text-amber-800">Supuestos: {preview.assumptions?.join(" · ")}</p>
+          )}
+        </div>
+      )}
+      {evalOut && <p className="text-[11.5px] text-slate-600">{evalOut}</p>}
+      {err && <ErrorNote message={err} />}
+    </div>
+  );
+}
+
 export default function OpportunityPanel({
   detail,
   evalPre,
@@ -236,14 +327,18 @@ export default function OpportunityPanel({
         </div>
 
         <Block
-          title="Descarga planificada vs observada"
+          title="01 · Problema identificado"
           right={
             <div className="flex items-center gap-1.5">
-              <span className="text-[10.5px] text-slate-400">unload_events_sample</span>
+              <span className="text-[10.5px] text-slate-400">evidencia SIMULATED</span>
               <ClassBadge value="SIMULATED" />
             </div>
           }
         >
+          <StepLabel n="01" title="Desviación operativa" />
+          <p className="mb-2 text-[12px] leading-snug text-slate-700">
+            {o.problem || "Descoordinación entre llegadas y capacidad de descarga / supuesto de unload."}
+          </p>
           <UnloadChart events={detail.unload_events_sample} />
         </Block>
 
@@ -306,66 +401,70 @@ export default function OpportunityPanel({
           </div>
         </Block>
 
-        <Block title="Cambio propuesto al modelo operativo">
-          {hasChange ? (
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="text-[12px]">
-                <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Vigente</div>
-                <div className="tnum font-mono text-slate-700">
-                  unload_h={num(detail.belief_before.unload_h, 2)}
-                  {detail.belief_before.unload_night_h ? `; night=${num(detail.belief_before.unload_night_h, 2)}` : ""}
+        <Block title="02 · Criterio del ingeniero → modelo tipado">
+          <StepLabel n="02" title="Interpretación y parámetros" />
+          <EngineStrategyBox scenarioId={detail.demo_id} />
+          <div className="mt-3 border-t border-slate-100 pt-2">
+            <p className="mb-1.5 text-[11px] text-slate-500">Atajo legacy (solo unload_h / unload_night_h)</p>
+            {hasChange ? (
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="text-[12px]">
+                  <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Vigente</div>
+                  <div className="tnum font-mono text-slate-700">
+                    unload_h={num(detail.belief_before.unload_h, 2)}
+                    {detail.belief_before.unload_night_h ? `; night=${num(detail.belief_before.unload_night_h, 2)}` : ""}
+                  </div>
                 </div>
+                <span className="pb-0.5 text-slate-400">→</span>
+                <label className="text-[12px]">
+                  <div className="text-[10.5px] uppercase tracking-wider text-slate-500">unload_h (día)</div>
+                  <input
+                    value={dayH}
+                    onChange={(e) => setDayH(e.target.value)}
+                    inputMode="decimal"
+                    className="tnum w-20 rounded border border-slate-300 px-2 py-1 font-mono text-[12px] focus:border-petrol-700 focus:outline-none"
+                  />
+                </label>
+                <label className="text-[12px]">
+                  <div className="text-[10.5px] uppercase tracking-wider text-slate-500">unload_night_h</div>
+                  <input
+                    value={nightH}
+                    onChange={(e) => setNightH(e.target.value)}
+                    inputMode="decimal"
+                    placeholder="—"
+                    className="tnum w-20 rounded border border-slate-300 px-2 py-1 font-mono text-[12px] focus:border-petrol-700 focus:outline-none"
+                  />
+                </label>
+                <Button
+                  variant="primary"
+                  disabled={evalLoading || !inputsValid}
+                  onClick={() => onEvaluate(dayVal ?? undefined, nightH.trim() === "" ? null : nightVal)}
+                  title="Reejecuta el mismo optimizador OR-Tools con el supuesto modificado"
+                >
+                  {evalLoading && <Spinner />}
+                  {evalLoading ? "Evaluando…" : "Evaluar mejora"}
+                </Button>
+                {pc.reason && (
+                  <span className="pb-1 text-[11px] text-slate-500">
+                    motivo: <span className="font-mono">{pc.reason}</span>
+                  </span>
+                )}
               </div>
-              <span className="pb-0.5 text-slate-400">→</span>
-              <label className="text-[12px]">
-                <div className="text-[10.5px] uppercase tracking-wider text-slate-500">unload_h (día)</div>
-                <input
-                  value={dayH}
-                  onChange={(e) => setDayH(e.target.value)}
-                  inputMode="decimal"
-                  className="tnum w-20 rounded border border-slate-300 px-2 py-1 font-mono text-[12px] focus:border-petrol-700 focus:outline-none"
-                />
-              </label>
-              <label className="text-[12px]">
-                <div className="text-[10.5px] uppercase tracking-wider text-slate-500">unload_night_h</div>
-                <input
-                  value={nightH}
-                  onChange={(e) => setNightH(e.target.value)}
-                  inputMode="decimal"
-                  placeholder="—"
-                  className="tnum w-20 rounded border border-slate-300 px-2 py-1 font-mono text-[12px] focus:border-petrol-700 focus:outline-none"
-                />
-              </label>
-              <Button
-                variant="primary"
-                disabled={evalLoading || !inputsValid}
-                onClick={() => onEvaluate(dayVal ?? undefined, nightH.trim() === "" ? null : nightVal)}
-                title="Reejecuta el mismo optimizador OR-Tools con el supuesto modificado"
-              >
-                {evalLoading && <Spinner />}
-                {evalLoading ? "Evaluando…" : "Evaluar mejora"}
-              </Button>
-              {pc.reason && (
-                <span className="pb-1 text-[11px] text-slate-500">
-                  motivo: <span className="font-mono">{pc.reason}</span>
-                </span>
-              )}
-            </div>
-          ) : (
-            <p className="text-[12px] text-slate-600">
-              No se propone cambio: la descarga observada es consistente con el supuesto vigente. Se recomienda mantener el
-              modelo.
-            </p>
-          )}
-          {evalError && (
-            <div className="mt-2">
-              <ErrorNote message={`Evaluación fallida: ${evalError}`} />
-            </div>
-          )}
+            ) : (
+              <p className="text-[12px] text-slate-600">
+                No hay cambio unload precomputado; usá el compilador de estrategia arriba o el agente.
+              </p>
+            )}
+            {evalError && (
+              <div className="mt-2">
+                <ErrorNote message={`Evaluación fallida: ${evalError}`} />
+              </div>
+            )}
+          </div>
         </Block>
 
         <Block
-          title="Antes / después"
+          title="03 · Comparación objetiva"
           right={
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-[10.5px] text-slate-400">

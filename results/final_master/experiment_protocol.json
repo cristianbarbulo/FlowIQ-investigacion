@@ -1,0 +1,11 @@
+{
+  "frozen": true,
+  "comparators": [
+    "unload_only",
+    "extended_engine",
+    "composition_A_B_AB",
+    "filter_on_vs_off"
+  ],
+  "horizon": "prospective_belief_change_at",
+  "n_seeds_pilot": 5
+}

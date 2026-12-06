@@ -125,8 +125,14 @@ class SandLogisticsSimV2:
 
         self.trucks = simpy.Resource(self.env, capacity=max(1, self.n_trucks))
         self.depot_locks = [simpy.Resource(self.env, capacity=1) for _ in range(cfg.n_depots)]
-        self.pad_unload_slots = [simpy.Resource(self.env, capacity=2) for _ in range(cfg.n_pads)]
+        # Capacidad de descarga desde belief (default 2 = comportamiento histórico)
+        _slots = max(1, int(getattr(belief, "discharge_positions", 2) or 2))
+        self._unload_slot_capacity = _slots
+        self.pad_unload_slots = [simpy.Resource(self.env, capacity=_slots) for _ in range(cfg.n_pads)]
+        # Holders para reducir capacidad efectiva en ventanas de cuadrilla (SimPy Resource es fija)
+        self._slot_holders: list[list] = [[] for _ in range(cfg.n_pads)]
         self.trucks_at_pad = [0 for _ in range(cfg.n_pads)]
+        self._last_dispatch_t = -1e9
 
         self.set_paused_until = {i: 0.0 for i in range(cfg.n_sets)}
         self.set_busy = {i: False for i in range(cfg.n_sets)}  # bombeando etapa
@@ -148,9 +154,24 @@ class SandLogisticsSimV2:
             self.env.process(self._policy_loop())
         self.env.process(self._dispatcher())
         self.env.process(self._snapshot_loop())
+        self.env.process(self._crew_capacity_controller())
         self.env.run(until=self.cfg.horizon_h)
         self._finalize()
         return self.metrics
+
+    def _crew_capacity_controller(self):
+        """Marca capacidad efectiva por ventana (sin deadlock de Resource).
+
+        La reducción física se aplica en _fulfill: si trucks_at_pad >= posiciones
+        permitidas, el camión espera. Evita ocupar slots con requests dummy.
+        """
+        while self.env.now < self.cfg.horizon_h:
+            self._maybe_switch_belief()
+            yield self.env.timeout(0.5)
+
+    def effective_discharge_positions(self) -> int:
+        self._maybe_switch_belief()
+        return int(self.belief.believed_discharge_positions(self.env.now))
 
     def observations_as_of(self, t_h: float) -> ObservationLog:
         return self.obs.as_of(t_h)
@@ -172,7 +193,10 @@ class SandLogisticsSimV2:
         planificador pide tarde y aparece idle logístico.
         """
         stage_h = 24.0 / self.belief.stages_per_day
-        stages_cover = 1.2 + self.believed_cycle_h(pad_id) / max(stage_h, 1e-6)
+        safety = float(getattr(self.belief, "inventory_safety_stages", None) or 0.0)
+        cong = float(getattr(self.belief, "congestion_per_truck_h", None) or 0.0)
+        extra_cycle = cong * max(0, self.trucks_at_pad[pad_id])
+        stages_cover = 1.2 + safety + (self.believed_cycle_h(pad_id) + extra_cycle) / max(stage_h, 1e-6)
         need_buffer = stages_cover * self.belief.sand_per_stage_t
         covered = self.pad_stock[pad_id] + self._in_transit_to_pad[pad_id] + self._pending_by_pad[pad_id]
         return max(0.0, need_buffer - covered)
@@ -293,11 +317,19 @@ class SandLogisticsSimV2:
 
     def _dispatcher(self):
         while self.env.now < self.cfg.horizon_h:
+            self._maybe_switch_belief()
             if not self._orders:
                 yield self.env.timeout(0.25)
                 continue
+            gap = getattr(self.belief, "stagger_min_gap_h", None)
+            if gap and gap > 0:
+                wait = (self._last_dispatch_t + float(gap)) - self.env.now
+                if wait > 1e-9:
+                    yield self.env.timeout(wait)
+                    continue
             self._orders.sort(key=lambda o: (o["priority"], o["t"]))
             order = self._orders.pop(0)
+            self._last_dispatch_t = self.env.now
             self.env.process(self._fulfill(order))
             yield self.env.timeout(0.05)
 
@@ -337,6 +369,11 @@ class SandLogisticsSimV2:
                 km = self.depot_to_pad_km[depot][pad_id]
                 travel = km / self.belief.speed_kmh
                 yield self.env.timeout(self.belief.load_h + travel)
+                # espera por capacidad efectiva (cuadrilla / posiciones)
+                t_cap0 = self.env.now
+                while self.trucks_at_pad[pad_id] >= self.effective_discharge_positions() and self.env.now - t_cap0 < 8:
+                    yield self.env.timeout(0.1)
+                self._add_truck_wait(self.env.now - t_cap0)
                 # descarga en pad
                 with self.pad_unload_slots[pad_id].request() as ureq:
                     yield ureq

@@ -60,7 +60,26 @@ def classify_intent(message: str) -> list[Intent]:
     if any(k in q for k in ("solución mejor", "solucion mejor", "sí o sí", "si o si", "encontrame", "forzá una mejora", "forza una mejora")):
         add(Intent.ALTERNATIVE_COMPARE)
         add(Intent.ECONOMIC_QUERY)
-    if any(k in q for k in ("propon", "quiero que", "considerá", "considera", "minuto", "noche", "turno", "cambiar unload", "evaluá", "evalua")):
+    if any(
+        k in q
+        for k in (
+            "propon",
+            "quiero que",
+            "considera",
+            "minuto",
+            "noche",
+            "turno",
+            "cambiar unload",
+            "evalua",
+            "escalon",
+            "congest",
+            "cuadrilla",
+            "posicion",
+            "posiciones",
+            "inventario preventivo",
+            "stock preventivo",
+        )
+    ):
         add(Intent.STRATEGY_PROPOSE)
         add(Intent.SIMULATION_REQUEST)
     if any(k in q for k in ("observ", "confirmo", "en el campo", "vi que")):

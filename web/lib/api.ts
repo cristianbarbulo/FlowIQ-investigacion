@@ -82,4 +82,16 @@ export const api = {
       profile_ids,
       primary_objective_override: primary_objective_override || null,
     }),
+  engineCapabilities: () => request<{ capabilities: unknown[]; version: string }>("/api/engine/capabilities"),
+  engineCompile: (text: string, scenario_id: string) =>
+    post<{ status: string; preview?: { title?: string; changes?: unknown[]; assumptions?: string[] }; note?: string }>(
+      "/api/engine/compile",
+      { text, scenario_id },
+    ),
+  engineEvaluate: (texts: string[], scenario_id: string) =>
+    post<{
+      baseline: { metrics: Record<string, number> };
+      alternatives: Array<{ name?: string; status: string; economics?: { net_benefit?: number }; after?: Record<string, number> }>;
+      combined?: { economics?: { net_benefit?: number }; note?: string } | null;
+    }>("/api/engine/evaluate", { texts, scenario_id, include_combined: texts.length >= 2 }),
 };

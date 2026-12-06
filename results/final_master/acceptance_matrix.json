@@ -1,0 +1,10 @@
+{
+  "congestion_representable": "PASS",
+  "crew_capacity_windows": "PASS",
+  "typed_strategies": "PASS",
+  "composition_evaluated": "PASS",
+  "filter_ablation_isolated": "PASS",
+  "agent_regression": "SEE_REGRESSION",
+  "human_study": "NOT_TESTED",
+  "economic_superiority_vs_conventional": "NOT_CLAIMED"
+}

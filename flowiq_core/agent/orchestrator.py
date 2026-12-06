@@ -73,13 +73,19 @@ def _tools_for_intents(intents: list[Intent]) -> list[str]:
         Intent.DIAGNOSIS_EXPLAIN: ["get_observed_deviations", "get_opportunity_details", "get_missing_information"],
         Intent.OPPORTUNITY_INVESTIGATE: ["get_opportunity_details", "get_observed_deviations"],
         Intent.EXPERIENCE_SEARCH: ["search_experiences", "check_applicability"],
-        Intent.STRATEGY_PROPOSE: ["parse_human_strategy", "propose_model_change"],
-        Intent.SIMULATION_REQUEST: ["parse_human_strategy"],
-        Intent.ALTERNATIVE_COMPARE: ["evaluate_alternative", "search_experiences"],
-        Intent.CRITERION_CHANGE: ["parse_human_strategy"],
+        Intent.STRATEGY_PROPOSE: [
+            "list_domain_capabilities",
+            "compile_strategy_proposal",
+            "parse_human_strategy",
+            "validate_strategy_proposal",
+        ],
+        Intent.SIMULATION_REQUEST: ["compile_strategy_proposal", "parse_human_strategy"],
+        Intent.ALTERNATIVE_COMPARE: ["compare_strategy_set", "evaluate_alternative", "search_experiences"],
+        Intent.CRITERION_CHANGE: ["parse_human_strategy", "compile_strategy_proposal"],
         Intent.LEARNING_QUERY: ["get_opportunity_details"],
         Intent.OBSERVATION_CONTRIBUTE: ["propose_observation"],
         Intent.RECORD_REQUEST: ["prepare_experience"],
+        Intent.OUT_OF_SCOPE: ["explain_strategy_limitations", "list_domain_capabilities"],
     }
     for i in intents:
         for t in mapping.get(i, []):
@@ -199,12 +205,35 @@ def _deterministic_answer(
         )
 
     if Intent.STRATEGY_PROPOSE in intents or Intent.SIMULATION_REQUEST in intents:
-        # buscar parse result
         parsed = None
+        compiled = None
         for tr in tool_results:
             if tr.get("tool_name") == "parse_human_strategy" and tr.get("status") == "OK":
                 parsed = tr.get("data")
-        if parsed:
+            if tr.get("tool_name") == "compile_strategy_proposal" and tr.get("status") == "OK":
+                compiled = tr.get("data")
+        if compiled and compiled.get("preview"):
+            prev = compiled["preview"]
+            changes = prev.get("changes") or []
+            bits = []
+            for c in changes:
+                if c.get("window"):
+                    bits.append(f"ventana {c['window']} posiciones")
+                elif c.get("parameter"):
+                    bits.append(f"{c['parameter']}={c.get('value')} {c.get('unit') or ''}".strip())
+            parts.append(
+                f"Estrategia tipada «{prev.get('title', '')}»: {'; '.join(bits) or 'sin cambios'}. "
+                f"Estado compilación: {compiled.get('status')}. "
+                f"Capacidades: {', '.join((compiled.get('validation') or {}).get('capabilities_used') or [])}. "
+                + (" ".join(prev.get("assumptions") or []))
+                + " Requiere **confirmación humana** antes de evaluar."
+            )
+            if compiled.get("partial") or compiled.get("status") == "UNSUPPORTED":
+                parts.append(
+                    "Comprendo la estrategia, pero parte no es representable o está fuera de alcance. "
+                    "No presento una evaluación parcial como si fuera la estrategia completa."
+                )
+        elif parsed:
             ch = parsed.get("proposed_change") or {}
             if isinstance(ch, dict) and ch:
                 ch_txt = ", ".join(f"{k}={v}" for k, v in ch.items() if k != "reason")
@@ -218,7 +247,7 @@ def _deterministic_answer(
             )
         else:
             parts.append(
-                "Puedo estructurar tu estrategia (unload día/noche). "
+                "Puedo estructurar tu estrategia (descarga, congestión, cuadrillas de recepción, inventario). "
                 "Confirmá la interpretación antes de evaluar."
             )
 
@@ -282,10 +311,18 @@ def run_agent_turn(
     tool_results = []
     for name in tool_names:
         args: dict[str, Any] = {}
-        if name == "parse_human_strategy":
+        if name in (
+            "parse_human_strategy",
+            "compile_strategy_proposal",
+            "validate_strategy_proposal",
+            "compare_strategy_set",
+            "explain_strategy_limitations",
+        ):
             args = {"hypothesis_text": message}
         if name == "propose_observation":
             args = {"text": message}
+        if name == "get_capability_details":
+            args = {"capability_id": "crew_availability"}
         if name == "check_applicability":
             exps = scenario.get("experiences") or []
             pick = None

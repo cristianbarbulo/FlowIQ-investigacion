@@ -35,6 +35,12 @@ ALLOWED_TOOLS = {
     "explain_score",
     "prepare_experience",
     "parse_human_strategy",
+    "list_domain_capabilities",
+    "get_capability_details",
+    "compile_strategy_proposal",
+    "validate_strategy_proposal",
+    "compare_strategy_set",
+    "explain_strategy_limitations",
 }
 
 FORBIDDEN = {
@@ -145,42 +151,41 @@ def _minutes_from_text(t: str) -> float | None:
 
 
 def parse_strategy_text(hypothesis_text: str) -> dict:
-    t = (hypothesis_text or "").lower()
-    mins = _minutes_from_text(t)
-    if mins is not None:
-        hours = round(mins / 60.0, 4)
-        night = any(k in t for k in ("noche", "nocturn", "night", "turno"))
-        change = (
-            {"unload_h": 0.5, "unload_night_h": hours, "reason": "human_night_minutes"}
-            if night
-            else {"unload_h": hours, "reason": "human_minutes"}
-        )
-        return {
-            "status": "parsed",
-            "proposed_change": change,
-            "requires_confirmation": True,
-            "unit_conversion": f"{mins} min → {hours} h",
-        }
-    if "noche" in t or "turno" in t or "lenta" in t or "nocturn" in t or "night" in t:
-        return {
-            "status": "parsed",
-            "proposed_change": {"unload_h": 0.5, "unload_night_h": 1.2, "reason": "human_shift"},
-            "requires_confirmation": True,
-        }
-    if "mantener" in t or "no cambiar" in t or "abst" in t:
-        return {"status": "parsed", "proposed_change": {}, "requires_confirmation": True, "action": "keep_model"}
-    if "0." in t or "unload" in t:
-        return {
-            "status": "ambiguous",
-            "proposed_change": {},
-            "note": "Texto ambiguo: pedí unload_h / unload_night_h explícitos.",
-            "requires_confirmation": True,
-        }
+    """Compat V3 + engine tipado (congestión / cuadrillas / composición)."""
+    from flowiq_core.engine.strategy import parse_natural_strategy, strategy_to_preview
+
+    prop = parse_natural_strategy(hypothesis_text or "")
+    preview = strategy_to_preview(prop)
+    # proyección legacy para demos unload-only
+    change: dict = {}
+    for o in prop.ops:
+        if o.parameter == "unload_h" and o.value is not None:
+            change["unload_h"] = float(o.value)
+        if o.parameter == "unload_night_h" and o.value is not None:
+            change.setdefault("unload_h", 0.5)
+            change["unload_night_h"] = float(o.value)
+        if o.parameter == "stagger_min_gap_h" and o.value is not None:
+            change["stagger_min_gap_h"] = float(o.value)
+        if o.parameter == "inventory_safety_stages" and o.value is not None:
+            change["inventory_safety_stages"] = float(o.value)
+        if o.parameter == "congestion_per_truck_h" and o.value is not None:
+            change["congestion_per_truck_h"] = float(o.value)
+        if o.op.value == "SET_AVAILABILITY_WINDOW":
+            change["crew_capacity_windows"] = [
+                [o.window_start_h, o.window_end_h, o.positions]
+            ]
+            change["discharge_positions"] = 2
+    unit_bits = [o.rationale for o in prop.ops if o.rationale]
     return {
-        "status": "unsupported_or_ambiguous",
-        "proposed_change": {},
-        "note": "No se pudo mapear a unload_h/unload_night_h. No se inventará un resultado.",
-        "requires_confirmation": False,
+        "status": prop.validation_status if prop.ops else "unsupported_or_ambiguous",
+        "proposed_change": change,
+        "requires_confirmation": bool(prop.ops),
+        "unit_conversion": "; ".join(unit_bits),
+        "engine_proposal": prop.model_dump(),
+        "preview": preview,
+        "note": None
+        if prop.ops
+        else "No se pudo mapear a capacidades soportadas. No se inventará un resultado.",
     }
 
 
@@ -263,6 +268,50 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
     def parse_human_strategy(hypothesis_text: str = "", text: str = "") -> dict:
         return parse_strategy_text(hypothesis_text or text)
 
+    def list_domain_capabilities() -> list:
+        from flowiq_core.engine.registry import list_capabilities
+
+        return list_capabilities()
+
+    def get_capability_details(capability_id: str = "") -> dict:
+        from flowiq_core.engine.registry import get_capability
+
+        return get_capability(capability_id) or {"error": "not_found", "capability_id": capability_id}
+
+    def compile_strategy_proposal(hypothesis_text: str = "", text: str = "") -> dict:
+        from flowiq_core.engine.compiler import compile_strategy
+
+        return compile_strategy(hypothesis_text or text)
+
+    def validate_strategy_proposal(hypothesis_text: str = "", text: str = "") -> dict:
+        from flowiq_core.engine.compiler import validate_strategy
+        from flowiq_core.engine.strategy import parse_natural_strategy
+
+        return validate_strategy(parse_natural_strategy(hypothesis_text or text))
+
+    def compare_strategy_set(hypothesis_text: str = "", text: str = "") -> dict:
+        """Evalúa estrategia tipada vs baseline (piloto engine)."""
+        from flowiq_core.engine.evaluate import evaluate_strategy_set
+        from flowiq_core.engine.strategy import parse_natural_strategy
+
+        raw = hypothesis_text or text
+        # permitir "A || B" para dos alternativas
+        parts = [p.strip() for p in raw.split("||") if p.strip()] or [raw]
+        return evaluate_strategy_set(parts, mechanism="crew_change", include_combined=len(parts) >= 2)
+
+    def explain_strategy_limitations(hypothesis_text: str = "", text: str = "") -> dict:
+        from flowiq_core.engine.compiler import compile_strategy
+
+        c = compile_strategy(hypothesis_text or text)
+        return {
+            "status": c["status"],
+            "unsupported": c["validation"].get("unsupported"),
+            "issues": c["validation"].get("issues"),
+            "capabilities_used": c["validation"].get("capabilities_used"),
+            "note": c.get("note"),
+            "preview": c.get("preview"),
+        }
+
     return ToolRegistry(
         {
             "get_source_status": get_source_status,
@@ -279,6 +328,12 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
             "explain_score": explain_score,
             "prepare_experience": prepare_experience,
             "parse_human_strategy": parse_human_strategy,
+            "list_domain_capabilities": list_domain_capabilities,
+            "get_capability_details": get_capability_details,
+            "compile_strategy_proposal": compile_strategy_proposal,
+            "validate_strategy_proposal": validate_strategy_proposal,
+            "compare_strategy_set": compare_strategy_set,
+            "explain_strategy_limitations": explain_strategy_limitations,
         }
     )
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T20:32:55.507034+00:00",
+  "generated_at": "2026-12-06T20:46:49.398210+00:00",
   "n_cases": 100,
   "n_pass": 100,
   "n_fail": 0,
@@ -8,8 +8,7 @@
   "core_pass": 10,
   "critical_n": 22,
   "critical_fail": 0,
-  "llm_real": "SMOKE_OK_WITH_VALIDATOR_FALLBACK",
+  "llm_real": "NOT_RUN_IN_THIS_BATCH_prefer_llm_false",
   "dictamen_hint": "GO_CONDICIONAL",
-  "note": "Bater\u00eda controlada prefer_llm=False. LLM real: ver llm_smoke si hay key.",
-  "llm_smoke": "results/conversational_agent/llm_smoke.json"
+  "note": "Bater\u00eda controlada prefer_llm=False. LLM real: ver llm_smoke si hay key."
 }

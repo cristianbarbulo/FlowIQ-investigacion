@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-06T20:46:52.411615+00:00",
+  "n_seeds": 5,
+  "mean_delta_net_extended_vs_unload": 0.0,
+  "filter_ablation": {
+    "same_corpus": true,
+    "same_ranking": true,
+    "only_difference": "applicability_filter",
+    "with_filter": [
+      {
+        "id": "sand_ok",
+        "apply": true,
+        "reason": "ok"
+      },
+      {
+        "id": "water_bad",
+        "apply": false,
+        "reason": "material_incompatible"
+      }
+    ],
+    "without_filter": [
+      {
+        "id": "sand_ok",
+        "apply": true,
+        "reason": "no_filter"
+      },
+      {
+        "id": "water_bad",
+        "apply": true,
+        "reason": "no_filter"
+      }
+    ],
+    "note": "Ablaci\u00f3n aislada de filtro; no mezcla diagn\u00f3stico distinto."
+  },
+  "composition_pilot": {
+    "alt0_net": -2000.0,
+    "alt1_net": -2000.0,
+    "combined_net": -2000.0,
+    "note": "A+B evaluado como unidad; no es suma de beneficios."
+  },
+  "claim_policy": "Piloto de desarrollo. No afirmar superioridad comercial. Resultados V3 hist\u00f3ricos se conservan sin reinterpretaci\u00f3n.",
+  "dictamen_hint": "GO_CONDICIONAL_TECNICO"
+}
