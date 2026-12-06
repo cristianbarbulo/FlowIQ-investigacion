@@ -5,9 +5,9 @@ import { api } from "@/lib/api";
 import type { DecisionResult, ObservationResult, ScenarioDetail, SharingPreview } from "@/lib/types";
 import { DECISION_LABEL } from "@/lib/labels";
 import { num } from "@/lib/format";
-import { Block, Button, ErrorNote, Panel, PanelHeader, Spinner } from "./ui";
+import { Button, ErrorNote, Panel, PanelHeader, Spinner } from "./ui";
 
-type Msg = { role: "user" | "assistant" | "error"; text: string; tools?: string[] };
+type Msg = { role: "user" | "assistant" | "error"; text: string; meta?: string };
 
 const QUICK = [
   "¿Qué oportunidad se detectó?",
@@ -17,6 +17,8 @@ const QUICK = [
   "¿Qué falta confirmar?",
 ];
 
+type Tab = "chat" | "campo" | "aprendizaje";
+
 function Chat({ scenarioId }: { scenarioId: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -24,10 +26,11 @@ function Chat({ scenarioId }: { scenarioId: string }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [card, setCard] = useState<Record<string, unknown> | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "nearest" });
-  }, [msgs, loading]);
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [msgs, loading, card]);
 
   useEffect(() => {
     setSessionId(null);
@@ -50,14 +53,19 @@ function Chat({ scenarioId }: { scenarioId: string }) {
         prefer_llm: true,
       });
       if (r.session_id) setSessionId(r.session_id);
-      const modeTag = r.mode ? `${r.mode} · ` : "";
-      const val = r.validation?.ok === false ? " · validación corregida" : "";
-      setMsgs((m) => [
-        ...m,
-        { role: "assistant", text: `${modeTag}${r.state ?? ""}${val}\n${r.answer}`, tools: r.tools_used },
-      ]);
+      const mode = String(r.mode || "");
+      const safe =
+        mode.includes("deterministic") || mode.includes("validation")
+          ? "respuesta verificada"
+          : mode.startsWith("llm")
+            ? "asistente + tools"
+            : "verificado";
+      setMsgs((m) => [...m, { role: "assistant", text: r.answer || "Sin respuesta del motor.", meta: safe }]);
       const cards = (r.cards as Record<string, unknown>[] | undefined) || [];
-      setCard(cards.find((c) => c.type === "proposal_preview") || cards[0] || null);
+      const proposal = cards.find((c) => c.type === "proposal_preview");
+      const econ = cards.find((c) => c.type === "economics");
+      setCard(proposal || econ || null);
+      if (confirm) setCard(null);
     } catch (e) {
       setMsgs((m) => [...m, { role: "error", text: `Error del agente: ${(e as Error).message}` }]);
     } finally {
@@ -66,68 +74,86 @@ function Chat({ scenarioId }: { scenarioId: string }) {
   }
 
   return (
-    <div>
-      <div className="scroll-thin max-h-[260px] min-h-[96px] space-y-1.5 overflow-y-auto rounded border border-slate-200 bg-slate-50/60 p-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div
+        ref={boxRef}
+        className="scroll-thin min-h-[280px] flex-1 space-y-2 overflow-y-auto rounded-md border border-slate-200 bg-slate-50/80 p-3"
+      >
         {msgs.length === 0 && (
-          <p className="text-[11.5px] text-slate-500">
-            Agente industrial controlado: tools → validación → respuesta. LLM opcional en el servidor. No inventa
-            costos ni aprueba solo.
-          </p>
+          <div className="space-y-2 py-2">
+            <p className="text-[13px] leading-relaxed text-slate-600">
+              Preguntá en español. El agente usa herramientas del motor (economía, fuentes, experiencias). No inventa
+              costos.
+            </p>
+            <p className="text-[12px] text-slate-500">Ejemplos rápidos abajo, o escribí tu propia estrategia.</p>
+          </div>
         )}
         {card && (
-          <div className="rounded border border-petrol-200 bg-petrol-50/60 px-2 py-1.5 text-[11px] text-slate-800">
-            <div className="font-semibold text-petrol-900">{String(card.title ?? "Propuesta")}</div>
-            <p className="mt-0.5 text-slate-600">Requiere confirmación humana antes de evaluar con OR-Tools.</p>
-            <button
-              type="button"
-              className="mt-1 rounded bg-petrol-900 px-2 py-1 text-[11px] text-white"
-              disabled={loading}
-              onClick={() => send("", true)}
-            >
-              Confirmar y evaluar
-            </button>
+          <div className="rounded-md border border-petrol-300 bg-white px-3 py-2.5 text-[13px] text-slate-800 shadow-sm">
+            <div className="font-semibold text-petrol-900">{String(card.title ?? "Resultado")}</div>
+            {card.type === "proposal_preview" && (
+              <>
+                <p className="mt-1 text-[12px] text-slate-600">Confirmá antes de evaluar con el motor matemático.</p>
+                <button
+                  type="button"
+                  className="mt-2 rounded bg-petrol-900 px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
+                  disabled={loading}
+                  onClick={() => send("", true)}
+                >
+                  Confirmar y evaluar
+                </button>
+              </>
+            )}
+            {card.type === "economics" && (
+              <p className="mt-1 font-mono text-[12px] text-slate-700">
+                Neto prospectivo: {String((card.body as Record<string, unknown>)?.net_benefit ?? "—")} USD ·{" "}
+                {String((card.body as Record<string, unknown>)?.horizon ?? "prospectivo")}
+              </p>
+            )}
           </div>
         )}
         {msgs.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
+          <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
             <div
-              className={`max-w-[92%] rounded px-2 py-1 text-[12px] leading-snug ${
+              className={`max-w-[95%] whitespace-pre-wrap rounded-md px-3 py-2 text-[13px] leading-relaxed ${
                 m.role === "user"
                   ? "bg-petrol-900 text-white"
                   : m.role === "error"
                     ? "border border-red-200 bg-red-50 text-red-700"
-                    : "border border-slate-200 bg-white text-slate-800"
+                    : "border border-slate-200 bg-white text-slate-800 shadow-sm"
               }`}
             >
               {m.text}
-              {m.tools && m.tools.length > 0 && (
-                <div className="mt-0.5 font-mono text-[10px] text-slate-400">herramienta: {m.tools.join(", ")}</div>
+              {m.meta && m.role === "assistant" && (
+                <div className="mt-1.5 text-[10.5px] uppercase tracking-wide text-slate-400">{m.meta}</div>
               )}
             </div>
           </div>
         ))}
         {loading && (
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Spinner /> consultando evidencia…
+          <div className="flex items-center gap-2 text-[12px] text-slate-500">
+            <Spinner /> Consultando motor y evidencias…
           </div>
         )}
         <div ref={endRef} />
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-1">
+
+      <div className="flex flex-wrap gap-1.5">
         {QUICK.map((q) => (
           <button
             key={q}
             type="button"
             disabled={loading}
             onClick={() => send(q)}
-            className="rounded-sm border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-600 hover:border-petrol-700 hover:text-petrol-900 disabled:opacity-50"
+            className="rounded border border-slate-200 bg-white px-2 py-1 text-[12px] text-slate-700 hover:border-petrol-700 hover:text-petrol-900 disabled:opacity-50"
           >
             {q}
           </button>
         ))}
       </div>
+
       <form
-        className="mt-1.5 flex gap-1.5"
+        className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -137,10 +163,10 @@ function Chat({ scenarioId }: { scenarioId: string }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={2000}
-          placeholder="Preguntar al asistente…"
-          className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1.5 text-[12px] focus:border-petrol-700 focus:outline-none"
+          placeholder="Escribí tu pregunta o estrategia…"
+          className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2.5 text-[13px] focus:border-petrol-700 focus:outline-none"
         />
-        <Button type="submit" variant="primary" disabled={loading || !input.trim()}>
+        <Button type="submit" variant="primary" disabled={loading || !input.trim()} className="px-4 py-2.5 text-[13px]">
           Enviar
         </Button>
       </form>
@@ -184,16 +210,16 @@ function HumanConfirmation({ scenarioId }: { scenarioId: string }) {
   ];
 
   return (
-    <div>
-      <p className="text-[12px] text-slate-700">¿En el cambio de turno se reducen las posiciones de descarga disponibles?</p>
-      <div className="mt-1.5 flex gap-1">
+    <div className="space-y-2 p-1">
+      <p className="text-[13px] text-slate-700">¿En el cambio de turno se reducen las posiciones de descarga?</p>
+      <div className="flex gap-1.5">
         {opts.map((o) => (
           <button
             key={o.label}
             type="button"
             onClick={() => setAnswer(o.v)}
-            className={`rounded border px-2.5 py-1 text-[12px] ${
-              answer === o.v ? "border-petrol-900 bg-petrol-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-petrol-700"
+            className={`rounded border px-3 py-1.5 text-[13px] ${
+              answer === o.v ? "border-petrol-900 bg-petrol-900 text-white" : "border-slate-300 bg-white text-slate-700"
             }`}
           >
             {o.label}
@@ -203,38 +229,27 @@ function HumanConfirmation({ scenarioId }: { scenarioId: string }) {
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={2}
+        rows={3}
         maxLength={2000}
         placeholder="Observación de campo (opcional)"
-        className="mt-1.5 w-full resize-none rounded border border-slate-300 px-2 py-1.5 text-[12px] focus:border-petrol-700 focus:outline-none"
+        className="w-full resize-none rounded border border-slate-300 px-3 py-2 text-[13px] focus:border-petrol-700 focus:outline-none"
       />
-      <Button onClick={submit} disabled={loading || answer === undefined} className="mt-1">
+      <Button onClick={submit} disabled={loading || answer === undefined}>
         {loading && <Spinner />}
         Registrar borrador
       </Button>
-      {error && (
-        <div className="mt-1.5">
-          <ErrorNote message={error} />
-        </div>
-      )}
+      {error && <ErrorNote message={error} />}
       {draft && (
-        <div className="mt-2 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11.5px]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[10.5px] text-slate-400">{draft.observation_id.slice(0, 8)}</span>
-            <span
-              className={`text-[11px] ${
-                state === "confirmed" ? "text-petrol-900" : state === "discarded" ? "text-slate-400" : "text-amber-700"
-              }`}
-            >
-              {state === "confirmed" ? "Confirmada por operador" : state === "discarded" ? "Descartada" : draft.status}
+        <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[12px]">
+          <div className="flex justify-between">
+            <span className="font-mono text-slate-400">{draft.observation_id.slice(0, 8)}</span>
+            <span className={state === "confirmed" ? "text-petrol-900" : "text-amber-700"}>
+              {state === "confirmed" ? "Confirmada" : state === "discarded" ? "Descartada" : draft.status}
             </span>
           </div>
-          <p className="font-mono text-[10.5px] text-slate-600">
-            shift_capacity_reduced = {String(draft.fields.shift_capacity_reduced)}
-          </p>
-          <p className="text-slate-500">{draft.note}</p>
+          <p className="mt-1 text-slate-600">{draft.note}</p>
           {state === "draft" && (
-            <div className="mt-1 flex gap-1">
+            <div className="mt-2 flex gap-1.5">
               <Button variant="primary" onClick={() => setState("confirmed")}>
                 Confirmar
               </Button>
@@ -242,11 +257,6 @@ function HumanConfirmation({ scenarioId }: { scenarioId: string }) {
                 Descartar
               </Button>
             </div>
-          )}
-          {state === "confirmed" && (
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Queda como evidencia humana del escenario; no recalcula la economía con texto libre.
-            </p>
           )}
         </div>
       )}
@@ -267,34 +277,32 @@ function Learning({ detail, decisions }: { detail: ScenarioDetail; decisions: De
   if (!last) {
     text =
       o.classification === "candidate"
-        ? "Sin decisión aún. Al aprobar, el caso se agrega a la memoria como experiencia experimental con su contexto (material, mecanismo, evidencia)."
-        : "Sin decisión aún. Mantener el modelo también se registra: refuerza que el supuesto vigente es adecuado en este contexto.";
+        ? "Sin decisión aún. Al aprobar, el caso se agrega a la memoria experimental con su contexto."
+        : "Sin decisión aún. Mantener el modelo también se registra cuando corresponde.";
   } else if (last.action === "approve_experimental") {
-    text = `Experiencia candidata para la memoria: ${change} · familia ${detail.family}. Estado VALIDATED_EXPERIMENTAL, sin efecto en operación real.`;
+    text = `Experiencia candidata: ${change} · familia ${detail.family}. VALIDATED_EXPERIMENTAL.`;
   } else if (last.action === "reject") {
-    text = "Rechazo registrado: la propuesta no se agrega a la memoria y sirve como contraejemplo en contextos similares.";
+    text = "Rechazo registrado: no se agrega a memoria como experiencia positiva.";
   } else if (last.action === "keep_model") {
-    text = "Se conserva el supuesto vigente; el caso refuerza la abstención cuando la evidencia no justifica cambio.";
+    text = "Se conserva el supuesto vigente.";
   } else {
-    text = "Pendiente de información: la oportunidad queda abierta hasta recibir la confirmación de campo.";
+    text = "Pendiente de información de campo.";
   }
 
   return (
-    <div>
-      <p className="text-[12px] leading-snug text-slate-700">{text}</p>
+    <div className="space-y-2 p-1 text-[13px]">
+      <p className="leading-relaxed text-slate-700">{text}</p>
       {decisions.length > 0 && (
-        <ul className="mt-1.5 space-y-0.5">
+        <ul className="space-y-1">
           {decisions.map((d) => (
-            <li key={d.decision_id} className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-600">{DECISION_LABEL[d.action] ?? d.action}</span>
-              <span className="font-mono text-[10px] text-slate-400">{d.decision_id.slice(0, 8)}</span>
+            <li key={d.decision_id} className="flex justify-between text-[12px]">
+              <span>{DECISION_LABEL[d.action] ?? d.action}</span>
+              <span className="font-mono text-slate-400">{d.decision_id.slice(0, 8)}</span>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-1 text-[10.5px] text-slate-500">
-        Memoria de experiencias generada por simulador, no por ingenieros reales.
-      </p>
+      <Sharing scenarioId={detail.demo_id} />
     </div>
   );
 }
@@ -315,34 +323,13 @@ function Sharing({ scenarioId }: { scenarioId: string }) {
   }, [scenarioId]);
 
   return (
-    <div className="text-[11.5px]">
-      <p className="text-slate-700">
-        Compartir con otras organizaciones solo con campos autorizados y aprobación humana. No se publica automáticamente.
-      </p>
-      {error && <p className="mt-1 text-[11px] text-slate-400">Vista previa no disponible ({error}).</p>}
+    <div className="mt-3 border-t border-slate-100 pt-2 text-[12px]">
+      <p className="text-slate-600">Compartir solo con campos autorizados y aprobación humana.</p>
+      {error && <p className="mt-1 text-slate-400">Vista previa no disponible.</p>}
       {data && (
-        <div className="mt-1.5 grid grid-cols-2 gap-2">
-          <div>
-            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Se comparte</div>
-            <ul className="font-mono text-[10.5px] text-slate-600">
-              {data.authorized_fields.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <div className="text-[10.5px] uppercase tracking-wider text-slate-500">Excluido (privado)</div>
-            <ul className="font-mono text-[10.5px] text-slate-400 line-through decoration-slate-300">
-              {data.private_fields_excluded.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-      {data && (
-        <p className="mt-1 text-[11px] text-slate-500">
-          Estado: <span className="font-mono">{data.status}</span>
+        <p className="mt-1 text-slate-500">
+          Estado: <span className="font-mono">{data.status}</span> · {data.authorized_fields.length} campos
+          autorizados
         </p>
       )}
     </div>
@@ -358,29 +345,53 @@ export default function AssistantPanel({
   detail: ScenarioDetail;
   decisions: DecisionResult[];
 }) {
+  const [tab, setTab] = useState<Tab>("chat");
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "chat", label: "Conversación" },
+    { id: "campo", label: "Campo" },
+    { id: "aprendizaje", label: "Aprendizaje" },
+  ];
+
   return (
-    <Panel className="h-full">
+    <Panel className="h-full min-h-0">
       <PanelHeader
-        title="Agente industrial"
+        title="Asistente industrial"
+        sub="Motor + evidencia · sin inventar costos"
         right={
-          <span className="shrink-0 whitespace-nowrap rounded-sm border border-slate-300 px-1.5 py-px font-mono text-[10px] text-slate-600">
-            /api/agent/turn · validado
+          <span className="shrink-0 rounded-sm border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+            /api/agent/turn
           </span>
         }
       />
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-        <Block title="Consultar evidencia">
-          <Chat scenarioId={scenarioId} />
-        </Block>
-        <Block title="Confirmación humana" right={<span className="text-[10.5px] text-amber-700">pendiente de campo</span>}>
-          <HumanConfirmation scenarioId={scenarioId} />
-        </Block>
-        <Block title="Aprendizaje">
-          <Learning detail={detail} decisions={decisions} />
-        </Block>
-        <Block title="Compartir aprendizaje">
-          <Sharing scenarioId={scenarioId} />
-        </Block>
+      <div className="flex shrink-0 gap-1 border-b border-slate-200 bg-white px-2 pt-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`rounded-t px-3 py-1.5 text-[12px] font-medium ${
+              tab === t.id
+                ? "border border-b-0 border-slate-200 bg-slate-50 text-petrol-900"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+        {tab === "chat" && <Chat scenarioId={scenarioId} />}
+        {tab === "campo" && (
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+            <HumanConfirmation scenarioId={scenarioId} />
+          </div>
+        )}
+        {tab === "aprendizaje" && (
+          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+            <Learning detail={detail} decisions={decisions} />
+          </div>
+        )}
       </div>
     </Panel>
   );

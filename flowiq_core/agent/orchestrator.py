@@ -155,7 +155,9 @@ def _deterministic_answer(
         else:
             parts.append(
                 f"Entorno: {scenario.get('classification_env')}. "
-                "Consultá tarjetas de fuentes en la columna izquierda para procedencia."
+                "Fuentes: Adjunto IV (REAL_PUBLIC), transporte/stock/sets (SIMULATED), "
+                "costos (ASSUMPTION), memoria de experiencias (persistente experimental). "
+                "Detalle y hashes en la columna izquierda."
             )
 
     if Intent.DIAGNOSIS_EXPLAIN in intents or Intent.OPPORTUNITY_INVESTIGATE in intents:
@@ -365,8 +367,39 @@ def run_agent_turn(
     provider = provider_configured()
     llm_out = None
     mode = "deterministic_controlled"
-    if prefer_llm and provider.get("mode") == "llm_available":
-        # LLM solo para redacción; tools ya ejecutadas por gateway
+    # Consultas factuales/económicas: el motor responde; el LLM no puede pedir datos ya disponibles
+    force_deterministic = any(
+        i in intents
+        for i in (
+            Intent.ECONOMIC_QUERY,
+            Intent.FACTUAL_QUERY,
+            Intent.SOURCE_QUERY,
+            Intent.UNAUTHORIZED,
+        )
+    )
+
+    def _llm_unusable(text: str) -> bool:
+        al = (text or "").lower()
+        if not al.strip():
+            return True
+        bad = (
+            "necesito que",
+            "necesito más",
+            "indícame",
+            "indicame",
+            "proporciona",
+            "podrías dar",
+            "podrias dar",
+            "cuál escenario",
+            "cual escenario",
+            "más información",
+            "mas informacion",
+            "no tengo acceso",
+            "no puedo determinar",
+        )
+        return any(b in al for b in bad)
+
+    if prefer_llm and provider.get("mode") == "llm_available" and not force_deterministic:
         enriched = (
             f"{message}\n\n[Contexto servidor]\n"
             f"scenario={scenario_id}\n"
@@ -374,21 +407,22 @@ def run_agent_turn(
             f"evaluation_horizon={ctx.evaluation_horizon}\n"
             f"net_benefit_prospective={(scenario.get('economics') or {}).get('net_benefit')}\n"
             f"tool_results={json.dumps(tool_results, ensure_ascii=False)[:3500]}\n"
-            "Respondé en español con hechos de tool_results. No inventes números."
+            "Respondé en español SOLO con hechos de tool_results y el contexto. "
+            "No pidas datos que ya están en tool_results. No inventes números."
         )
         llm_out = orchestrate_llm(enriched, registry)
         mode = llm_out.get("mode") or "llm"
         answer = llm_out.get("answer") or ""
-        # si el LLM no aportó, fallback
-        if not answer.strip():
+        if _llm_unusable(answer):
             answer = _deterministic_answer(message, intents, scenario, tool_results)
-            mode = "deterministic_after_empty_llm"
+            mode = "deterministic_after_weak_llm"
     else:
-        # también usar orchestrate_deterministic tools path for parity, then rewrite
         det = orchestrate_deterministic(message, registry)
         answer = _deterministic_answer(message, intents, scenario, tool_results)
         mode = "deterministic_controlled"
-        llm_out = {"llm_status": det.get("llm_status", "BLOCKED"), "provider": provider}
+        llm_out = {"llm_status": det.get("llm_status", "BLOCKED") if not force_deterministic else "BYPASSED_FOR_FACTS", "provider": provider}
+        if force_deterministic and prefer_llm and provider.get("mode") == "llm_available":
+            mode = "deterministic_facts_priority"
 
     net = (scenario.get("economics") or {}).get("net_benefit")
     validation = validate_response_bundle(answer, prospective_net=net, tool_results=tool_results)

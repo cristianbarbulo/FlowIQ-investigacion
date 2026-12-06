@@ -163,7 +163,7 @@ export default function Dashboard() {
       />
       <KpiStrip detail={loadingScenario ? null : detail} evalRun={evalRun} />
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden p-3 md:grid-cols-[minmax(220px,0.9fr)_minmax(0,1.5fr)_minmax(260px,1.1fr)]">
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden p-3 md:grid-cols-[minmax(200px,0.85fr)_minmax(0,1.35fr)_minmax(340px,1.25fr)]">
         <SourcesPanel sources={sources} sourcesError={sourcesError} meta={meta} detail={detail} />
 
         {scenarioError ? (
