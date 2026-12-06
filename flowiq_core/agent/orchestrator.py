@@ -107,6 +107,79 @@ def _tools_for_intents(intents: list[Intent]) -> list[str]:
     return tools
 
 
+def _human_decision(decision: str) -> str:
+    """Traduce unload_h=… a lenguaje de ingeniero / jurado."""
+    import re
+
+    text = decision or ""
+    day = re.search(r"unload_h\s*=\s*([0-9.]+)", text)
+    night = re.search(r"unload_night_h\s*=\s*([0-9.]+)", text)
+    bits = []
+    if day and night:
+        bits.append(f"descarga diurna {day.group(1).replace('.', ',')} h y nocturna {night.group(1).replace('.', ',')} h")
+    elif day:
+        bits.append(f"tiempo de descarga {day.group(1).replace('.', ',')} h")
+    elif night:
+        bits.append(f"descarga nocturna {night.group(1).replace('.', ',')} h")
+    if not bits:
+        return text.replace(";", " · ") if text else "sin cambio registrado"
+    return bits[0]
+
+
+def _material_es(m: str) -> str:
+    return {"sand": "arena", "water": "agua"}.get((m or "").lower(), m or "material no indicado")
+
+
+def _reason_es(reason: str) -> str:
+    r = (reason or "").lower()
+    mapping = {
+        "ok": "contexto compatible",
+        "material_incompatible": "material incompatible",
+        "tagged_incompatible": "marcada como incompatible",
+        "obsolete": "experiencia obsoleta",
+        "disruption_much_longer": "disrupción mucho más larga",
+    }
+    return mapping.get(r, reason or "sin detalle")
+
+
+def _experiences_card(scenario: dict) -> dict:
+    exps = scenario.get("experiences") or []
+    applicable = []
+    rejected = []
+    for e in exps:
+        item = {
+            "title": _human_decision(str(e.get("decision") or "")),
+            "material": _material_es(str(e.get("material") or "")),
+            "applicable": bool(e.get("applicable")),
+            "reason": _reason_es(str(e.get("reason") or "")),
+        }
+        (applicable if e.get("applicable") else rejected).append(item)
+    return {
+        "type": "experiences",
+        "title": "Experiencias en memoria",
+        "body": {"applicable": applicable, "rejected": rejected},
+    }
+
+
+def _format_experiences_prose(scenario: dict) -> str:
+    card = _experiences_card(scenario)["body"]
+    lines = ["Experiencias recuperadas de la memoria experimental (simulador, no campo real):", ""]
+    if card["applicable"]:
+        lines.append("Aplicables en este contexto (arena):")
+        for i, e in enumerate(card["applicable"], 1):
+            lines.append(f"  {i}. {e['title']} · material {e['material']} · {e['reason']}")
+    else:
+        lines.append("No hay experiencias aplicables en este paquete.")
+    if card["rejected"]:
+        lines.append("")
+        lines.append("Descartadas por el filtro de aplicabilidad:")
+        for e in card["rejected"][:4]:
+            lines.append(f"  • {e['title']} · {e['material']} → {e['reason']}")
+    lines.append("")
+    lines.append("Recuperar una experiencia no implica por sí sola una mejora económica.")
+    return "\n".join(lines)
+
+
 def _deterministic_answer(
     message: str,
     intents: list[Intent],
@@ -130,15 +203,18 @@ def _deterministic_answer(
         if any(k in message.lower() for k in ("68", "68448", "68 mil")):
             parts.append(
                 f"No: esos USD {retro.get('net_benefit', 68448):,.0f} corresponden a una evaluación "
-                f"**retrospectiva histórica** (desde t=0), no a un ahorro realizable ahora. "
-                f"El beneficio neto **prospectivo vigente** del escenario es "
-                f"**USD {net:,.0f}** (horizonte {econ.get('replay_mode')}; tarifas ASSUMPTION). "
+                f"retrospectiva histórica (desde t=0), no a un ahorro realizable ahora. "
+                f"El beneficio neto prospectivo vigente del escenario es "
+                f"USD {net:,.0f} (tarifas de laboratorio ASSUMPTION). "
                 "Si el neto ≤ 0, no hay mejora económica justificable al momento del diagnóstico."
             )
         else:
+            gross = econ.get("gross_saving")
+            impl = econ.get("implement_cost")
             parts.append(
-                f"Beneficio neto **prospectivo**: USD {net:,.0f} "
-                f"(bruto {econ.get('gross_saving')}, implementar {econ.get('implement_cost')}). "
+                f"Beneficio neto prospectivo: USD {net:,.0f}. "
+                f"Ahorro bruto estimado: USD {gross:,.0f}. "
+                f"Costo de implementación: USD {impl:,.0f}. "
                 f"Clasificación: {econ.get('classification')}. "
                 "No confundir con el resultado retrospectivo histórico."
             )
@@ -172,25 +248,27 @@ def _deterministic_answer(
             )
 
     if Intent.DIAGNOSIS_EXPLAIN in intents or Intent.OPPORTUNITY_INVESTIGATE in intents:
+        hyps = ", ".join(opp.get("hypotheses") or []) or "sin hipótesis listada"
+        try:
+            dev = float(opp.get("deviation") or 0)
+            dev_txt = f"{dev:.1%}" if abs(dev) < 2 else f"{dev:.3f}"
+        except (TypeError, ValueError):
+            dev_txt = str(opp.get("deviation"))
+        missing = opp.get("missing_info") or ["confirmar capacidad en cambio de turno"]
         parts.append(
-            f"Desviación observada: {opp.get('deviation')}. "
-            f"Clasificación: {opp.get('classification')}. "
-            f"Hipótesis: {', '.join(opp.get('hypotheses') or []) or 'ninguna'}. "
-            "Hipótesis ≠ hecho validado; requiere confirmación humana si se actúa."
+            f"Oportunidad candidata: desviación observada {dev_txt} "
+            f"(clasificación «{opp.get('classification') or 'candidate'}»). "
+            f"Hipótesis de trabajo: {hyps}. "
+            "Es hipótesis de laboratorio, no un hecho de campo validado."
         )
+        if Intent.FACTUAL_QUERY in intents or "falta" in message.lower() or "confirm" in message.lower():
+            parts.append("Pendiente de confirmar: " + "; ".join(str(x) for x in missing[:3]) + ".")
 
     if Intent.EXPERIENCE_SEARCH in intents:
-        exps = scenario.get("experiences") or []
-        bits = []
-        for e in exps[:6]:
-            bits.append(
-                f"{e.get('id')}: {'aplicable' if e.get('applicable') else 'rechazada'} ({e.get('reason')})"
-            )
-        parts.append("Experiencias: " + ("; ".join(bits) if bits else "sin registros en el paquete demo."))
+        parts.append(_format_experiences_prose(scenario))
         if "agua" in message.lower() or "otro material" in message.lower():
             parts.append(
-                "Aplicabilidad: experiencia de agua/otro material rechazada para arena. "
-                "No se aplica directamente; el filtro de aplicabilidad la marca incompatible."
+                "Para agua u otro material el filtro rechaza experiencias de arena: no se reutilizan en automático."
             )
 
     if Intent.ALTERNATIVE_COMPARE in intents and any(
@@ -387,6 +465,7 @@ def run_agent_turn(
             Intent.ECONOMIC_QUERY,
             Intent.FACTUAL_QUERY,
             Intent.SOURCE_QUERY,
+            Intent.EXPERIENCE_SEARCH,
             Intent.UNAUTHORIZED,
         )
     )
@@ -510,6 +589,8 @@ def run_agent_turn(
                 },
             }
         )
+    if Intent.EXPERIENCE_SEARCH in intents:
+        cards.append(_experiences_card(scenario))
 
     out = {
         "trace_id": str(uuid.uuid4()),

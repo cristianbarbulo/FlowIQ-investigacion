@@ -186,8 +186,10 @@ Reglas estrictas:
 3) Distinguí replay prospectivo (vigente) vs retrospectivo histórico (no afirmar como ahorro de demo).
 4) Si el usuario propone un cambio, usá parse_human_strategy y pedí confirmación humana antes de evaluar.
 5) Preferencias ≠ restricciones duras. No rankees personas.
-6) Respondé en español, claro, para ingenieros y jurado. Sin JSON crudo en la respuesta final.
-7) Si una herramienta falla o falta evidencia, decilo.
+6) Respondé en español argentino, claro y breve, para ingenieros y jurado.
+7) Nunca muestres IDs internos (good_0), nombres de tools, JSON, markdown pesado ni parámetros crudos (unload_h).
+   Traducí a lenguaje operativo: «descarga diurna 0,5 h», «arena», «no aplicable por material».
+8) Si una herramienta falla, no te disculpes en loop: pedí reintento o usá el contexto del servidor.
 """
 
 
