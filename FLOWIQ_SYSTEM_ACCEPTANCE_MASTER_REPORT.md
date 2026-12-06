@@ -11,7 +11,7 @@
 | Ítem | Estado |
 |---|---|
 | FlowIQ Predict (capa anticipación) | **IMPLEMENTADO / VERIFICADO** |
-| Criterio humano → LLM investigador + compilador | **VERIFICADO** (fallback tipado) |
+| Criterio humano → LLM investigador + compilador | **VERIFICADO** (sin fallback; ERROR si LLM falla) |
 | Ambigüedad ≠ mantener modelo automático | **VERIFICADO** |
 | Confirmación → OR-Tools + SimPy | **VERIFICADO** |
 | Batería 100 pruebas reales | **100/100 PASS** |

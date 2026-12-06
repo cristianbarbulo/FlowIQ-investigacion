@@ -1,7 +1,7 @@
 """API FlowIQ V3 — contratos para la pantalla única.
 
-Cálculos deterministas; el LLM (si hay) solo orquesta herramientas de lectura.
-Sin LLM el modo determinista sigue operativo.
+Motor (OR-Tools/SimPy) determinista. Chat/agente requieren LLM real.
+Sin API key o con fallo → ERROR explícito (sin fallback conversacional).
 """
 
 from __future__ import annotations
@@ -66,12 +66,12 @@ def health() -> dict:
         "status": "ok",
         "engine": "v3-final",
         "optimizer": "OR-Tools CP-SAT",
-        "llm_required": False,
+        "llm_required": True,
         "llm_provider": cfg,
         "agent": {
             "available": True,
             "endpoint": "/api/agent/turn",
-            "mode": "controlled_orchestration",
+            "mode": "llm_investigator_no_fallback",
             "llm": cfg.get("mode"),
             "math_engine": "OR-Tools+SimPy",
             "memory": "sqlite_local",
@@ -300,22 +300,15 @@ def experiences(scenario_id: str = "A_mejora") -> list[dict]:
 
 @app.post("/api/chat")
 def chat(body: ChatIn) -> dict:
-    """LLM real si hay key de servidor; si no, fallback determinista. Costos = motor."""
-    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_deterministic, orchestrate_llm, provider_configured
+    """LLM real obligatorio. Sin key o con fallo → ERROR (sin fallback)."""
+    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_llm
 
-    # bundle crudo (incluye economía prospectiva vigente)
     b = _bundle()
     if body.scenario_id not in b["scenarios"]:
         raise HTTPException(404, "escenario desconocido")
     raw = b["scenarios"][body.scenario_id]
     reg = build_demo_handlers(raw)
-    cfg = provider_configured()
-    if cfg["mode"] == "llm_available":
-        out = orchestrate_llm(body.message, reg)
-    else:
-        out = orchestrate_deterministic(body.message, reg)
-        out["mode"] = out.get("mode") or "deterministic"
-        out["llm_status"] = "BLOCKED"
+    out = orchestrate_llm(body.message, reg)
     o = raw.get("opportunity") or {}
     out["refs"] = {
         "scenario_id": body.scenario_id,
@@ -329,24 +322,12 @@ def chat(body: ChatIn) -> dict:
 
 @app.post("/api/chat/llm")
 def chat_llm(body: ChatIn) -> dict:
-    """Fuerza camino LLM; BLOCKED si no hay credenciales."""
-    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_llm, provider_configured
+    """Camino LLM; ERROR si no hay credenciales (sin fallback)."""
+    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_llm
 
     b = _bundle()
     if body.scenario_id not in b["scenarios"]:
         raise HTTPException(404, "escenario desconocido")
-    cfg = provider_configured()
-    if cfg["mode"] != "llm_available":
-        return {
-            "llm_status": "BLOCKED",
-            "mode": "blocked",
-            "provider": cfg,
-            "answer": (
-                "LLM no configurado. En el servidor: export OPENAI_API_KEY=... "
-                "(o ANTHROPIC_API_KEY) y reiniciá uvicorn. El chat normal sigue en fallback determinista."
-            ),
-            "tools_used": [],
-        }
     reg = build_demo_handlers(b["scenarios"][body.scenario_id])
     return orchestrate_llm(body.message, reg)
 
@@ -460,6 +441,12 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
         "note": interpreted.get("note")
         or "Preferencias ≠ restricciones duras. Confirmá para evaluar con OR-Tools + SimPy.",
     }
+
+    if interpreted.get("status") == "ERROR" or compiled.get("status") == "ERROR" or kind == "error":
+        base["status"] = "ERROR"
+        base["note"] = interpreted.get("note") or "ERROR: interpretación fallida. Sin fallback."
+        base["error"] = interpreted.get("error") or "interpret_error"
+        return base
 
     if compiled.get("status") in ("AMBIGUOUS",) or kind == "ambiguous":
         base["status"] = "ambiguous"
@@ -630,19 +617,8 @@ def tms_events() -> dict:
 
 @app.post("/api/chat/tools")
 def chat_tools(body: ChatIn) -> dict:
-    from flowiq_core.llm_tools import build_demo_handlers, orchestrate_deterministic, provider_configured
-
-    b = _bundle()
-    if body.scenario_id not in b["scenarios"]:
-        raise HTTPException(404, "escenario desconocido")
-    reg = build_demo_handlers(b["scenarios"][body.scenario_id])
-    out = orchestrate_deterministic(body.message, reg)
-    out["provider"] = provider_configured()
-    out["note"] = (
-        "Herramientas deterministas. Con OPENAI_API_KEY/ANTHROPIC_API_KEY usá /api/chat o /api/chat/llm. "
-        "Los costos siguen siendo del motor."
-    )
-    return out
+    """Alias de /api/chat — LLM obligatorio; sin fallback de tools-only."""
+    return chat(body)
 
 
 class AgentTurnIn(BaseModel):
@@ -656,7 +632,7 @@ class AgentTurnIn(BaseModel):
 
 @app.post("/api/agent/turn")
 def agent_turn(body: AgentTurnIn) -> dict:
-    """Agente conversacional controlado — tools + validación + LLM opcional."""
+    """Agente conversacional — LLM investigador obligatorio; ERROR sin fallback."""
     try:
         from flowiq_core.agent.orchestrator import run_agent_turn
     except Exception as exc:  # noqa: BLE001
@@ -692,8 +668,8 @@ def agent_health() -> dict:
         or True,
         "audit_dir": "results/conversational_agent/",
         "note": (
-            "Sin OPENAI_API_KEY/ANTHROPIC_API_KEY el agente opera en modo determinista controlado. "
-            "Con key, el LLM redacta sobre tools ya ejecutadas y validadas."
+            "Sin OPENAI_API_KEY/ANTHROPIC_API_KEY el agente responde ERROR. "
+            "No hay fallback determinista. Con key, el LLM investiga vía tools validadas."
         ),
     }
 

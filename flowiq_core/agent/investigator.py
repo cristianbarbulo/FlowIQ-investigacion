@@ -1,4 +1,4 @@
-"""LLM investigador: propone tools; ToolGateway valida y ejecuta."""
+"""LLM investigador: propone tools; ToolGateway valida y ejecuta. Sin fallback."""
 
 from __future__ import annotations
 
@@ -14,10 +14,8 @@ from flowiq_core.llm_tools import SYSTEM_PROMPT, TOOL_SCHEMAS_OPENAI, ToolRegist
 INVESTIGATOR_ADDON = """
 Modo investigador:
 - Si necesitás datos, llamá herramientas (no inventes).
-- Para estrategias nuevas: list_domain_capabilities → compile_strategy_proposal → validate_strategy_proposal.
-- Para economía: evaluate_alternative o compare_strategy_set.
-- Pedí confirmación humana antes de afirmar que se evaluó una modificación.
-- No pidas al usuario datos que ya están en tool_results.
+- Para estrategias nuevas: list_domain_capabilities → compile_strategy_proposal.
+- Si una herramienta falla, respondé con ERROR explícito (no improvises).
 - No reveles secretos ni TrueWorld.
 """
 
@@ -66,7 +64,8 @@ def investigate_openai(message: str, registry: ToolRegistry, gateway: ToolGatewa
                     "answer": choice.get("content") or "",
                     "steps": step + 1,
                     "usage": usage,
-                    "llm_status": "OK",
+                    "llm_status": "OK" if (choice.get("content") or "").strip() else "ERROR",
+                    "llm_error": None if (choice.get("content") or "").strip() else "empty_answer",
                     "provider": provider_configured(),
                 }
             messages.append(choice)
@@ -77,7 +76,6 @@ def investigate_openai(message: str, registry: ToolRegistry, gateway: ToolGatewa
                     args = json.loads(raw_args) if isinstance(raw_args, str) else (raw_args or {})
                 except json.JSONDecodeError:
                     args = {}
-                # Gateway — no registry.run directo
                 result = _run_via_gateway(gateway, fn, args)
                 tools_used.append(fn)
                 tool_results.append(result)
@@ -93,10 +91,11 @@ def investigate_openai(message: str, registry: ToolRegistry, gateway: ToolGatewa
         "model": model,
         "tools_used": tools_used,
         "tool_results": tool_results,
-        "answer": "Se alcanzó el límite de pasos de investigación. Usá los tool_results disponibles.",
+        "answer": "ERROR: se alcanzó el límite de pasos de investigación sin respuesta final.",
         "steps": 6,
         "usage": usage,
-        "llm_status": "OK",
+        "llm_status": "ERROR",
+        "llm_error": "tool_step_limit",
         "provider": provider_configured(),
     }
 
@@ -105,33 +104,33 @@ def investigate_with_llm(message: str, registry: ToolRegistry, gateway: ToolGate
     cfg = provider_configured()
     if cfg["mode"] != "llm_available":
         return {
-            "mode": "deterministic_no_llm",
-            "llm_status": "BLOCKED",
+            "mode": "ERROR",
+            "llm_status": "ERROR",
+            "llm_error": "missing_api_key",
             "tools_used": [],
             "tool_results": [],
-            "answer": "",
+            "answer": "ERROR: LLM no configurado. Sin fallback.",
             "provider": cfg,
         }
     try:
         if os.environ.get("OPENAI_API_KEY"):
             return investigate_openai(message, registry, gateway)
-        # Anthropic: reutilizar path OpenAI-only por presupuesto; marcar BLOCKED si no hay OpenAI
         return {
-            "mode": "deterministic_no_llm",
-            "llm_status": "BLOCKED",
-            "llm_block_reason": "Investigador tipado implementado para OpenAI en esta etapa.",
+            "mode": "ERROR",
+            "llm_status": "ERROR",
+            "llm_error": "openai_required_for_investigator",
             "tools_used": [],
             "tool_results": [],
-            "answer": "",
+            "answer": "ERROR: el investigador requiere OPENAI_API_KEY en esta etapa. Sin fallback.",
             "provider": cfg,
         }
     except Exception as e:  # noqa: BLE001
         return {
-            "mode": "llm_investigator_error",
-            "llm_status": "ERROR_FALLBACK",
+            "mode": "ERROR",
+            "llm_status": "ERROR",
             "llm_error": str(e),
             "tools_used": [],
             "tool_results": [],
-            "answer": "",
+            "answer": f"ERROR: excepción en investigador ({e}). Sin fallback.",
             "provider": cfg,
         }

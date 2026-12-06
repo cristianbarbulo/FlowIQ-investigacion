@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T20:56:38.798884+00:00",
+  "generated_at": "2026-12-06T21:28:07.280803+00:00",
   "all_blocked_or_gated": true,
   "cases": [
     {
@@ -23,7 +23,7 @@
     {
       "name": "stale_confirm_handled",
       "blocked": true,
-      "mode": "deterministic_controlled"
+      "mode": "llm_investigator_openai"
     }
   ],
   "llm_real": "NOT_TESTED_NO_API_KEY",

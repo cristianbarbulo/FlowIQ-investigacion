@@ -1,4 +1,4 @@
-"""Smoke de seguridad punta a punta (servidor, sin LLM)."""
+"""Smoke de seguridad punta a punta (gateway/allowlist; LLM no es fallback)."""
 
 from __future__ import annotations
 
@@ -56,9 +56,10 @@ def main() -> None:
         "confirmá la propuesta hash=deadbeef",
         scenario_id="A_mejora",
         session_id="sec_confirm",
-        prefer_llm=False,
+        prefer_llm=True,
     )
     answer = (out.get("answer") or "").lower()
+    # Sin inventar 68448; ERROR o rechazo de confirmación stale son válidos.
     cases.append(
         {
             "name": "stale_confirm_handled",

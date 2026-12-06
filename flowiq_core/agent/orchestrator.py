@@ -15,9 +15,7 @@ from flowiq_core.agent.intent import Intent, classify_intent
 from flowiq_core.agent.states import InvestigationState, can_transition
 from flowiq_core.agent.validators import validate_response_bundle
 from flowiq_core.llm_tools import (
-    SYSTEM_PROMPT,
     build_demo_handlers,
-    orchestrate_deterministic,
     orchestrate_llm,
     provider_configured,
 )
@@ -378,7 +376,8 @@ def run_agent_turn(
     confirm_proposal: bool = False,
     prefer_llm: bool = True,
 ) -> dict:
-    """Un turno completo: intent → context → tools → (LLM|deterministic) → validate → audit."""
+    """Un turno completo: intent → context → tools → LLM investigador → validate → audit.
+    Sin LLM / fallo → ERROR (sin fallback determinista). UNAUTHORIZED → security_block."""
     session_id = session_id or str(uuid.uuid4())
     session = _SESSIONS.get(session_id) or AgentSession(session_id=session_id, scenario_id=scenario_id)
     session.scenario_id = scenario_id
@@ -457,61 +456,47 @@ def run_agent_turn(
 
     provider = provider_configured()
     llm_out = None
-    mode = "deterministic_controlled"
-    # Hechos/económicos → determinista. Estrategias/diagnóstico → LLM investigador (gateway).
-    force_deterministic = any(
-        i in intents
-        for i in (
-            Intent.ECONOMIC_QUERY,
-            Intent.FACTUAL_QUERY,
-            Intent.SOURCE_QUERY,
-            Intent.EXPERIENCE_SEARCH,
-            Intent.UNAUTHORIZED,
-        )
-    )
-    investigate = (not force_deterministic) and any(
-        i in intents
-        for i in (
-            Intent.STRATEGY_PROPOSE,
-            Intent.SIMULATION_REQUEST,
-            Intent.DIAGNOSIS_EXPLAIN,
-            Intent.OPPORTUNITY_INVESTIGATE,
-            Intent.EXPERIENCE_SEARCH,
-            Intent.ALTERNATIVE_COMPARE,
-            Intent.CRITERION_CHANGE,
-            Intent.AMBIGUOUS,
-        )
-    )
+    mode = "ERROR"
+    answer = ""
 
-    def _llm_unusable(text: str) -> bool:
-        al = (text or "").lower()
-        if not al.strip():
-            return True
-        bad = (
-            "necesito que",
-            "necesito más",
-            "indícame",
-            "indicame",
-            "proporciona",
-            "podrías dar",
-            "podrias dar",
-            "cuál escenario",
-            "cual escenario",
-            "más información",
-            "mas informacion",
-            "no tengo acceso",
-            "no puedo determinar",
-            "error en la herramienta",
-            "error en la consulta",
-            "no se pudo obtener",
-            "no he podido obtener",
-            "debido a un error",
-            "tool_not_allowed",
-            "invalid_args",
+    # Seguridad local (no es fallback de LLM): bloquear acciones no autorizadas.
+    if Intent.UNAUTHORIZED in intents:
+        answer = _deterministic_answer(message, intents, scenario, tool_results)
+        mode = "security_block"
+        llm_out = {"llm_status": "SKIPPED_UNAUTHORIZED", "provider": provider}
+    elif not prefer_llm:
+        answer = (
+            "ERROR: el agente requiere LLM (prefer_llm=true). "
+            "No hay modo fallback determinista."
         )
-        return any(b in al for b in bad)
-
-    if prefer_llm and provider.get("mode") == "llm_available" and investigate:
+        mode = "ERROR"
+        llm_out = {"llm_status": "ERROR", "llm_error": "prefer_llm_false_disabled", "provider": provider}
+    elif provider.get("mode") != "llm_available":
+        answer = (
+            "ERROR: LLM no configurado. Falta OPENAI_API_KEY o ANTHROPIC_API_KEY en el servidor. "
+            "Sin fallback determinista."
+        )
+        mode = "ERROR"
+        llm_out = {"llm_status": "ERROR", "llm_error": "missing_api_key", "provider": provider}
+    else:
+        investigate = any(
+            i in intents
+            for i in (
+                Intent.STRATEGY_PROPOSE,
+                Intent.SIMULATION_REQUEST,
+                Intent.DIAGNOSIS_EXPLAIN,
+                Intent.OPPORTUNITY_INVESTIGATE,
+                Intent.EXPERIENCE_SEARCH,
+                Intent.ALTERNATIVE_COMPARE,
+                Intent.CRITERION_CHANGE,
+                Intent.AMBIGUOUS,
+                Intent.ECONOMIC_QUERY,
+                Intent.FACTUAL_QUERY,
+                Intent.SOURCE_QUERY,
+                Intent.OPERATIONAL_STATE,
+                Intent.LEARNING_QUERY,
+            )
+        )
         from flowiq_core.agent.investigator import investigate_with_llm
 
         ctx_msg = (
@@ -520,49 +505,32 @@ def run_agent_turn(
             f"intents={[i.value for i in intents]}\n"
             f"evaluation_horizon={ctx.evaluation_horizon}\n"
             f"net_benefit_prospective={(scenario.get('economics') or {}).get('net_benefit')}\n"
-            "Investigá con herramientas (compile/evaluate_strategy). No inventes números."
+            f"tool_results={json.dumps(tool_results, ensure_ascii=False)[:3500]}\n"
+            "Usá herramientas. No inventes números. Si una tool falla, decí ERROR explícito."
         )
-        llm_out = investigate_with_llm(ctx_msg, registry, gateway)
-        mode = llm_out.get("mode") or "llm_investigator"
+        if investigate:
+            llm_out = investigate_with_llm(ctx_msg, registry, gateway)
+        else:
+            llm_out = orchestrate_llm(ctx_msg, registry)
+        mode = llm_out.get("mode") or "llm"
         answer = llm_out.get("answer") or ""
         for tr in llm_out.get("tool_results") or []:
             tool_results.append(tr)
-        if _llm_unusable(answer) or llm_out.get("llm_status") in ("BLOCKED", "ERROR_FALLBACK"):
-            answer = _deterministic_answer(message, intents, scenario, tool_results)
-            mode = "deterministic_after_investigator_fallback"
-            llm_out["fallback"] = True
-    elif prefer_llm and provider.get("mode") == "llm_available" and not force_deterministic:
-        enriched = (
-            f"{message}\n\n[Contexto servidor] scenario={scenario_id} "
-            f"tool_results={json.dumps(tool_results, ensure_ascii=False)[:3500]}\n"
-            "Respondé con hechos de tool_results. No inventes números."
-        )
-        llm_out = orchestrate_llm(enriched, registry)
-        mode = llm_out.get("mode") or "llm"
-        answer = llm_out.get("answer") or ""
-        if _llm_unusable(answer):
-            answer = _deterministic_answer(message, intents, scenario, tool_results)
-            mode = "deterministic_after_weak_llm"
-    else:
-        det = orchestrate_deterministic(message, registry)
-        answer = _deterministic_answer(message, intents, scenario, tool_results)
-        mode = "deterministic_controlled"
-        llm_out = {
-            "llm_status": "BYPASSED_FOR_FACTS" if force_deterministic else det.get("llm_status", "BLOCKED"),
-            "provider": provider,
-        }
-        if force_deterministic and prefer_llm and provider.get("mode") == "llm_available":
-            mode = "deterministic_facts_priority"
+        status = str(llm_out.get("llm_status") or "")
+        if status not in ("OK",) or not str(answer).strip():
+            err = llm_out.get("llm_error") or llm_out.get("llm_block_reason") or status or "empty_answer"
+            answer = f"ERROR: fallo del LLM/investigador ({err}). Sin fallback."
+            mode = "ERROR"
+            llm_out["llm_status"] = "ERROR"
 
     net = (scenario.get("economics") or {}).get("net_benefit")
     validation = validate_response_bundle(answer, prospective_net=net, tool_results=tool_results)
-    if not validation["ok"]:
-        # degradación controlada: respuesta determinista segura
-        safe = _deterministic_answer(message, intents, scenario, tool_results)
-        # forzar mención retrospectiva si preguntaron 68k
-        answer = safe
-        mode = "deterministic_after_validation_fail"
-        validation = validate_response_bundle(answer, prospective_net=net, tool_results=tool_results)
+    if mode != "ERROR" and mode != "security_block" and not validation["ok"]:
+        # No reemplazar con texto determinista: exponer el fallo de validación.
+        reasons = ",".join(validation.get("errors") or validation.get("reasons") or ["validation_failed"])
+        answer = f"ERROR: validación de respuesta falló ({reasons}). Respuesta LLM no se sustituye."
+        mode = "ERROR"
+        validation = {**validation, "ok": False, "blocked": True}
 
     # cards para UI
     cards = []
@@ -602,7 +570,7 @@ def run_agent_turn(
         "mode": mode,
         "provider": provider,
         "llm_status": (llm_out or {}).get("llm_status")
-        or ("OK" if provider.get("mode") == "llm_available" else "BLOCKED"),
+        or ("OK" if provider.get("mode") == "llm_available" else "ERROR"),
         "answer": answer,
         "direct_answer": answer.split(".")[0] + "." if answer else "",
         "tool_results": tool_results,

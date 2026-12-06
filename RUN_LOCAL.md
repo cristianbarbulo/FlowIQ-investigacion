@@ -14,7 +14,7 @@ cd web && pnpm install && pnpm dev
 UI: http://127.0.0.1:3000  
 API: http://127.0.0.1:8000/api/health  
 
-Opcional LLM: copiar `.env.example` → `.env` y poner `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` **solo en el servidor**. Sin key, el agente (`/api/agent/turn`) usa modo determinista controlado.
+LLM obligatorio para chat/agente: copiar `.env.example` → `.env` y poner `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` **solo en el servidor**. Sin key → **ERROR** explícito (sin fallback determinista).
 
 No hace falta Postgres/Firebase: el lab usa `demo/precomputed/demo_bundle.json`, CSV/JSON de `data/` y SQLite local de memoria.
 

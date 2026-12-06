@@ -19,7 +19,7 @@ cd web && pnpm install && pnpm dev
 
 **Agente conversacional:** `POST /api/agent/turn` · health `GET /api/agent/health`  
 **Engineering Engine:** `GET /api/engine/capabilities` · `POST /api/engine/compile` · `POST /api/engine/evaluate`  
-Sin `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` opera en modo determinista controlado.  
+Sin `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` el chat/agente responden **ERROR** (sin fallback).  
 Auditorías: `FLOWIQ_CONVERSATIONAL_AGENT_MASTER_AUDIT.md` · `FLOWIQ_FINAL_MASTER_AUDIT.md`  
 Evidencia: `results/conversational_agent/` · `results/final_master/` · `results/acceptance/`.
 

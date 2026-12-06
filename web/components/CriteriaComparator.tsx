@@ -167,6 +167,12 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
               ))}
             </ul>
           )}
+          {(status === "ERROR" || status === "error") && (
+            <div className="rounded border border-red-200 bg-red-50 px-2.5 py-2 text-[12.5px] text-red-700">
+              <span className="font-semibold">ERROR</span>
+              {typeof draft.note === "string" ? ` — ${draft.note}` : " — interpretación fallida. Sin fallback."}
+            </div>
+          )}
           {status === "ambiguous" && (
             <div className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-amber-950">
               <p className="font-medium">Hace falta aclarar (no se fuerza mantener modelo)</p>
@@ -183,7 +189,7 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
           {status === "unsupported" && (
             <p className="mt-1 text-amber-800">{String(draft.note)}</p>
           )}
-          {typeof draft.note === "string" && status !== "unsupported" && (
+          {typeof draft.note === "string" && status !== "unsupported" && status !== "ERROR" && status !== "error" && (
             <p className="mt-1 text-slate-500">{draft.note}</p>
           )}
         </div>

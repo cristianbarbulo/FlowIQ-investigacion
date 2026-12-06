@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generated_at": "2026-12-06T21:22:35.819581+00:00",
+    "generated_at": "2026-12-06T21:28:11.556711+00:00",
     "n": 100,
     "n_ok": 100,
     "n_fail": 0,
@@ -16,8 +16,7 @@
         "tools_used": [
           "compile_strategy_proposal"
         ],
-        "answer": "La estrategia propuesta se ha compilado correctamente y se detalla a continuación:\n\n**Título:** Estrategia propuesta: escalonamiento + inventario preventivo  \n**Objetivo:** Balanceado\n\n**Cambios propuestos:**\n1. **Escalonar llegadas:** Establecer un intervalo mínimo de 15 minutos entre las llegadas (0.25 horas).\n2. **Buffer preventivo de inventario:** Implementar un inventario de seguridad de 0.5 etapas.\n\nEsta estrategia busca separar las llegadas en boca de pozo y mantener un buffer de arena para evitar congestiones.\n\n**Requiere confirmación:** ¿Deseas proceder con la evaluación de esta estrategia?",
-        "fallback": false
+        "answer": "La estrategia propuesta consiste en \"escalonamiento + inventario preventivo\", con los siguientes cambios:\n\n1. **Escalonar llegadas**: Establecer un intervalo mínimo de 15 minutos entre las llegadas en boca de pozo.\n2. **Buffer preventivo de inventario**: Implementar un buffer de 0.5 etapas de arena.\n\nEsta propuesta requiere confirmación para proceder con la evaluación. ¿Confirmás que deseas continuar con esta estrategia?"
       },
       "caps": [
         "congestion_queues",
@@ -53,7 +52,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -70,7 +69,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -87,7 +86,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -104,7 +103,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -121,7 +120,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "crew_availability",
@@ -140,7 +139,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -155,7 +154,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -170,7 +169,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -185,7 +184,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -202,7 +201,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -219,7 +218,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -236,7 +235,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -253,7 +252,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -270,7 +269,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -287,7 +286,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -302,7 +301,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -317,7 +316,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -334,7 +333,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -349,7 +348,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "inventory_policy"
@@ -367,7 +366,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -384,7 +383,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -401,7 +400,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -418,7 +417,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -435,7 +434,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -452,7 +451,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "crew_availability",
@@ -471,7 +470,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -486,7 +485,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -501,7 +500,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -516,7 +515,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -533,7 +532,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -550,7 +549,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -567,7 +566,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -584,7 +583,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -601,7 +600,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -618,7 +617,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -633,7 +632,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -648,7 +647,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -665,7 +664,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -680,7 +679,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "inventory_policy"
@@ -698,7 +697,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -715,7 +714,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -732,7 +731,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -749,7 +748,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -766,7 +765,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -783,7 +782,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "crew_availability",
@@ -802,7 +801,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -817,7 +816,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -832,7 +831,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -847,7 +846,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -864,7 +863,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -881,7 +880,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -898,7 +897,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -915,7 +914,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -932,7 +931,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -949,7 +948,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -964,7 +963,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -979,7 +978,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -996,7 +995,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1011,7 +1010,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "inventory_policy"
@@ -1029,7 +1028,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -1046,7 +1045,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -1063,7 +1062,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -1080,7 +1079,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -1097,7 +1096,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -1114,7 +1113,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "crew_availability",
@@ -1133,7 +1132,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1148,7 +1147,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1163,7 +1162,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1178,7 +1177,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -1195,7 +1194,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -1212,7 +1211,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -1229,7 +1228,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]
@@ -1246,7 +1245,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "inventory_policy"
         ]
@@ -1263,7 +1262,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues"
         ]
@@ -1280,7 +1279,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1295,7 +1294,7 @@
       "detail": {
         "bucket": "unsupported",
         "compile_status": "UNSUPPORTED",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1310,7 +1309,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "unload_regime"
         ]
@@ -1327,7 +1326,7 @@
       "detail": {
         "bucket": "ambiguous",
         "compile_status": "AMBIGUOUS",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": []
       }
     },
@@ -1342,7 +1341,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "congestion_queues",
           "inventory_policy"
@@ -1360,7 +1359,7 @@
       "detail": {
         "bucket": "awaiting_ok",
         "compile_status": "OK",
-        "interpreter": "heuristic_typed",
+        "interpreter": "compiler_only",
         "caps": [
           "crew_availability"
         ]

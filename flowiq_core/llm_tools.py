@@ -1,7 +1,7 @@
 """Herramientas estructuradas para LLM — validación server-side; sin código arbitrario.
 
-Sin API key: modo determinista (`/api/chat`, `/api/chat/tools`).
-Con OPENAI_API_KEY / ANTHROPIC_API_KEY: orquestación LLM real vía tools.
+Chat/agente requieren OPENAI_API_KEY o ANTHROPIC_API_KEY.
+Sin key o con fallo de red → ERROR explícito (sin fallback determinista).
 Los costos NUNCA los calcula el LLM — solo lee resultados del motor.
 """
 
@@ -216,15 +216,15 @@ class ToolRegistry:
 
 
 def provider_configured() -> dict:
+    has = bool(os.environ.get("OPENAI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY"))
     return {
         "openai": bool(os.environ.get("OPENAI_API_KEY")),
         "anthropic": bool(os.environ.get("ANTHROPIC_API_KEY")),
-        "mode": (
-            "llm_available"
-            if (os.environ.get("OPENAI_API_KEY") or os.environ.get("ANTHROPIC_API_KEY"))
-            else "deterministic_fallback"
+        "mode": "llm_available" if has else "ERROR_missing_key",
+        "note": (
+            "Las keys solo viven en el servidor. El navegador nunca las recibe. "
+            "Sin key el chat/agente responden ERROR (sin fallback)."
         ),
-        "note": "Las keys solo viven en el servidor. El navegador nunca las recibe.",
     }
 
 
@@ -511,50 +511,16 @@ def build_demo_handlers(bundle_scenario: dict) -> ToolRegistry:
 
 
 def orchestrate_deterministic(question: str, registry: ToolRegistry) -> dict:
-    """Sin proveedor: elige herramientas por palabras clave y responde con evidencia."""
-    q = question.lower()
-    calls: list[ToolCall] = []
-    if any(k in q for k in ("fuente", "dato", "adjunto")):
-        calls.append(ToolCall(name="get_source_status"))
-    if any(k in q for k in ("desvi", "oportun", "detect")):
-        calls.append(ToolCall(name="get_observed_deviations"))
-    if any(k in q for k in ("experi", "aplica")):
-        calls.append(ToolCall(name="search_experiences"))
-    if any(k in q for k in ("costo", "evalu", "mejor", "beneficio", "neto")):
-        calls.append(ToolCall(name="evaluate_alternative"))
-    if any(k in q for k in ("propon", "cambiar", "noche", "mantener", "estrateg")):
-        calls.append(ToolCall(name="parse_human_strategy", arguments={"hypothesis_text": question}))
-    if not calls:
-        calls.append(ToolCall(name="get_operational_context"))
-    results = [registry.run(c) for c in calls]
-    # respuesta legible, no JSON crudo
-    bits = []
-    for r in results:
-        if not r.get("ok"):
-            bits.append(f"{r.get('name')}: error {r.get('error')}")
-            continue
-        name = r["name"]
-        res = r["result"]
-        if name == "evaluate_alternative":
-            e = (res or {}).get("economics") or {}
-            bits.append(
-                f"Economía {e.get('replay_mode', 'prospectivo')}: neto {e.get('net_benefit')} USD "
-                f"(bruto {e.get('gross_saving')}, implementar {e.get('implement_cost')}). "
-                "Cifras del motor; ASSUMPTION de tarifas."
-            )
-        elif name == "parse_human_strategy":
-            bits.append(
-                f"Interpretación: {res.get('status')}. Cambio: {res.get('proposed_change')}. "
-                f"{'Requiere confirmación humana.' if res.get('requires_confirmation') else res.get('note', '')}"
-            )
-        else:
-            bits.append(f"{name}: {json.dumps(res, ensure_ascii=False)[:400]}")
+    """Deshabilitado: no hay fallback determinista. Usar orchestrate_llm."""
+    del question, registry
     return {
-        "mode": "deterministic_tools",
+        "mode": "ERROR",
         "provider": provider_configured(),
-        "tool_results": results,
-        "tools_used": [c.name for c in calls],
-        "answer": " ".join(bits)[:2500],
+        "llm_status": "ERROR",
+        "llm_error": "deterministic_fallback_removed",
+        "tool_results": [],
+        "tools_used": [],
+        "answer": "ERROR: fallback determinista eliminado. Configurá OPENAI_API_KEY o ANTHROPIC_API_KEY.",
     }
 
 
@@ -612,12 +578,14 @@ def _openai_chat(message: str, registry: ToolRegistry) -> dict:
                     }
                 )
     return {
-        "mode": "llm_openai",
+        "mode": "ERROR",
         "provider": provider_configured(),
         "model": model,
         "tools_used": tools_used,
         "tool_results": tool_results,
-        "answer": "Se alcanzó el límite de pasos de herramientas. Revisá tool_results.",
+        "llm_status": "ERROR",
+        "llm_error": "tool_step_limit",
+        "answer": "ERROR: se alcanzó el límite de pasos de herramientas. Sin fallback.",
     }
 
 
@@ -681,36 +649,47 @@ def _anthropic_chat(message: str, registry: ToolRegistry) -> dict:
                 )
             messages.append({"role": "user", "content": result_blocks})
     return {
-        "mode": "llm_anthropic",
+        "mode": "ERROR",
         "provider": provider_configured(),
         "model": model,
         "tools_used": tools_used,
         "tool_results": tool_results,
-        "answer": "Se alcanzó el límite de pasos de herramientas.",
+        "llm_status": "ERROR",
+        "llm_error": "tool_step_limit",
+        "answer": "ERROR: se alcanzó el límite de pasos de herramientas. Sin fallback.",
     }
 
 
 def orchestrate_llm(message: str, registry: ToolRegistry) -> dict:
-    """LLM real si hay key; si falla la red, error explícito (no fingir éxito)."""
+    """LLM real obligatorio aquí. Sin key o con error de red → ERROR (sin fallback)."""
     cfg = provider_configured()
     if cfg["mode"] != "llm_available":
-        out = orchestrate_deterministic(message, registry)
-        out["llm_status"] = "BLOCKED"
-        out["llm_block_reason"] = (
-            "Falta OPENAI_API_KEY o ANTHROPIC_API_KEY en el entorno del servidor. "
-            "Exportá la key y reiniciá uvicorn. El fallback determinista sigue activo."
-        )
-        return out
+        return {
+            "mode": "ERROR",
+            "provider": cfg,
+            "llm_status": "ERROR",
+            "llm_error": "missing_api_key",
+            "tools_used": [],
+            "tool_results": [],
+            "answer": "ERROR: falta OPENAI_API_KEY o ANTHROPIC_API_KEY. Sin fallback determinista.",
+        }
     try:
         if os.environ.get("OPENAI_API_KEY"):
             out = _openai_chat(message, registry)
         else:
             out = _anthropic_chat(message, registry)
-        out["llm_status"] = "OK"
+        if out.get("mode") == "ERROR" or out.get("llm_status") == "ERROR":
+            out["llm_status"] = "ERROR"
+        else:
+            out["llm_status"] = "OK"
         return out
     except Exception as e:  # noqa: BLE001
-        out = orchestrate_deterministic(message, registry)
-        out["llm_status"] = "ERROR_FALLBACK"
-        out["llm_error"] = str(e)
-        out["mode"] = "deterministic_tools_after_llm_error"
-        return out
+        return {
+            "mode": "ERROR",
+            "provider": cfg,
+            "llm_status": "ERROR",
+            "llm_error": str(e),
+            "tools_used": [],
+            "tool_results": [],
+            "answer": f"ERROR: fallo de red/LLM ({e}). Sin fallback.",
+        }

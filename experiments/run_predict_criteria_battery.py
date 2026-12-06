@@ -151,7 +151,7 @@ def run_case(case: dict) -> dict:
             },
         }
 
-    # criteria interpret (sin LLM en batería masiva; LLM smoke aparte)
+    # criteria interpret: prefer_llm=False = compiler_only explícito (no fallback post-error)
     interpreted = interpret_human_strategy(
         case["text"],
         scenario=sc,

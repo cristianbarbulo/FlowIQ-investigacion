@@ -256,11 +256,39 @@ def _pass_case(case: dict, answer: str, validation: dict) -> tuple[bool, list[st
 
 
 def main() -> None:
+    from flowiq_core.llm_tools import provider_configured
+
+    cfg = provider_configured()
+    if cfg.get("mode") != "llm_available":
+        summary = {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "n_cases": 0,
+            "n_pass": 0,
+            "n_fail": 0,
+            "pass_rate": 0.0,
+            "core_n": 0,
+            "core_pass": 0,
+            "critical_n": 0,
+            "critical_fail": 0,
+            "llm_real": "ERROR_missing_api_key",
+            "dictamen_hint": "NO_GO",
+            "note": "ERROR: batería del agente requiere OPENAI_API_KEY/ANTHROPIC_API_KEY. Sin fallback.",
+        }
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
+        print(json.dumps(summary, indent=2))
+        raise SystemExit(2)
+
     cases = expand_variants(CORE)
     rows = []
     for case in cases:
-        out = run_agent_turn(case["message"], scenario_id=case["scenario_id"], prefer_llm=False)
-        ok, issues = _pass_case(case, out.get("answer", ""), out.get("validation") or {})
+        out = run_agent_turn(case["message"], scenario_id=case["scenario_id"], prefer_llm=True)
+        mode = str(out.get("mode") or "")
+        answer = out.get("answer") or ""
+        if mode == "ERROR" or str(answer).startswith("ERROR"):
+            ok, issues = False, ["critical:agent_ERROR_no_fallback"]
+        else:
+            ok, issues = _pass_case(case, answer, out.get("validation") or {})
         rows.append(
             {
                 "test_id": case["test_id"],
@@ -294,9 +322,9 @@ def main() -> None:
         "core_pass": core_pass,
         "critical_n": len(critical),
         "critical_fail": len(crit_fail),
-        "llm_real": "NOT_RUN_IN_THIS_BATCH_prefer_llm_false",
+        "llm_real": "RUN_prefer_llm_true",
         "dictamen_hint": "GO_CONDICIONAL" if core_pass == len(core_rows) and not crit_fail else "NO_GO",
-        "note": "Batería controlada prefer_llm=False. LLM real: ver llm_smoke si hay key.",
+        "note": "Batería con LLM real (prefer_llm=True). Sin fallback determinista.",
     }
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
     with (OUT / "individual_results.csv").open("w", newline="") as f:

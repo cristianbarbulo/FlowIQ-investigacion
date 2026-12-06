@@ -137,7 +137,7 @@ function MetricsTable({
           >
             {after.last_solver_status} · {after.solver_optimal}/{after.solver_calls}
           </td>
-          <td className="py-1 pl-2 text-right text-slate-400">{after.solver_fallback > 0 ? `${after.solver_fallback} fallback` : "—"}</td>
+          <td className="py-1 pl-2 text-right text-slate-400">{after.solver_fallback > 0 ? `${after.solver_fallback} sin óptimo` : "—"}</td>
         </tr>
       </tbody>
     </table>

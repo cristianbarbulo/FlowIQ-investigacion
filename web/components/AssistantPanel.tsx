@@ -25,13 +25,10 @@ const QUICK = [
 type Tab = "chat" | "campo" | "aprendizaje";
 
 function modeLabel(mode: string): string {
-  if (mode.includes("deterministic") || mode.includes("validation") || mode.includes("facts")) {
-    return "respuesta verificada";
-  }
-  if (mode.includes("llm") || mode.includes("investigator")) {
-    return "asistente con evidencias";
-  }
-  return "verificado";
+  if (mode === "ERROR" || mode.startsWith("ERROR")) return "ERROR";
+  if (mode === "security_block") return "bloqueo de seguridad";
+  if (mode.includes("llm") || mode.includes("investigator")) return "LLM investigador";
+  return mode || "desconocido";
 }
 
 function ExperienceCard({ body }: { body: Record<string, unknown> }) {
@@ -126,13 +123,15 @@ function Chat({ scenarioId }: { scenarioId: string }) {
         cards.find((c) => c.type === "experiences" || c.type === "economics") || null;
       setPendingCard(proposal || null);
       if (confirm) setPendingCard(null);
+      const mode = String(r.mode || "");
+      const isErr = mode === "ERROR" || mode.startsWith("ERROR") || String(r.answer || "").startsWith("ERROR");
       setMsgs((m) => [
         ...m,
         {
-          role: "assistant",
-          text: r.answer || "Sin respuesta del motor.",
-          meta: modeLabel(String(r.mode || "")),
-          card: display,
+          role: isErr ? "error" : "assistant",
+          text: r.answer || "ERROR: sin respuesta del LLM.",
+          meta: modeLabel(mode),
+          card: isErr ? null : display,
         },
       ]);
     } catch (e) {
@@ -186,8 +185,14 @@ function Chat({ scenarioId }: { scenarioId: string }) {
               {m.card?.type === "economics" && m.card.body != null ? (
                 <EconomicsCard body={m.card.body as Record<string, unknown>} />
               ) : null}
-              {m.meta && m.role === "assistant" && (
-                <div className="mt-2 text-[10.5px] tracking-wide text-slate-400">{m.meta}</div>
+              {m.meta && (
+                <div
+                  className={`mt-2 text-[10.5px] tracking-wide ${
+                    m.role === "error" ? "font-semibold text-red-600" : "text-slate-400"
+                  }`}
+                >
+                  {m.meta}
+                </div>
               )}
             </div>
           </div>
