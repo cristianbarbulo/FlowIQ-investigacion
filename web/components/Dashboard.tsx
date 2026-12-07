@@ -18,7 +18,6 @@ import Header from "./Header";
 import KpiStrip from "./KpiStrip";
 import SourcesPanel from "./SourcesPanel";
 import OpportunityPanel from "./OpportunityPanel";
-import AssistantPanel from "./AssistantPanel";
 import ResearchStrip from "./ResearchStrip";
 import CriteriaComparator from "./CriteriaComparator";
 import FlowGuide from "./FlowGuide";
@@ -171,15 +170,11 @@ export default function Dashboard() {
       <main className="mx-auto w-full max-w-[1180px] flex-1 space-y-8 px-3 py-4 pb-20 sm:px-4">
         <FlowGuide />
 
-        <nav
-          className="flex flex-wrap gap-2 text-[12px]"
-          aria-label="Ir a sección"
-        >
+        <nav className="flex flex-wrap gap-2 text-[12px]" aria-label="Ir a sección">
           {[
             { href: "#paso-datos", label: "1 · Datos" },
             { href: "#paso-diagnostico", label: "2 · Diagnóstico" },
             { href: "#paso-criterio", label: "3 · Criterio" },
-            { href: "#paso-asistente", label: "4 · Asistente" },
             { href: "#paso-investigacion", label: "Investigación" },
           ].map((l) => (
             <a
@@ -195,8 +190,8 @@ export default function Dashboard() {
         <StepSection
           id="paso-datos"
           step="1"
-          title="Datos y fuentes"
-          subtitle="Ya cargados desde el bundle de laboratorio — abrí cada fuente para ver si es real, simulada o supuesto."
+          title="Datos del laboratorio"
+          subtitle="Ya cargados al arrancar. Acá solo se consultan: no hay botón de subir archivo."
         >
           <SourcesPanel sources={sources} sourcesError={sourcesError} meta={meta} detail={detail} />
         </StepSection>
@@ -243,25 +238,10 @@ export default function Dashboard() {
         <StepSection
           id="paso-criterio"
           step="3"
-          title="Criterio humano y comparación"
-          subtitle="Escribí la estrategia, interpretá, confirmá y evaluá. Acá está el flujo principal de inteligencia colectiva."
+          title="Tu criterio → evaluación"
+          subtitle="Acá es donde «cargás» tu propuesta: texto en español → Interpretar → Confirmar. El resto de datos ya estaba en el Paso 1."
         >
           <CriteriaComparator key={`crit-${scenarioId}-${nonce}`} scenarioId={scenarioId} />
-        </StepSection>
-
-        <StepSection
-          id="paso-asistente"
-          step="4"
-          title="Asistente (LLM investigador)"
-          subtitle="Preguntas sobre fuentes, economía y experiencias. Si falla, muestra ERROR — sin fallback."
-        >
-          {detail && !loadingScenario && !scenarioError ? (
-            <AssistantPanel key={`a-${panelKey}`} scenarioId={scenarioId} detail={detail} decisions={decisions} />
-          ) : (
-            <Panel className="items-center justify-center py-8">
-              <span className="text-[12px] text-slate-500">El asistente aparece cuando el escenario está listo.</span>
-            </Panel>
-          )}
         </StepSection>
 
         <div id="paso-investigacion" className="scroll-mt-24 space-y-2">

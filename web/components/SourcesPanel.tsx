@@ -74,11 +74,23 @@ export default function SourcesPanel({
   return (
     <Panel className="min-w-0">
       <PanelHeader
-        title="Paquete de datos del laboratorio"
-        sub="Precargado al arrancar la API · no se sube archivo desde esta pantalla"
+        title="Inventario de datos (solo lectura)"
+        sub="Origen: demo/precomputed/demo_bundle.json vía API · tu único input libre está en el Paso 3"
       />
       <div className="scroll-thin max-h-[560px] overflow-y-auto sm:max-h-none">
-        <Block title="Fuentes" right={<span className="tnum text-[11px] text-slate-400">{sources.length}</span>}>
+        <div className="border-b border-slate-100 px-3 py-2.5 text-[12px] leading-relaxed text-slate-600">
+          <p className="font-medium text-slate-800">¿Qué «cargamos» en esta demo?</p>
+          <ul className="mt-1 list-inside list-disc space-y-0.5">
+            <li>
+              <span className="font-medium text-slate-700">Automático:</span> fuentes de abajo (reales + simuladas +
+              tarifas) al iniciar la API.
+            </li>
+            <li>
+              <span className="font-medium text-slate-700">Vos:</span> solo el criterio en español del Paso 3 (no Excel).
+            </li>
+          </ul>
+        </div>
+        <Block title="Fuentes del paquete" right={<span className="tnum text-[11px] text-slate-400">{sources.length}</span>}>
           {sourcesError ? (
             <ErrorNote message={`No se pudieron cargar las fuentes: ${sourcesError}`} />
           ) : (

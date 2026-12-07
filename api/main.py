@@ -376,6 +376,10 @@ class CustomStrategyIn(BaseModel):
     prefer_llm: bool = True
 
 
+# Cache de propuestas interpretadas (lab in-memory) para confirmar sin re-llamar al LLM.
+_CRITERIA_PROPOSAL_CACHE: dict[str, dict] = {}
+
+
 @app.post("/api/criteria/custom")
 def criteria_custom(body: CustomStrategyIn) -> dict:
     """Criterio humano abierto → LLM investigador (si hay key) + Engine tipado → OR-Tools/SimPy.
@@ -404,7 +408,19 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
     scenario = b["scenarios"][body.scenario_id]
     predict = predict_snapshot(scenario)
 
-    interpreted = interpret_human_strategy(text, scenario=scenario, prefer_llm=body.prefer_llm)
+    # Confirmación: reutilizar la interpretación ya validada (mismo hash). No re-interpretar con LLM.
+    if body.confirm and body.proposal_hash and body.proposal_hash in _CRITERIA_PROPOSAL_CACHE:
+        interpreted = _CRITERIA_PROPOSAL_CACHE[body.proposal_hash]
+    else:
+        interpreted = interpret_human_strategy(text, scenario=scenario, prefer_llm=body.prefer_llm)
+        h = interpreted.get("hash")
+        if h and interpreted.get("status") != "ERROR":
+            _CRITERIA_PROPOSAL_CACHE[str(h)] = interpreted
+            # límite blando de memoria lab
+            if len(_CRITERIA_PROPOSAL_CACHE) > 64:
+                oldest = next(iter(_CRITERIA_PROPOSAL_CACHE))
+                _CRITERIA_PROPOSAL_CACHE.pop(oldest, None)
+
     compiled = interpreted.get("compiled") or {}
     validation = interpreted.get("validation") or {}
     kind = interpreted.get("interpretation_kind")
@@ -458,9 +474,7 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
             base["clarifying_questions"] = list(base["clarifying_questions"]) + [
                 f"Predict sugiere: {(predict['top_risk'] or {}).get('recommended_human_prompt')}"
             ]
-        base["agent_hint"] = (
-            "Podés responder las preguntas en este mismo cuadro o continuar en el asistente."
-        )
+        base["agent_hint"] = "Respondé las preguntas reformulando el texto en este mismo cuadro y volvé a Interpretar."
         return base
 
     if compiled.get("status") in ("UNSUPPORTED",) or kind == "unsupported":
@@ -487,7 +501,10 @@ def criteria_custom(body: CustomStrategyIn) -> dict:
         return base
 
     if body.proposal_hash and interpreted.get("hash") and body.proposal_hash != interpreted.get("hash"):
-        raise HTTPException(409, "proposal_hash_mismatch: la propuesta cambió; reinterpretá")
+        raise HTTPException(
+            409,
+            "proposal_hash_mismatch: la propuesta cambió; volvé a Interpretar y confirmá de nuevo",
+        )
 
     eval_out = evaluate_strategy_set(
         [text],

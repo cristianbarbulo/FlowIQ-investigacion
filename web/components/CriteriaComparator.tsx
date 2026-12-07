@@ -62,6 +62,7 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
       });
       if (!r.ok) throw new Error(await r.text());
       const data = await r.json();
+      setErr(null);
       if (confirm) {
         setResult(data);
         setDraft(data);
@@ -88,8 +89,8 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
         Criterio humano abierto · LLM investigador + Engineering Engine
       </p>
       <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600">
-        1) Escribí la estrategia → 2) Interpretar → 3) si pide aclaración, reformulá → 4) Confirmar para evaluar con
-        OR-Tools/SimPy. Si el LLM falla verás ERROR (sin fallback).
+        Acá cargás tu criterio (texto). Flujo: escribir → Interpretar → aclarar si hace falta → Confirmar. El motor
+        OR-Tools/SimPy da el resultado. Si el LLM falla: ERROR (sin inventar).
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <textarea
