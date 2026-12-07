@@ -10,8 +10,8 @@ export default function FlowGuide() {
         Un caso — datos directos
       </h2>
       <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-        Elegí escenario (A/B/C), perfil y números: descarga día/noche, posiciones, escalón, stock, congestión,
-        ventana de cuadrilla. Un botón Evaluar. Sin chat ni texto libre.
+        Elegí escenario y perfil: se cargan solos los parámetros de ese criterio y se evalúa con OR-Tools/SimPy.
+        Podés retocar los números y volver a Evaluar. No es una red neuronal: son perfiles tipados + optimizador.
       </p>
     </section>
   );

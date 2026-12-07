@@ -87,6 +87,31 @@ export const api = {
     request<SharingPreview>(`/api/sharing/preview?scenario_id=${encodeURIComponent(id)}`, { method: "POST" }),
   criteriaProfiles: () =>
     request<{ classification: string; disclaimer: string; profiles: CriteriaProfile[] }>("/api/criteria/profiles"),
+  criteriaRecommend: (scenario_id: string, profile_id: string) =>
+    request<{
+      scenario_id: string;
+      profile_id: string;
+      label: string;
+      primary_objective: string;
+      classification: string;
+      proposed_change: Record<string, unknown>;
+      case_params: {
+        unload_h: number;
+        unload_night_h?: number | null;
+        discharge_positions?: number;
+        stagger_min_gap_h?: number | null;
+        inventory_safety_stages?: number | null;
+        congestion_per_truck_h?: number | null;
+        crew_window_start_h?: number | null;
+        crew_window_end_h?: number | null;
+        crew_window_positions?: number | null;
+      };
+      reasoning_steps: string[];
+      rationale_style: string;
+      note?: string;
+    }>(
+      `/api/criteria/recommend?scenario_id=${encodeURIComponent(scenario_id)}&profile_id=${encodeURIComponent(profile_id)}`,
+    ),
   criteriaCompare: (id: string) =>
     request<CriteriaCompare>(`/api/criteria/compare/${encodeURIComponent(id)}`),
   criteriaCompareLive: (scenario_id: string, profile_ids?: string[], primary_objective_override?: string) =>

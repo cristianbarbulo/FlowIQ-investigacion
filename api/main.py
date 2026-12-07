@@ -865,6 +865,60 @@ def criteria_profiles() -> dict:
             "hard": "Inventario negativo, sobrellenado, inadmisibles — no negociables",
             "soft": "Pesos de continuidad/costo/cumplimiento y umbrales de acción — preferencias autorizadas",
         },
+        "decision_engine": "criterion_profiles+OR-Tools+SimPy",
+        "note": "No es una red neuronal: cada perfil propone parámetros tipados y el optimizador evalúa.",
+    }
+
+
+@app.get("/api/criteria/recommend")
+def criteria_recommend(scenario_id: str, profile_id: str) -> dict:
+    """Devuelve parámetros de caso que el perfil cargaría (para el formulario directo)."""
+    try:
+        from experiments.run_lab_v3 import T_DIAG, build_memory, observe
+        from experiments.scenarios_v2 import scenario as lab_scenario
+        from flowiq_core.criteria import (
+            profile_operational_levers,
+            propose_for_profile,
+            simulated_profiles,
+        )
+        from flowiq_core.improvement import apply_opportunity
+        from simulation.world import OperationalBelief
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(503, f"motor no disponible: {exc}") from exc
+
+    b = _bundle()
+    if scenario_id not in b["scenarios"]:
+        raise HTTPException(404, "escenario desconocido")
+    profiles = {p.profile_id: p for p in simulated_profiles()}
+    if profile_id not in profiles:
+        raise HTTPException(404, "perfil desconocido")
+    p = profiles[profile_id]
+    lab_id = int(b["scenarios"][scenario_id]["lab_scenario_id"])
+    sc = lab_scenario(lab_id)
+    belief0 = OperationalBelief(unload_h=0.5)
+    memory = build_memory()
+    sim = observe(sc, belief0)
+    obs = sim.observations_as_of(T_DIAG)
+    opp, reasoning = propose_for_profile(p, obs, belief0, memory)
+    belief1 = apply_opportunity(belief0, opp)
+    levers = profile_operational_levers(p)
+    params = {
+        "unload_h": belief1.unload_h,
+        "unload_night_h": belief1.unload_night_h,
+        **levers,
+    }
+    return {
+        "scenario_id": scenario_id,
+        "profile_id": profile_id,
+        "label": p.label,
+        "primary_objective": p.primary_objective,
+        "classification": opp.classification,
+        "proposed_change": dict(opp.proposed_change or {}),
+        "case_params": params,
+        "reasoning_steps": reasoning.get("steps", []),
+        "rationale_style": p.rationale_style,
+        "decision_engine": "criterion_profiles+OR-Tools+SimPy",
+        "note": "Completá/ajustá estos números y Evaluar. No es red neuronal.",
     }
 
 

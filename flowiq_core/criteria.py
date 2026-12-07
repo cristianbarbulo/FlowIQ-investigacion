@@ -66,6 +66,85 @@ class CriterionProfile:
         return d
 
 
+def profile_operational_levers(profile: CriterionProfile) -> dict[str, Any]:
+    """Palancas operativas tipadas según el objetivo del perfil (datos directos).
+
+    Complementan unload día/noche: sin esto, varios perfiles colapsan al mismo
+    costo cuando solo cambia el sesgo de unload bajo el mismo night model.
+    """
+    if profile.profile_id == "sim_continuity":
+        return {
+            "discharge_positions": 2,
+            "stagger_min_gap_h": None,
+            "inventory_safety_stages": 1.0,
+            "congestion_per_truck_h": None,
+            "crew_window_start_h": 24.0,
+            "crew_window_end_h": 28.0,
+            "crew_window_positions": 1,
+        }
+    if profile.profile_id == "sim_cost":
+        return {
+            "discharge_positions": 2,
+            "stagger_min_gap_h": 0.75,
+            "inventory_safety_stages": None,
+            "congestion_per_truck_h": 0.15,
+            "crew_window_start_h": None,
+            "crew_window_end_h": None,
+            "crew_window_positions": None,
+        }
+    if profile.profile_id == "sim_conservative":
+        return {
+            "discharge_positions": 2,
+            "stagger_min_gap_h": None,
+            "inventory_safety_stages": None,
+            "congestion_per_truck_h": None,
+            "crew_window_start_h": None,
+            "crew_window_end_h": None,
+            "crew_window_positions": None,
+        }
+    # explorer
+    return {
+        "discharge_positions": 3,
+        "stagger_min_gap_h": 0.25,
+        "inventory_safety_stages": 2.0,
+        "congestion_per_truck_h": 0.25,
+        "crew_window_start_h": 24.0,
+        "crew_window_end_h": 28.0,
+        "crew_window_positions": 1,
+    }
+
+
+def belief_from_profile_case(
+    base: OperationalBelief,
+    unload_h: float,
+    unload_night_h: float | None,
+    levers: dict[str, Any],
+) -> OperationalBelief:
+    crew = []
+    if (
+        levers.get("crew_window_start_h") is not None
+        and levers.get("crew_window_end_h") is not None
+        and levers.get("crew_window_positions") is not None
+    ):
+        crew = [
+            (
+                float(levers["crew_window_start_h"]),
+                float(levers["crew_window_end_h"]),
+                int(levers["crew_window_positions"]),
+            )
+        ]
+    return OperationalBelief(
+        unload_h=float(unload_h),
+        unload_night_h=None if unload_night_h is None else float(unload_night_h),
+        discharge_positions=int(levers.get("discharge_positions") or base.discharge_positions or 2),
+        stagger_min_gap_h=levers.get("stagger_min_gap_h"),
+        inventory_safety_stages=levers.get("inventory_safety_stages"),
+        congestion_per_truck_h=levers.get("congestion_per_truck_h"),
+        crew_capacity_windows=crew,
+        notes=base.notes,
+    )
+
+
 def simulated_profiles() -> list[CriterionProfile]:
     """Tres perfiles simulados con criterios distintos sobre el mismo problema."""
     return [

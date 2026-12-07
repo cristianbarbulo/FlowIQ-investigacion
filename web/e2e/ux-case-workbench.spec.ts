@@ -15,7 +15,7 @@ test.describe("UX caso único — datos directos", () => {
     await expect(page.getByTestId("case-params")).toBeVisible();
     await expect(page.getByTestId("case-evaluate")).toBeVisible();
     await expect(page.locator("body")).toContainText("Beneficio neto evaluado");
-    await expect(page.locator("body")).toContainText("Inteligencia colectiva");
+    await expect(page.getByTestId("case-profiles")).toBeVisible();
   });
 
   test("evaluar noche 1.15 vs 4 cambia neto y costo", async ({ page }) => {
