@@ -65,6 +65,7 @@ def _metrics_dict(m, *, implement_cost: float, horizon_h: float, extra: dict | N
         "stages_pending": m.stages_pending,
         "set_idle_h": m.set_idle_h,
         "set_interrupt_h": m.set_interrupt_h,
+        "truck_wait_h": m.truck_wait_h,
         "mean_obs_unload_h": m.mean_obs_unload_h,
         "inadmissible": m.inadmissible,
         "mass_error_t": m.mass_balance_error_t,

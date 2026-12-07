@@ -35,7 +35,7 @@ function changeLines(preview: Record<string, unknown> | null | undefined): strin
   });
 }
 
-function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
+export function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
   const [text, setText] = useState(
     "Durante el cambio de cuadrilla una sola posición, escalonar llegadas y aumentar el stock preventivo",
   );

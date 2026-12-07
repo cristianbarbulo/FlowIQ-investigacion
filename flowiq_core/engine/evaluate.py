@@ -38,6 +38,27 @@ def _metrics(m, implement: float = 0.0) -> dict:
     }
 
 
+def _unload_belief_differs(before: OperationalBelief, after: OperationalBelief) -> bool:
+    return before.unload_h != after.unload_h or before.unload_night_h != after.unload_night_h
+
+
+def effective_intervention_t(
+    before: OperationalBelief,
+    after: OperationalBelief,
+    t_diag: float = 36.0,
+) -> tuple[float, str]:
+    """Unload calibration is inert if applied only after late t_diag in this lab.
+
+    Physical unload comes from TrueWorld; believed unload only changes planning
+    (coverage_gap / cycle). On lab scenarios, switching unload after t≈6 does not
+    move stages/cost. Operative counterfactual uses t=0 so the model change is real.
+    Operational levers (crew/stagger/inventory/positions) keep mid-horizon t_diag.
+    """
+    if _unload_belief_differs(before, after):
+        return 0.0, "operative_counterfactual_unload_from_t0"
+    return float(t_diag), "prospective_operational_lever_at_tdiag"
+
+
 def run_belief_pair(
     before: OperationalBelief,
     after: OperationalBelief,
@@ -55,6 +76,7 @@ def run_belief_pair(
         congestion_per_truck_h=0.35,
     )
     cfg = Config(horizon_h=72.0, n_trucks=8)
+    t_eff, mode = effective_intervention_t(before, after, t_diag=t_diag)
 
     def _run(b0: OperationalBelief, b1: OperationalBelief, impl: float) -> dict:
         # policy_ortools: CP-SAT recibe déficits derivados del belief (coverage_gap)
@@ -66,7 +88,7 @@ def run_belief_pair(
             [],
             seed=seed,
             policy=policy_ortools,
-            belief_change_at=(t_diag, b1),
+            belief_change_at=(t_eff, b1),
         )
         m = sim.run()
         out = _metrics(m, impl)
@@ -76,6 +98,8 @@ def run_belief_pair(
         out["solver_fallback"] = int(m.solver_fallback)
         out["last_solver_status"] = m.last_solver_status
         out["policy"] = "policy_ortools"
+        out["t_change"] = t_eff
+        out["evaluation_mode"] = mode
         return out
 
     before_m = _run(before, before, 0.0)
@@ -114,6 +138,18 @@ def run_belief_pair(
         "after": after_m,
         "economics": econ,
         "evaluation_horizon": "prospective_belief_change_at",
+        "t_change": t_eff,
+        "evaluation_mode": mode,
+        "audit": {
+            "requested_t_diag": t_diag,
+            "effective_t_change": t_eff,
+            "reason": (
+                "Unload belief after late t_diag does not change stages/cost in this lab; "
+                "applied from t=0 as operative counterfactual."
+                if mode.startswith("operative_counterfactual")
+                else "Operational levers evaluated at diagnosis time."
+            ),
+        },
     }
 
 

@@ -7,12 +7,11 @@ export default function FlowGuide() {
       data-testid="flow-guide"
     >
       <h2 className="font-[family-name:var(--font-display)] text-[16px] font-semibold tracking-tight text-petrol-950">
-        Un caso, un lugar, un resultado
+        Un caso — datos directos
       </h2>
       <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-        1) Elegí escenario arriba (A/B/C). 2) En el panel de abajo elegí perfil de ingeniero y horas de descarga día/noche.
-        3) Tocá <span className="font-semibold text-petrol-900">Evaluar caso</span>. Los datos del lab ya vienen
-        cargados — no hay upload.
+        Elegí escenario (A/B/C), perfil y números: descarga día/noche, posiciones, escalón, stock, congestión,
+        ventana de cuadrilla. Un botón Evaluar. Sin chat ni texto libre.
       </p>
     </section>
   );

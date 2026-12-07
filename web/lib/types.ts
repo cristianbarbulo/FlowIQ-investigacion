@@ -99,6 +99,7 @@ export interface RunMetrics {
   stages_pending: number;
   set_idle_h: number;
   set_interrupt_h: number;
+  truck_wait_h?: number;
   mean_obs_unload_h: number;
   inadmissible: number;
   mass_error_t: number;
@@ -204,6 +205,9 @@ export interface EvaluationRun {
   economics: Economics;
   solver: SolverInfo;
   provenance: string;
+  evaluation_mode?: string;
+  t_change?: number;
+  audit?: Record<string, unknown>;
 }
 
 export type DecisionAction = "approve_experimental" | "reject" | "request_info" | "keep_model";

@@ -33,6 +33,7 @@ export default function Dashboard() {
   const [researchError, setResearchError] = useState<string | null>(null);
 
   const [detail, setDetail] = useState<ScenarioDetail | null>(null);
+  const [experiences, setExperiences] = useState<Experience[]>([]);
   const [loadingScenario, setLoadingScenario] = useState(true);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   const [evalRun, setEvalRun] = useState<EvaluationRun | null>(null);
@@ -75,13 +76,11 @@ export default function Dashboard() {
     setLoadingScenario(true);
     setScenarioError(null);
     setEvalRun(null);
-    Promise.all([
-      api.scenario(scenarioId),
-      api.experiences(scenarioId).catch(() => [] as Experience[]),
-    ])
-      .then(([d]) => {
+    Promise.all([api.scenario(scenarioId), api.experiences(scenarioId).catch(() => [] as Experience[])])
+      .then(([d, ex]) => {
         if (!alive) return;
         setDetail(d);
+        setExperiences(ex);
       })
       .catch((e) => {
         if (!alive) return;
@@ -112,7 +111,7 @@ export default function Dashboard() {
 
       <KpiStrip detail={loadingScenario ? null : detail} evalRun={evalRun} />
 
-      <main className="mx-auto w-full max-w-[920px] flex-1 space-y-5 px-3 py-4 pb-16 sm:px-4">
+      <main className="mx-auto w-full max-w-[980px] flex-1 space-y-5 px-3 py-4 pb-16 sm:px-4">
         <FlowGuide />
 
         {scenarioError ? (
@@ -136,6 +135,7 @@ export default function Dashboard() {
             scenarioId={scenarioId}
             detail={detail}
             sources={sources}
+            experiences={experiences}
             onEvalRun={onEvalRun}
           />
         )}

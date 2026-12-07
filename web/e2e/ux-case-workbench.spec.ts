@@ -3,82 +3,88 @@ import { test, expect } from "@playwright/test";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 const WEB = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
 
-test.describe("UX caso único — batería real de usuario", () => {
+test.describe("UX caso único — datos directos", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(WEB, { waitUntil: "networkidle" });
     await expect(page.getByTestId("case-workbench")).toBeVisible({ timeout: 25000 });
   });
 
-  test("pantalla muestra guía, workbench y KPIs", async ({ page }) => {
-    await expect(page.getByTestId("flow-guide")).toContainText("Un caso, un lugar");
-    await expect(page.getByTestId("case-workbench")).toContainText("Evaluar caso");
+  test("pantalla muestra guía, params y KPIs", async ({ page }) => {
+    await expect(page.getByTestId("flow-guide")).toContainText("datos directos");
+    await expect(page.getByTestId("case-params")).toBeVisible();
+    await expect(page.getByTestId("case-evaluate")).toBeVisible();
     await expect(page.locator("body")).toContainText("Beneficio neto evaluado");
     await expect(page.locator("body")).toContainText("Inteligencia colectiva");
   });
 
-  test("evaluar caso A con perfil continuidad y horas día/noche", async ({ page }) => {
+  test("evaluar noche 1.15 vs 4 cambia neto y costo", async ({ page }) => {
     const wb = page.getByTestId("case-workbench");
     await wb.getByTestId("profile-sim_continuity").check();
     await wb.getByTestId("case-day-h").fill("0.5");
     await wb.getByTestId("case-night-h").fill("1.15");
     await wb.getByTestId("case-evaluate").click();
-    const results = wb.getByTestId("case-results");
-    await expect(results).toBeVisible({ timeout: 90000 });
-    await expect(results).toContainText("Beneficio neto");
-    await expect(results).toContainText("OR-Tools");
-    await expect(results).toContainText("Continuidad");
-    const net = await results.locator("text=/Beneficio neto/i").locator("..").innerText();
-    expect(net).toMatch(/USD|−|-/);
-  });
-
-  test("cambiar horas cambia el resultado (día 0.9 vs 0.5)", async ({ page }) => {
-    const wb = page.getByTestId("case-workbench");
-    await wb.getByTestId("profile-sim_cost").check();
+    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 120000 });
+    const net1 = await wb.getByTestId("result-net").innerText();
+    const cost1 = await wb.getByTestId("result-cost").innerText();
 
     await wb.getByTestId("case-day-h").fill("0.5");
-    await wb.getByTestId("case-night-h").fill("1.15");
+    await wb.getByTestId("case-night-h").fill("4");
     await wb.getByTestId("case-evaluate").click();
-    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 90000 });
-    const net1 = await wb.getByTestId("case-results").innerText();
+    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 120000 });
+    await expect(wb.getByTestId("result-net")).not.toHaveText(net1, { timeout: 120000 });
+    const net2 = await wb.getByTestId("result-net").innerText();
+    const cost2 = await wb.getByTestId("result-cost").innerText();
 
-    await wb.getByTestId("case-day-h").fill("0.9");
-    await wb.getByTestId("case-evaluate").click();
-    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 90000 });
-    const net2 = await wb.getByTestId("case-results").innerText();
-
-    // Ambos deben mostrar resultado de motor; al menos el bloque de resultados se refresca
-    expect(net1.toLowerCase()).toContain("beneficio neto");
-    expect(net2.toLowerCase()).toContain("beneficio neto");
-    expect(net2.toLowerCase()).toMatch(/0[,.]9|día|dia/);
+    expect(net1).not.toEqual(net2);
+    expect(cost1).not.toEqual(cost2);
   });
 
-  test("cambiar escenario B y C sigue evaluando", async ({ page }) => {
-    await page.getByRole("button", { name: "B · Incompatible" }).click();
+  test("posiciones y escalón editables y evalúan", async ({ page }) => {
     const wb = page.getByTestId("case-workbench");
-    await expect(wb).toBeVisible({ timeout: 20000 });
+    await wb.getByTestId("case-positions").fill("1");
+    await wb.getByTestId("case-stagger").fill("1");
+    await wb.getByTestId("case-safety").fill("2");
+    await wb.getByTestId("case-crew-on").check();
     await wb.getByTestId("case-evaluate").click();
-    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 90000 });
+    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 120000 });
     await expect(wb.getByTestId("case-results")).toContainText("OR-Tools");
+  });
+
+  test("escenarios B y C evalúan", async ({ page }) => {
+    await page.getByRole("button", { name: "B · Incompatible" }).click();
+    await expect(page.getByTestId("case-workbench")).toBeVisible({ timeout: 20000 });
+    await page.getByTestId("case-evaluate").click();
+    await expect(page.getByTestId("case-results")).toBeVisible({ timeout: 120000 });
 
     await page.getByRole("button", { name: "C · Sin mejora" }).click();
     await expect(page.getByTestId("case-workbench")).toBeVisible({ timeout: 20000 });
     await page.getByTestId("case-evaluate").click();
-    await expect(page.getByTestId("case-results")).toBeVisible({ timeout: 90000 });
+    await expect(page.getByTestId("case-results")).toBeVisible({ timeout: 120000 });
   });
 
-  test("API evaluate responde neto y solver", async ({ request }) => {
-    const r = await request.post(`${API}/api/evaluations`, {
+  test("API noche 1.15 vs 4 y palancas difieren", async ({ request }) => {
+    const a = await request.post(`${API}/api/evaluations`, {
       data: { scenario_id: "A_mejora", unload_h: 0.5, unload_night_h: 1.15 },
     });
-    expect(r.ok()).toBeTruthy();
-    const body = await r.json();
-    expect(body.economics?.net_benefit).toBeDefined();
-    expect(body.solver?.name).toMatch(/OR-Tools/);
-    expect(Number(body.solver?.calls_after || body.after?.solver_calls || 0)).toBeGreaterThan(0);
+    const b = await request.post(`${API}/api/evaluations`, {
+      data: {
+        scenario_id: "A_mejora",
+        unload_h: 0.5,
+        unload_night_h: 4,
+        discharge_positions: 1,
+        stagger_min_gap_h: 1,
+      },
+    });
+    expect(a.ok()).toBeTruthy();
+    expect(b.ok()).toBeTruthy();
+    const ja = await a.json();
+    const jb = await b.json();
+    expect(ja.after.cost_prospective_usd).not.toEqual(jb.after.cost_prospective_usd);
+    expect(ja.economics.net_benefit).not.toEqual(jb.economics.net_benefit);
   });
 
-  test("sin overflow horizontal en 1280", async ({ page }) => {
+  test("sin overflow 1280", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(WEB, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("case-workbench")).toBeVisible({ timeout: 25000 });

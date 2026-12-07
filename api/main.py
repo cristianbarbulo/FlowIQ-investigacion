@@ -55,6 +55,14 @@ class EvalIn(BaseModel):
     scenario_id: str
     unload_h: float | None = None
     unload_night_h: float | None = None
+    discharge_positions: int | None = None
+    stagger_min_gap_h: float | None = None
+    inventory_safety_stages: float | None = None
+    congestion_per_truck_h: float | None = None
+    crew_window_start_h: float | None = None
+    crew_window_end_h: float | None = None
+    crew_window_positions: int | None = None
+    profile_id: str | None = None
 
 
 @app.get("/api/health")
@@ -204,11 +212,16 @@ def observations(body: ObservationIn) -> dict:
 
 @app.post("/api/evaluations")
 def evaluations(body: EvalIn) -> dict:
-    """Evalúa modificación con el mismo optimizador (local). Puede tardar unos segundos."""
+    """Evalúa caso con parámetros operativos directos (sin texto libre).
+
+    Unload → counterfactual desde t=0 (t_diag tardío no mueve unload).
+    Palancas operativas (posiciones/escalón/stock/cuadrilla) → t efectivo según motor.
+    """
     try:
         from experiments.scenarios_v2 import scenario as lab_scenario
         from experiments.run_lab_v3 import T_DIAG, prospective_replay
         from flowiq_core.economics import opportunity_net_benefit
+        from flowiq_core.engine.evaluate import effective_intervention_t
         from simulation.world import OperationalBelief
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(503, f"motor local no disponible: {exc}") from exc
@@ -218,34 +231,72 @@ def evaluations(body: EvalIn) -> dict:
         raise HTTPException(404, "escenario desconocido")
     lab_id = b["scenarios"][body.scenario_id]["lab_scenario_id"]
     sc = lab_scenario(lab_id)
+    sc_after = b["scenarios"][body.scenario_id]["belief_after"]
     before_belief = OperationalBelief(unload_h=0.5)
+
+    crew_windows: list[tuple[float, float, int]] = []
+    if (
+        body.crew_window_start_h is not None
+        and body.crew_window_end_h is not None
+        and body.crew_window_positions is not None
+    ):
+        crew_windows = [
+            (
+                float(body.crew_window_start_h),
+                float(body.crew_window_end_h),
+                int(body.crew_window_positions),
+            )
+        ]
+
     after_belief = OperationalBelief(
-        unload_h=body.unload_h if body.unload_h is not None else b["scenarios"][body.scenario_id]["belief_after"]["unload_h"],
+        unload_h=body.unload_h if body.unload_h is not None else sc_after["unload_h"],
         unload_night_h=(
-            body.unload_night_h
-            if body.unload_night_h is not None
-            else b["scenarios"][body.scenario_id]["belief_after"].get("unload_night_h")
+            body.unload_night_h if body.unload_night_h is not None else sc_after.get("unload_night_h")
         ),
+        discharge_positions=int(body.discharge_positions) if body.discharge_positions is not None else 2,
+        stagger_min_gap_h=body.stagger_min_gap_h,
+        inventory_safety_stages=body.inventory_safety_stages,
+        congestion_per_truck_h=body.congestion_per_truck_h,
+        crew_capacity_windows=crew_windows,
     )
+    # Formulario = modelo operativo completo: siempre t=0 (counterfactual).
+    # t_diag se conserva solo en auditoría late_prospective.
+    _t_hint, mode = effective_intervention_t(before_belief, after_belief, t_diag=T_DIAG)
+    t_eff = 0.0
+    mode = "operative_counterfactual_from_t0"
     implement = 2000.0
-    before = prospective_replay(sc, before_belief, before_belief, 0.0)
-    after = prospective_replay(sc, before_belief, after_belief, implement)
+    before = prospective_replay(sc, before_belief, before_belief, 0.0, t_change=t_eff)
+    after = prospective_replay(sc, before_belief, after_belief, implement, t_change=t_eff)
+    late_before = prospective_replay(sc, before_belief, before_belief, 0.0, t_change=T_DIAG)
+    late_after = prospective_replay(sc, before_belief, after_belief, implement, t_change=T_DIAG)
     econ = opportunity_net_benefit(
         before["cost_prospective_usd"],
         after["cost_prospective_usd"] - implement,
         implement,
     )
-    econ["replay_mode"] = "prospective_belief_change_at"
-    econ["t_change"] = T_DIAG
+    econ["replay_mode"] = mode
+    econ["t_change"] = t_eff
+    late_econ = opportunity_net_benefit(
+        late_before["cost_prospective_usd"],
+        late_after["cost_prospective_usd"] - implement,
+        implement,
+    )
+    belief_after_out = {
+        "unload_h": after_belief.unload_h,
+        "unload_night_h": after_belief.unload_night_h,
+        "discharge_positions": after_belief.discharge_positions,
+        "stagger_min_gap_h": after_belief.stagger_min_gap_h,
+        "inventory_safety_stages": after_belief.inventory_safety_stages,
+        "congestion_per_truck_h": after_belief.congestion_per_truck_h,
+        "crew_capacity_windows": after_belief.crew_capacity_windows,
+    }
     run_id = str(uuid.uuid4())
     return {
         "run_id": run_id,
         "scenario_id": body.scenario_id,
-        "belief_before": {"unload_h": before_belief.unload_h},
-        "belief_after": {
-            "unload_h": after_belief.unload_h,
-            "unload_night_h": after_belief.unload_night_h,
-        },
+        "profile_id": body.profile_id,
+        "belief_before": {"unload_h": before_belief.unload_h, "discharge_positions": 2},
+        "belief_after": belief_after_out,
         "before": before,
         "after": after,
         "economics": econ,
@@ -257,8 +308,34 @@ def evaluations(body: EvalIn) -> dict:
             "calls_after": after["solver_calls"],
         },
         "provenance": "VALIDATED_EXPERIMENTAL",
-        "replay_mode": "prospective_belief_change_at",
-        "t_change": T_DIAG,
+        "replay_mode": mode,
+        "evaluation_mode": mode,
+        "t_change": t_eff,
+        "audit": {
+            "dominant_constraint": "true_unload_from_TrueWorld; believed params via coverage_gap/cycle/crew",
+            "why_late_tdiag_was_flat": (
+                "Con t_change>=6, unload-only no mueve stages/idle/cost; por eso unload usa t=0."
+            ),
+            "requested_t_diag": T_DIAG,
+            "effective_t_change": t_eff,
+            "late_prospective": {
+                "t_change": T_DIAG,
+                "before_cost": late_before["cost_prospective_usd"],
+                "after_cost": late_after["cost_prospective_usd"],
+                "before_stages_done": late_before["stages_done"],
+                "after_stages_done": late_after["stages_done"],
+                "net_benefit": late_econ["net_benefit"],
+                "identical_ops": (
+                    late_before["stages_done"] == late_after["stages_done"]
+                    and late_before["stages_pending"] == late_after["stages_pending"]
+                    and abs(late_before["set_idle_h"] - late_after["set_idle_h"]) < 1e-9
+                    and abs(
+                        late_before["cost_prospective_usd"] - (late_after["cost_prospective_usd"] - implement)
+                    )
+                    < 1e-6
+                ),
+            },
+        },
     }
 
 

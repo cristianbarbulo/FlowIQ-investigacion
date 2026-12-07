@@ -66,8 +66,21 @@ export const api = {
     ),
   decide: (scenario_id: string, action: DecisionAction, note: string) =>
     post<DecisionResult>("/api/decisions", { scenario_id, action, note }),
-  evaluate: (scenario_id: string, unload_h?: number, unload_night_h?: number | null) =>
-    post<EvaluationRun>("/api/evaluations", { scenario_id, unload_h, unload_night_h }),
+  evaluate: (
+    scenario_id: string,
+    params?: {
+      unload_h?: number;
+      unload_night_h?: number | null;
+      discharge_positions?: number;
+      stagger_min_gap_h?: number | null;
+      inventory_safety_stages?: number | null;
+      congestion_per_truck_h?: number | null;
+      crew_window_start_h?: number | null;
+      crew_window_end_h?: number | null;
+      crew_window_positions?: number | null;
+      profile_id?: string;
+    },
+  ) => post<EvaluationRun>("/api/evaluations", { scenario_id, ...(params || {}) }),
   observe: (scenario_id: string, text: string, confirm_shift_capacity_reduced: boolean | null) =>
     post<ObservationResult>("/api/observations", { scenario_id, text, confirm_shift_capacity_reduced }),
   sharingPreview: (id: string) =>
