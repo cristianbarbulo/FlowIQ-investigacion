@@ -2,17 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type {
-  DecisionAction,
-  DecisionResult,
   EvaluationPrecomputed,
-  EvaluationRun,
   Experience,
   RunMetrics,
   ScenarioDetail,
 } from "@/lib/types";
 import {
-  DECISIONS,
-  DECISION_LABEL,
   HYPOTHESIS,
   OPP_CLASS,
   REJECT_REASON,
@@ -22,7 +17,7 @@ import {
 import { hours, num, pct, signed, usd } from "@/lib/format";
 import { api } from "@/lib/api";
 import UnloadChart from "./UnloadChart";
-import { Block, Button, ClassBadge, Dot, ErrorNote, KV, Panel, PanelHeader, Spinner } from "./ui";
+import { Block, ClassBadge, Dot, KV, Panel, PanelHeader } from "./ui";
 
 function StepLabel({ n, title }: { n: string; title: string }) {
   return (
@@ -148,26 +143,15 @@ export default function OpportunityPanel({
   detail,
   evalPre,
   experiences,
-  evalRun,
-  decisions,
-  decisionLoading,
-  decisionError,
-  onDecide,
 }: {
   detail: ScenarioDetail;
   evalPre: EvaluationPrecomputed | null;
   experiences: Experience[];
-  evalRun: EvaluationRun | null;
-  decisions: DecisionResult[];
-  decisionLoading: DecisionAction | null;
-  decisionError: string | null;
-  onDecide: (action: DecisionAction, note: string) => void;
 }) {
   const o = detail.opportunity;
   const isCandidate = o.classification === "candidate";
   const oc = OPP_CLASS[o.classification] ?? { label: o.classification, tone: "neutral" as const };
 
-  const [note, setNote] = useState("");
   const [predict, setPredict] = useState<{
     top_risk?: { signal?: string; severity?: string; recommended_human_prompt?: string; classification?: string } | null;
     n_risks?: number;
@@ -190,12 +174,11 @@ export default function OpportunityPanel({
   const rejected = withStatus.filter((x) => !x.st.ok);
   const metricReasons = (o.reasons ?? []).filter((r) => r.includes("="));
 
-  const source = evalRun ?? evalPre;
+  const source = evalPre;
   const before = source?.before ?? detail.before;
   const after = source?.after ?? detail.after;
   const econ = source?.economics ?? detail.economics;
   const validated = econ.classification === "VALIDATED_EXPERIMENTAL" && isCandidate;
-  const last = decisions[decisions.length - 1];
 
   return (
     <Panel className="min-w-0">
@@ -337,7 +320,7 @@ export default function OpportunityPanel({
           right={
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-[10.5px] text-slate-400">
-                {evalRun ? `corrida ${evalRun.run_id.slice(0, 8)}` : (evalPre?.source ?? "precomputado")}
+                {evalPre?.source ?? "precomputado"}
               </span>
               <ClassBadge value={econ.classification} />
             </div>
@@ -383,58 +366,6 @@ export default function OpportunityPanel({
           </p>
         </Block>
 
-        <Block title="Decisión humana">
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={2}
-            placeholder="Nota para el registro (opcional)"
-            className="w-full resize-none rounded border border-slate-300 px-2 py-1.5 text-[12px] focus:border-petrol-700 focus:outline-none"
-          />
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {DECISIONS.map((d) => {
-              const gated = d.action === "approve_experimental" && (!isCandidate || !evalRun);
-              return (
-                <Button
-                  key={d.action}
-                  variant={d.action === "approve_experimental" ? "primary" : "secondary"}
-                  disabled={!!decisionLoading || gated}
-                  onClick={() => onDecide(d.action, note)}
-                  title={
-                    gated
-                      ? !isCandidate
-                        ? "No hay oportunidad candidata para aprobar"
-                        : "Primero ejecutá «Evaluar mejora»"
-                      : d.hint
-                  }
-                >
-                  {decisionLoading === d.action && <Spinner />}
-                  {d.label}
-                </Button>
-              );
-            })}
-          </div>
-          {isCandidate && !evalRun && (
-            <p className="mt-1 text-[11px] text-slate-500">Aprobar experimental se habilita después de evaluar la mejora.</p>
-          )}
-          {decisionError && (
-            <div className="mt-2">
-              <ErrorNote message={`No se registró la decisión: ${decisionError}`} />
-            </div>
-          )}
-          {last && (
-            <div className="mt-2 rounded border border-slate-200 bg-slate-50 px-2 py-1.5 text-[12px]">
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-slate-800">{DECISION_LABEL[last.action] ?? last.action}</span>
-                <span className="font-mono text-[10.5px] text-slate-400">{last.decision_id.slice(0, 8)}</span>
-              </div>
-              <p className="text-slate-600">{last.message}</p>
-              <p className="text-[11px] text-slate-500">
-                Efecto industrial: <span className="font-mono">{last.industrial_effect}</span>
-              </p>
-            </div>
-          )}
-        </Block>
       </div>
     </Panel>
   );

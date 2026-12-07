@@ -1,10 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, API_URL } from "@/lib/api";
 import type {
-  DecisionAction,
-  DecisionResult,
   EvaluationPrecomputed,
   Experience,
   Health,
@@ -44,10 +42,6 @@ export default function Dashboard() {
   const [loadingScenario, setLoadingScenario] = useState(true);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
 
-  const [decisions, setDecisions] = useState<DecisionResult[]>([]);
-  const [decisionLoading, setDecisionLoading] = useState<DecisionAction | null>(null);
-  const [decisionError, setDecisionError] = useState<string | null>(null);
-
   useEffect(() => {
     let alive = true;
     setHealth(null);
@@ -85,8 +79,6 @@ export default function Dashboard() {
     let alive = true;
     setLoadingScenario(true);
     setScenarioError(null);
-    setDecisions([]);
-    setDecisionError(null);
     Promise.all([
       api.scenario(scenarioId),
       api.evaluationPrecomputed(scenarioId).catch(() => null),
@@ -108,22 +100,6 @@ export default function Dashboard() {
       alive = false;
     };
   }, [scenarioId, nonce]);
-
-  const decide = useCallback(
-    async (action: DecisionAction, note: string) => {
-      setDecisionLoading(action);
-      setDecisionError(null);
-      try {
-        const r = await api.decide(scenarioId, action, note);
-        setDecisions((d) => [...d, r]);
-      } catch (e) {
-        setDecisionError(msg(e));
-      } finally {
-        setDecisionLoading(null);
-      }
-    },
-    [scenarioId],
-  );
 
   const meta = scenarios.find((s) => s.id === scenarioId);
   const panelKey = `${scenarioId}-${nonce}`;
@@ -179,7 +155,7 @@ export default function Dashboard() {
           id="paso-diagnostico"
           step="2"
           title="Diagnóstico y oportunidad"
-          subtitle="Qué se detectó en el escenario, evaluación con el mismo optimizador y decisión humana."
+          subtitle="Qué se detectó en el escenario y la comparación precomputada del motor."
         >
           {scenarioError ? (
             <Panel className="items-center justify-center p-6">
@@ -202,11 +178,6 @@ export default function Dashboard() {
               detail={detail}
               evalPre={evalPre}
               experiences={experiences}
-              evalRun={null}
-              decisions={decisions}
-              decisionLoading={decisionLoading}
-              decisionError={decisionError}
-              onDecide={decide}
             />
           )}
         </StepSection>
