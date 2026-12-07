@@ -14,14 +14,14 @@ function CiBar({ row, lo, hi }: { row: ResearchRow; lo: number; hi: number }) {
   const m = Number(row.mean_delta_vs_ref);
   return (
     <div className="relative h-3 w-full" title={`IC bootstrap media: [${num(a)}; ${num(b)}] USD · media ${num(m)} USD`}>
-      <div className="absolute inset-y-1/2 left-0 right-0 h-px bg-slate-200" />
-      <div className="absolute top-0 bottom-0 w-px bg-slate-400" style={{ left: x(0) }} />
+      <div className="absolute inset-y-1/2 left-0 right-0 h-px bg-sky-200" />
+      <div className="absolute top-0 bottom-0 w-px bg-slate-500" style={{ left: x(0) }} />
       <div
-        className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-petrol-700/60"
+        className="absolute top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-sky-600/70"
         style={{ left: x(Math.min(a, b)), width: `calc(${x(Math.max(a, b))} - ${x(Math.min(a, b))})` }}
       />
       <div
-        className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-petrol-900"
+        className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white bg-sky-800"
         style={{ left: x(m) }}
       />
     </div>
@@ -85,22 +85,29 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
           {data && v && (
             <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
               <div>
-                <div className="mb-1 flex items-center gap-2">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     Split eval · n = {rows[0]?.n ?? "—"} escenarios por método
                   </h3>
                   <ClassBadge value="SIMULATED" />
                   <ClassBadge value="VALIDATED_EXPERIMENTAL" />
                 </div>
+                <p className="mb-2 text-[11.5px] leading-relaxed text-slate-600">
+                  Benchmark A–F sobre los mismos escenarios. La <span className="font-semibold text-violet-800">referencia es C
+                  (Eventos)</span>. Mirá sobre todo las columnas marcadas:{" "}
+                  <span className="rounded bg-amber-100 px-1 font-medium text-amber-900">Δ vs C</span>,{" "}
+                  <span className="rounded bg-sky-100 px-1 font-medium text-sky-900">IC</span> y{" "}
+                  <span className="rounded bg-rose-100 px-1 font-medium text-rose-900">Falsos pos.</span>
+                </p>
                 <table className="tnum w-full text-[12px]">
                   <thead>
                     <tr className="border-b border-slate-200 text-[10.5px] uppercase tracking-wider text-slate-500">
                       <th className="py-1 text-left font-medium">Método</th>
                       <th className="py-1 text-right font-medium">Costo mediano</th>
-                      <th className="py-1 text-right font-medium">Δ medio vs ref.</th>
-                      <th className="py-1 text-right font-medium">IC bootstrap (media)</th>
-                      <th className="w-[22%] px-3 py-1 text-center font-medium">IC · 0 = referencia</th>
-                      <th className="py-1 text-right font-medium">Falsos pos.</th>
+                      <th className="bg-amber-50 py-1 text-right font-semibold text-amber-900">Δ medio vs C</th>
+                      <th className="bg-sky-50 py-1 text-right font-semibold text-sky-900">IC bootstrap</th>
+                      <th className="w-[22%] bg-sky-50 px-3 py-1 text-center font-semibold text-sky-900">IC · 0 = C</th>
+                      <th className="bg-rose-50 py-1 text-right font-semibold text-rose-900">Falsos pos.</th>
                       <th className="py-1 text-right font-medium">Detección</th>
                       <th className="py-1 text-right font-medium">Inadm.</th>
                     </tr>
@@ -108,21 +115,44 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
                   <tbody>
                     {rows.map((r) => {
                       const isE = r.method === "E_flowiq";
+                      const isC = r.method === "C_events";
+                      const isF = r.method === "F_oracle";
                       const fp = Number(r.false_positive_rate);
+                      const rowBg = isC
+                        ? "bg-violet-50/80"
+                        : isE
+                          ? "bg-petrol-50"
+                          : isF
+                            ? "bg-slate-50"
+                            : "";
                       return (
-                        <tr key={r.method} className={`border-b border-slate-100 ${isE ? "bg-petrol-50" : ""}`}>
-                          <td className={`py-1 ${isE ? "font-medium text-petrol-900" : "text-slate-700"}`}>
+                        <tr key={r.method} className={`border-b border-slate-100 ${rowBg}`}>
+                          <td className={`py-1 ${isE || isC ? "font-medium text-petrol-900" : "text-slate-700"}`}>
                             {METHOD_LABEL[r.method] ?? r.method}
+                            {isC && (
+                              <span className="ml-1.5 rounded bg-violet-200/80 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-violet-900">
+                                ref.
+                              </span>
+                            )}
+                            {isF && (
+                              <span className="ml-1.5 rounded bg-slate-200 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-600">
+                                cota
+                              </span>
+                            )}
                           </td>
                           <td className="py-1 text-right text-slate-800">{usd(r.median_cost)}</td>
-                          <td className="py-1 text-right text-slate-800">{num(r.mean_delta_vs_ref)}</td>
-                          <td className="py-1 text-right text-slate-500">
-                            [{num(r.boot_mean_lo)}; {num(r.boot_mean_hi)}]
+                          <td className="bg-amber-50/60 py-1 text-right font-medium text-amber-950">
+                            {isC ? "0 (base)" : num(r.mean_delta_vs_ref)}
                           </td>
-                          <td className="px-3 py-1">
-                            <CiBar row={r} lo={lo} hi={hi} />
+                          <td className="bg-sky-50/60 py-1 text-right text-sky-950">
+                            {isC ? "—" : `[${num(r.boot_mean_lo)}; ${num(r.boot_mean_hi)}]`}
                           </td>
-                          <td className={`py-1 text-right ${fp > 0 ? "text-amber-700" : "text-slate-800"}`}>{pct(fp, 0)}</td>
+                          <td className="bg-sky-50/60 px-3 py-1">{isC ? <span className="text-[11px] text-violet-700">línea 0</span> : <CiBar row={r} lo={lo} hi={hi} />}</td>
+                          <td
+                            className={`bg-rose-50/60 py-1 text-right font-medium ${fp > 0 ? "text-rose-800" : "text-slate-800"}`}
+                          >
+                            {pct(fp, 0)}
+                          </td>
                           <td className="py-1 text-right text-slate-800">{pct(r.detect_ok_rate, 0)}</td>
                           <td className={`py-1 text-right ${Number(r.inadmissible_total) > 0 ? "text-red-700" : "text-slate-800"}`}>
                             {r.inadmissible_total}
@@ -133,8 +163,8 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
                   </tbody>
                 </table>
                 <p className="mt-1.5 text-[11px] text-slate-500">
-                  Δ en USD hipotéticos (negativo = más barato que la referencia). Costos con tarifas ASSUMPTION. Valores tal
-                  como los devuelve <span className="font-mono">/api/research/results</span>; no se interpolan curvas.
+                  Δ en USD hipotéticos (negativo = más barato que <b className="text-violet-800">C</b>). Costos ASSUMPTION.
+                  Oráculo (F) usa el mecanismo verdadero del lab — no es un producto desplegable.
                 </p>
               </div>
 
