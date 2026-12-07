@@ -46,7 +46,7 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
       >
         <Chevron open={open} />
         <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.08em] text-petrol-900">
-          Resultados de investigación
+          Informe lab V3 (fijo)
         </span>
         {error ? (
           <span className="text-[12px] text-red-700">No disponibles: {error}</span>
@@ -92,13 +92,20 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
                   <ClassBadge value="SIMULATED" />
                   <ClassBadge value="VALIDATED_EXPERIMENTAL" />
                 </div>
-                <p className="mb-2 text-[11.5px] leading-relaxed text-slate-600">
-                  Benchmark A–F sobre los mismos escenarios. La <span className="font-semibold text-violet-800">referencia es C
-                  (Eventos)</span>. Mirá sobre todo las columnas marcadas:{" "}
-                  <span className="rounded bg-amber-100 px-1 font-medium text-amber-900">Δ vs C</span>,{" "}
-                  <span className="rounded bg-sky-100 px-1 font-medium text-sky-900">IC</span> y{" "}
-                  <span className="rounded bg-rose-100 px-1 font-medium text-rose-900">Falsos pos.</span>
-                </p>
+                <div className="mb-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] leading-relaxed text-violet-950">
+                  <p className="font-semibold">Esto NO se actualiza al Evaluar caso ni al cambiar el perfil.</p>
+                  <p className="mt-0.5 text-[11.5px] text-violet-900/90">
+                    Son resultados <b>precomputados</b> del protocolo V3 (N=12 escenarios de lab, métodos A–F). El costo
+                    mediano ~1.467.232 es un resumen histórico del experimento, no el costo de tu corrida de arriba.
+                    Tu caso vivo está en el bloque <b>Resultados · Continuidad/…</b> (ej. 1.572.716 → 1.492.464).
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-violet-900/90">
+                    Referencia del benchmark: <span className="font-semibold">C (Eventos)</span>. Columnas clave:{" "}
+                    <span className="rounded bg-amber-100 px-1 font-medium text-amber-900">Δ vs C</span>,{" "}
+                    <span className="rounded bg-sky-100 px-1 font-medium text-sky-900">IC</span>,{" "}
+                    <span className="rounded bg-rose-100 px-1 font-medium text-rose-900">Falsos pos.</span>
+                  </p>
+                </div>
                 <table className="tnum w-full text-[12px]">
                   <thead>
                     <tr className="border-b border-slate-200 text-[10.5px] uppercase tracking-wider text-slate-500">
