@@ -60,29 +60,16 @@ test.describe("Criterio humano ↔ Engineering Engine", () => {
     expect(d.status).toBe("unsupported");
   });
 
-  test("UI pantalla: interpretar ambigüedad y aclarar", async ({ page }) => {
+  test("UI pantalla: caso único evalúa con OR-Tools", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(WEB, { waitUntil: "networkidle" });
     await expect(page.locator("body")).toContainText("Inteligencia colectiva", { timeout: 25000 });
-    // Expandir si estuviera oculto
-    const toggle = page.getByRole("button", { name: /Inteligencia colectiva|Mostrar|Ocultar/i }).first();
-    if (await toggle.count()) {
-      const txt = await toggle.innerText();
-      if (/Mostrar/i.test(txt)) await toggle.click();
-    }
-    await page.getByText("Criterio humano abierto", { exact: false }).first().scrollIntoViewIfNeeded();
-    const box = page.getByTestId("criteria-open");
-    await expect(box).toBeVisible({ timeout: 25000 });
-    await expect(box).toContainText("Engineering Engine");
-    await box.getByTestId("criteria-open-input").fill("Probar descarga triple a la tarde");
-    await box.getByTestId("criteria-open-interpret").click();
-    await expect(box).toContainText("ambiguous", { timeout: 15000 });
-    await expect(box).toContainText("Hace falta aclarar");
-    await box.getByTestId("criteria-open-input").fill("Tres posiciones de descarga por la tarde");
-    await box.getByTestId("criteria-open-interpret").click();
-    await expect(box).toContainText("awaiting_confirmation", { timeout: 15000 });
-    await box.getByTestId("criteria-open-confirm").click();
-    await expect(box).toContainText("evaluated", { timeout: 60000 });
-    await expect(box).toContainText("OR-Tools");
+    const wb = page.getByTestId("case-workbench");
+    await expect(wb).toBeVisible({ timeout: 25000 });
+    await wb.getByTestId("case-evaluate").click();
+    await expect(wb.getByTestId("case-results")).toBeVisible({ timeout: 90000 });
+    await expect(wb.getByTestId("case-results")).toContainText("OR-Tools");
+    await expect(wb.getByTestId("case-results")).toContainText("Beneficio neto");
   });
 });
+

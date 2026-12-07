@@ -15,15 +15,15 @@ test.describe("FlowIQ jury flow", () => {
     expect(f.ok()).toBeTruthy();
   });
 
-  test("single screen 1440 and 1280 shows comparator", async ({ page }) => {
+  test("single screen 1440 and 1280 shows case workbench", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(WEB, { waitUntil: "domcontentloaded" });
     await expect(page.locator("body")).toContainText("FlowIQ", { timeout: 20000 });
     await expect(page.locator("body")).toContainText("Inteligencia colectiva", { timeout: 20000 });
     await expect(page.locator("body")).toContainText("Beneficio neto evaluado", { timeout: 10000 });
+    await expect(page.getByTestId("case-workbench")).toBeVisible({ timeout: 20000 });
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("body")).toContainText("Inteligencia colectiva");
-    // no overflow horizontal grosso modo
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 2);
