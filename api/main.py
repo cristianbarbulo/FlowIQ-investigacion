@@ -233,6 +233,18 @@ def evaluations(body: EvalIn) -> dict:
     sc = lab_scenario(lab_id)
     sc_after = b["scenarios"][body.scenario_id]["belief_after"]
     before_belief = OperationalBelief(unload_h=0.5)
+    fields_set = body.model_fields_set
+
+    # null explícito ≠ omitido: si el cliente manda unload_night_h=null, NO usar sc_after.
+    if "unload_h" in fields_set and body.unload_h is not None:
+        unload_h = float(body.unload_h)
+    else:
+        unload_h = float(sc_after["unload_h"])
+    if "unload_night_h" in fields_set:
+        unload_night_h = None if body.unload_night_h is None else float(body.unload_night_h)
+    else:
+        unload_night_h = sc_after.get("unload_night_h")
+        unload_night_h = None if unload_night_h is None else float(unload_night_h)
 
     crew_windows: list[tuple[float, float, int]] = []
     if (
@@ -249,10 +261,8 @@ def evaluations(body: EvalIn) -> dict:
         ]
 
     after_belief = OperationalBelief(
-        unload_h=body.unload_h if body.unload_h is not None else sc_after["unload_h"],
-        unload_night_h=(
-            body.unload_night_h if body.unload_night_h is not None else sc_after.get("unload_night_h")
-        ),
+        unload_h=unload_h,
+        unload_night_h=unload_night_h,
         discharge_positions=int(body.discharge_positions) if body.discharge_positions is not None else 2,
         stagger_min_gap_h=body.stagger_min_gap_h,
         inventory_safety_stages=body.inventory_safety_stages,
@@ -264,7 +274,16 @@ def evaluations(body: EvalIn) -> dict:
     _t_hint, mode = effective_intervention_t(before_belief, after_belief, t_diag=T_DIAG)
     t_eff = 0.0
     mode = "operative_counterfactual_from_t0"
-    implement = 2000.0
+    same = (
+        after_belief.unload_h == before_belief.unload_h
+        and after_belief.unload_night_h == before_belief.unload_night_h
+        and after_belief.discharge_positions == before_belief.discharge_positions
+        and after_belief.stagger_min_gap_h == before_belief.stagger_min_gap_h
+        and after_belief.inventory_safety_stages == before_belief.inventory_safety_stages
+        and after_belief.congestion_per_truck_h == before_belief.congestion_per_truck_h
+        and list(after_belief.crew_capacity_windows or []) == list(before_belief.crew_capacity_windows or [])
+    )
+    implement = 0.0 if same else 2000.0
     before = prospective_replay(sc, before_belief, before_belief, 0.0, t_change=t_eff)
     after = prospective_replay(sc, before_belief, after_belief, implement, t_change=t_eff)
     late_before = prospective_replay(sc, before_belief, before_belief, 0.0, t_change=T_DIAG)
