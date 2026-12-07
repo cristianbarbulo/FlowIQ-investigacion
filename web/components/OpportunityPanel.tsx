@@ -305,7 +305,7 @@ export default function OpportunityPanel({
   const inputsValid = dayVal !== null && dayVal > 0 && (nightH.trim() === "" || (nightVal !== null && nightVal > 0));
 
   return (
-    <Panel className="h-full">
+    <Panel className="min-w-0">
       <PanelHeader
         title="Oportunidad de mejora del modelo"
         sub={`${o.problem} · parámetro ${o.parameter}`}

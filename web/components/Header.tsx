@@ -85,7 +85,11 @@ export default function Header({
               <span className="text-white/40"> · </span>
               {health.optimizer}
               <span className="text-white/40"> · </span>
-              {llmMode === "llm_available" ? "LLM listo" : "asistente local"}
+              {llmMode === "llm_available"
+                ? "LLM listo"
+                : health?.llm_required
+                  ? "LLM requerido (sin key → ERROR)"
+                  : "LLM no listo"}
             </span>
           ) : (
             <span className="text-white/55">Conectando…</span>

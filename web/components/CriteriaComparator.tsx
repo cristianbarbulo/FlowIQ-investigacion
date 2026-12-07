@@ -87,8 +87,9 @@ function CustomStrategyBox({ scenarioId }: { scenarioId: string }) {
       <p className="text-[11px] font-semibold uppercase tracking-wide text-petrol-900">
         Criterio humano abierto · LLM investigador + Engineering Engine
       </p>
-      <p className="mt-0.5 text-[11px] text-slate-600">
-        Predict anticipa riesgos · el LLM propone · el compilador tipado valida · OR-Tools/SimPy evalúan.
+      <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600">
+        1) Escribí la estrategia → 2) Interpretar → 3) si pide aclaración, reformulá → 4) Confirmar para evaluar con
+        OR-Tools/SimPy. Si el LLM falla verás ERROR (sin fallback).
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <textarea
@@ -266,7 +267,7 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
   const tableRows = useMemo(() => data?.runs ?? [], [data]);
 
   return (
-    <section className="shrink-0 border-t border-slate-200 bg-white px-3 py-2">
+    <section className="rounded-md border border-slate-200 bg-white px-3 py-3 shadow-[0_1px_0_rgba(15,23,42,0.03)]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -284,7 +285,7 @@ export default function CriteriaComparator({ scenarioId }: { scenarioId: string 
       </button>
 
       {open && (
-        <div className="mt-2 max-h-[42vh] space-y-2 overflow-y-auto scroll-thin">
+        <div className="mt-3 space-y-3">
           <p className="rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-950">
             {disclaimer ||
               "Perfiles computacionales SIMULADOS. No representan ingenieros reales. Preferencias ≠ restricciones duras."}

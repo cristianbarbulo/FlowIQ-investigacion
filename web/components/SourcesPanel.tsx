@@ -72,9 +72,12 @@ export default function SourcesPanel({
   const over = events.filter(isOver).length;
 
   return (
-    <Panel className="h-full min-w-0">
-      <PanelHeader title="Datos y fuentes" sub="Qué sostiene el diagnóstico" />
-      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+    <Panel className="min-w-0">
+      <PanelHeader
+        title="Paquete de datos del laboratorio"
+        sub="Precargado al arrancar la API · no se sube archivo desde esta pantalla"
+      />
+      <div className="scroll-thin max-h-[560px] overflow-y-auto sm:max-h-none">
         <Block title="Fuentes" right={<span className="tnum text-[11px] text-slate-400">{sources.length}</span>}>
           {sourcesError ? (
             <ErrorNote message={`No se pudieron cargar las fuentes: ${sourcesError}`} />

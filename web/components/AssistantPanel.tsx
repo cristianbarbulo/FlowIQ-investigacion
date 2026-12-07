@@ -142,8 +142,8 @@ function Chat({ scenarioId }: { scenarioId: string }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="scroll-thin min-h-[280px] flex-1 space-y-2.5 overflow-y-auto rounded-md border border-slate-200 bg-slate-50/80 p-3">
+    <div className="flex flex-col gap-2">
+      <div className="scroll-thin max-h-[420px] min-h-[280px] space-y-2.5 overflow-y-auto rounded-md border border-slate-200 bg-slate-50/80 p-3">
         {msgs.length === 0 && (
           <div className="space-y-2 py-2">
             <p className="text-[13px] leading-relaxed text-slate-600">
@@ -429,8 +429,8 @@ export default function AssistantPanel({
   ];
 
   return (
-    <Panel className="h-full min-h-0">
-      <PanelHeader title="Asistente industrial" sub="Evidencias del motor · sin inventar costos" />
+    <Panel className="min-w-0">
+      <PanelHeader title="Asistente industrial" sub="Evidencias del motor · sin inventar costos · ERROR si falla el LLM" />
       <div className="flex shrink-0 gap-1 border-b border-slate-200 bg-white px-2 pt-2">
         {tabs.map((t) => (
           <button
@@ -447,15 +447,15 @@ export default function AssistantPanel({
           </button>
         ))}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+      <div className="flex flex-col p-3">
         {tab === "chat" && <Chat scenarioId={scenarioId} />}
         {tab === "campo" && (
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+          <div className="scroll-thin max-h-[480px] overflow-y-auto">
             <HumanConfirmation scenarioId={scenarioId} />
           </div>
         )}
         {tab === "aprendizaje" && (
-          <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
+          <div className="scroll-thin max-h-[480px] overflow-y-auto">
             <Learning detail={detail} decisions={decisions} />
           </div>
         )}

@@ -21,6 +21,8 @@ import OpportunityPanel from "./OpportunityPanel";
 import AssistantPanel from "./AssistantPanel";
 import ResearchStrip from "./ResearchStrip";
 import CriteriaComparator from "./CriteriaComparator";
+import FlowGuide from "./FlowGuide";
+import StepSection from "./StepSection";
 import { ErrorNote, Panel, Spinner } from "./ui";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -149,69 +151,129 @@ export default function Dashboard() {
   const panelKey = `${scenarioId}-${nonce}`;
 
   return (
-    <div className={`flex h-screen max-w-[100vw] flex-col overflow-hidden ${juryMode ? "jury-mode" : ""}`}>
-      <Header
-        health={health}
-        healthError={healthError}
-        scenarios={scenarios}
-        scenarioId={scenarioId}
-        onScenario={setScenarioId}
-        onReset={() => setNonce((n) => n + 1)}
-        busy={loadingScenario || evalLoading}
-        juryMode={juryMode}
-        onJuryMode={setJuryMode}
-      />
+    <div className={`flex min-h-screen max-w-[100vw] flex-col ${juryMode ? "jury-mode" : ""}`}>
+      <div className="sticky top-0 z-30 shrink-0">
+        <Header
+          health={health}
+          healthError={healthError}
+          scenarios={scenarios}
+          scenarioId={scenarioId}
+          onScenario={setScenarioId}
+          onReset={() => setNonce((n) => n + 1)}
+          busy={loadingScenario || evalLoading}
+          juryMode={juryMode}
+          onJuryMode={setJuryMode}
+        />
+      </div>
+
       <KpiStrip detail={loadingScenario ? null : detail} evalRun={evalRun} />
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden p-3 md:grid-cols-[minmax(200px,0.85fr)_minmax(0,1.35fr)_minmax(340px,1.25fr)]">
-        <SourcesPanel sources={sources} sourcesError={sourcesError} meta={meta} detail={detail} />
+      <main className="mx-auto w-full max-w-[1180px] flex-1 space-y-8 px-3 py-4 pb-20 sm:px-4">
+        <FlowGuide />
 
-        {scenarioError ? (
-          <Panel className="h-full items-center justify-center p-6 md:col-span-2">
-            <div className="max-w-md space-y-2 text-center">
-              <ErrorNote message={`No se pudo cargar el escenario: ${scenarioError}`} />
-              <p className="text-[12px] text-slate-500">
-                Verificá que la API esté en <span className="font-mono">{API_URL}</span>.
-              </p>
-            </div>
-          </Panel>
-        ) : !detail || loadingScenario ? (
-          <Panel className="h-full items-center justify-center md:col-span-2">
-            <span className="flex items-center gap-2 text-[12px] text-slate-500">
-              <Spinner /> Cargando escenario…
-            </span>
-          </Panel>
-        ) : (
-          <OpportunityPanel
-            key={panelKey}
-            detail={detail}
-            evalPre={evalPre}
-            experiences={experiences}
-            evalRun={evalRun}
-            evalLoading={evalLoading}
-            evalError={evalError}
-            onEvaluate={evaluate}
-            decisions={decisions}
-            decisionLoading={decisionLoading}
-            decisionError={decisionError}
-            onDecide={decide}
-          />
-        )}
+        <nav
+          className="flex flex-wrap gap-2 text-[12px]"
+          aria-label="Ir a sección"
+        >
+          {[
+            { href: "#paso-datos", label: "1 · Datos" },
+            { href: "#paso-diagnostico", label: "2 · Diagnóstico" },
+            { href: "#paso-criterio", label: "3 · Criterio" },
+            { href: "#paso-asistente", label: "4 · Asistente" },
+            { href: "#paso-investigacion", label: "Investigación" },
+          ].map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-600 shadow-sm transition hover:border-petrol-400 hover:text-petrol-900"
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
 
-        <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
-          {detail && !loadingScenario && !scenarioError && (
+        <StepSection
+          id="paso-datos"
+          step="1"
+          title="Datos y fuentes"
+          subtitle="Ya cargados desde el bundle de laboratorio — abrí cada fuente para ver si es real, simulada o supuesto."
+        >
+          <SourcesPanel sources={sources} sourcesError={sourcesError} meta={meta} detail={detail} />
+        </StepSection>
+
+        <StepSection
+          id="paso-diagnostico"
+          step="2"
+          title="Diagnóstico y oportunidad"
+          subtitle="Qué se detectó en el escenario, evaluación con el mismo optimizador y decisión humana."
+        >
+          {scenarioError ? (
+            <Panel className="items-center justify-center p-6">
+              <div className="max-w-md space-y-2 text-center">
+                <ErrorNote message={`No se pudo cargar el escenario: ${scenarioError}`} />
+                <p className="text-[12px] text-slate-500">
+                  Verificá que la API esté en <span className="font-mono">{API_URL}</span>.
+                </p>
+              </div>
+            </Panel>
+          ) : !detail || loadingScenario ? (
+            <Panel className="items-center justify-center py-10">
+              <span className="flex items-center gap-2 text-[12px] text-slate-500">
+                <Spinner /> Cargando escenario…
+              </span>
+            </Panel>
+          ) : (
+            <OpportunityPanel
+              key={panelKey}
+              detail={detail}
+              evalPre={evalPre}
+              experiences={experiences}
+              evalRun={evalRun}
+              evalLoading={evalLoading}
+              evalError={evalError}
+              onEvaluate={evaluate}
+              decisions={decisions}
+              decisionLoading={decisionLoading}
+              decisionError={decisionError}
+              onDecide={decide}
+            />
+          )}
+        </StepSection>
+
+        <StepSection
+          id="paso-criterio"
+          step="3"
+          title="Criterio humano y comparación"
+          subtitle="Escribí la estrategia, interpretá, confirmá y evaluá. Acá está el flujo principal de inteligencia colectiva."
+        >
+          <CriteriaComparator key={`crit-${scenarioId}-${nonce}`} scenarioId={scenarioId} />
+        </StepSection>
+
+        <StepSection
+          id="paso-asistente"
+          step="4"
+          title="Asistente (LLM investigador)"
+          subtitle="Preguntas sobre fuentes, economía y experiencias. Si falla, muestra ERROR — sin fallback."
+        >
+          {detail && !loadingScenario && !scenarioError ? (
             <AssistantPanel key={`a-${panelKey}`} scenarioId={scenarioId} detail={detail} decisions={decisions} />
+          ) : (
+            <Panel className="items-center justify-center py-8">
+              <span className="text-[12px] text-slate-500">El asistente aparece cuando el escenario está listo.</span>
+            </Panel>
+          )}
+        </StepSection>
+
+        <div id="paso-investigacion" className="scroll-mt-24 space-y-2">
+          {!juryMode && <ResearchStrip data={research} error={researchError} />}
+          {juryMode && (
+            <div className="rounded-md border border-slate-200 bg-white px-4 py-3 text-[11px] text-slate-600">
+              Modo jurado: detalle científico colapsado. Desactivá el interruptor del encabezado para ver resultados de
+              investigación.
+            </div>
           )}
         </div>
       </main>
-
-      <CriteriaComparator key={`crit-${scenarioId}-${nonce}`} scenarioId={scenarioId} />
-      {!juryMode && <ResearchStrip data={research} error={researchError} />}
-      {juryMode && (
-        <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-2 text-[11px] text-slate-600">
-          Modo jurado: detalle científico colapsado. Activá de nuevo el interruptor para ver resultados de investigación.
-        </div>
-      )}
     </div>
   );
 }

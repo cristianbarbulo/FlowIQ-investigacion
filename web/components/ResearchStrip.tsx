@@ -37,7 +37,7 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
   const hi = values.length ? Math.max(...values) : 1;
 
   return (
-    <section className={`shrink-0 border-t border-slate-300 bg-white ${open ? "h-[44vh]" : ""} flex flex-col`}>
+    <section className={`flex flex-col rounded-md border border-slate-200 bg-white shadow-[0_1px_0_rgba(15,23,42,0.03)] ${open ? "" : ""}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -80,10 +80,10 @@ export default function ResearchStrip({ data, error }: { data: ResearchResults |
       </button>
 
       {open && (
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto border-t border-slate-200 px-4 py-3">
+        <div className="scroll-thin max-h-[70vh] overflow-y-auto border-t border-slate-200 px-4 py-3">
           {error && <ErrorNote message={error} />}
           {data && v && (
-            <div className="grid grid-cols-[1fr_300px] gap-5">
+            <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
               <div>
                 <div className="mb-1 flex items-center gap-2">
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
