@@ -6,7 +6,6 @@ import type {
   DecisionAction,
   DecisionResult,
   EvaluationPrecomputed,
-  EvaluationRun,
   Experience,
   Health,
   ResearchResults,
@@ -45,9 +44,6 @@ export default function Dashboard() {
   const [loadingScenario, setLoadingScenario] = useState(true);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
 
-  const [evalRun, setEvalRun] = useState<EvaluationRun | null>(null);
-  const [evalLoading, setEvalLoading] = useState(false);
-  const [evalError, setEvalError] = useState<string | null>(null);
   const [decisions, setDecisions] = useState<DecisionResult[]>([]);
   const [decisionLoading, setDecisionLoading] = useState<DecisionAction | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -89,8 +85,6 @@ export default function Dashboard() {
     let alive = true;
     setLoadingScenario(true);
     setScenarioError(null);
-    setEvalRun(null);
-    setEvalError(null);
     setDecisions([]);
     setDecisionError(null);
     Promise.all([
@@ -114,21 +108,6 @@ export default function Dashboard() {
       alive = false;
     };
   }, [scenarioId, nonce]);
-
-  const evaluate = useCallback(
-    async (unloadH: number | undefined, unloadNightH: number | null | undefined) => {
-      setEvalLoading(true);
-      setEvalError(null);
-      try {
-        setEvalRun(await api.evaluate(scenarioId, unloadH, unloadNightH));
-      } catch (e) {
-        setEvalError(msg(e));
-      } finally {
-        setEvalLoading(false);
-      }
-    },
-    [scenarioId],
-  );
 
   const decide = useCallback(
     async (action: DecisionAction, note: string) => {
@@ -159,13 +138,13 @@ export default function Dashboard() {
           scenarioId={scenarioId}
           onScenario={setScenarioId}
           onReset={() => setNonce((n) => n + 1)}
-          busy={loadingScenario || evalLoading}
+          busy={loadingScenario}
           juryMode={juryMode}
           onJuryMode={setJuryMode}
         />
       </div>
 
-      <KpiStrip detail={loadingScenario ? null : detail} evalRun={evalRun} />
+      <KpiStrip detail={loadingScenario ? null : detail} evalRun={null} />
 
       <main className="mx-auto w-full max-w-[1180px] flex-1 space-y-8 px-3 py-4 pb-20 sm:px-4">
         <FlowGuide />
@@ -223,10 +202,7 @@ export default function Dashboard() {
               detail={detail}
               evalPre={evalPre}
               experiences={experiences}
-              evalRun={evalRun}
-              evalLoading={evalLoading}
-              evalError={evalError}
-              onEvaluate={evaluate}
+              evalRun={null}
               decisions={decisions}
               decisionLoading={decisionLoading}
               decisionError={decisionError}
