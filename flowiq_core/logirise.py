@@ -196,10 +196,74 @@ def l13_water_dataset() -> dict[str, Any]:
 
 
 def list_datasets() -> list[dict[str, Any]]:
-    """Solo fuentes del L13 (nada de Waze/Maps/weather de arena)."""
-    return [
-        l13_water_dataset(),
-        adjunto_iv_real(),
+    """Catálogo L13 completo (Adjunto IV, Cap.IV, coords, mapa NQN, gasoil, BCRA, OSRM, norma)."""
+    catalog_path = DATASETS / "l13_sources_catalog.json"
+    items: list[dict[str, Any]] = []
+    if catalog_path.exists():
+        cat = json.loads(catalog_path.read_text(encoding="utf-8"))
+        derived = cat.get("derived_from_local_adjunto_iv") or {}
+        for s in cat.get("sources") or []:
+            row = {
+                "id": s["id"],
+                "kind": s.get("kind") or "source",
+                "label": s["label"],
+                "source": s["source"],
+                "publisher": s.get("publisher"),
+                "used_for": s.get("used_for"),
+                "note": s.get("metric_demo") or s.get("used_for"),
+                "connected": True,
+                "live": False,
+                "file_local": s.get("file_local"),
+                "download_url": s.get("download_url"),
+                "engine_fields": s.get("engine_fields") or [],
+                "classification": s["source"],
+            }
+            if s["id"] == "adjunto_iv":
+                # Enrich with live Adjunto IV metadata + DERIVED 2025 stats
+                adj = adjunto_iv_real()
+                row.update(
+                    {
+                        "n_calibration": adj.get("n_calibration"),
+                        "n_total_rows": adj.get("n_total_rows"),
+                        "n_vaca_muerta_nc": adj.get("n_vaca_muerta_nc"),
+                        "sha256": adj.get("sha256"),
+                        "file_exists": adj.get("file_exists"),
+                        "download_url": adj.get("download_url") or row.get("download_url"),
+                        "metrics_used_in_engine": {
+                            **(adj.get("metrics_used_in_engine") or {}),
+                            "wells_2025_vm": derived.get("n_wells_2025"),
+                            "agua_m3_median_2025": derived.get("agua_m3_median_2025"),
+                            "engine_field": "agua_inyectada_m3",
+                        },
+                        "fields_in_csv_examples": adj.get("fields_in_csv_examples"),
+                        "not_in_dataset": adj.get("not_in_dataset"),
+                        "note": (
+                            f"REAL_PUBLIC · {derived.get('n_wells_2025', '?')} pozos VM 2025 · "
+                            f"mediana ~{derived.get('agua_m3_median_2025', '?')} m³/pozo (DERIVED). "
+                            f"{s.get('used_for', '')}"
+                        ),
+                    }
+                )
+            items.append(row)
+        for s in cat.get("simulated_for_demo") or []:
+            items.append(
+                {
+                    "id": s["id"],
+                    "kind": "simulated",
+                    "label": s["label"],
+                    "source": s["source"],
+                    "note": s.get("used_for"),
+                    "used_for": s.get("used_for"),
+                    "connected": True,
+                    "live": False,
+                    "classification": s["source"],
+                }
+            )
+    else:
+        items.append(adjunto_iv_real())
+
+    items.append(l13_water_dataset())
+    items.append(
         {
             "id": "usa_pareto_analogs",
             "kind": "reference",
@@ -207,18 +271,23 @@ def list_datasets() -> list[dict[str, Any]]:
             "source": "REFERENCE",
             "connected": True,
             "live": False,
-            "note": "Historia local corta: Permian/PARETO REFERENCE hasta que el registro L13 se llene.",
-        },
+            "note": "Histórico similar hasta que el registro L13 local se llene.",
+            "used_for": "Mejor caso parecido (blend / km / outcome).",
+        }
+    )
+    items.append(
         {
             "id": "collective_memory",
             "kind": "memory",
-            "label": "Registro trazabilidad + memoria (JSONL/SQLite)",
+            "label": "Registro trazabilidad + memoria",
             "source": "LAB",
             "connected": True,
             "live": True,
             "note": "data/local/l13_traceability.jsonl · curva de aprendizaje desde día 1.",
-        },
-    ]
+            "used_for": "Ficha Disp. 260/26 por decisión aceptada/corregida.",
+        }
+    )
+    return items
 
 
 def early_warning(_unused: dict[str, Any] | None = None) -> dict[str, Any]:

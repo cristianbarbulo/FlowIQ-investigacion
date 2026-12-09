@@ -1,0 +1,124 @@
+{
+  "catalog_id": "l13_sources_v1",
+  "challenge": "L13",
+  "title": "Fuentes KnowRise L13 — reúso de agua",
+  "derived_from_local_adjunto_iv": {
+    "classification": "DERIVED",
+    "file": "data/raw/adjunto_iv.csv",
+    "filter": "formacion Vaca Muerta · año inicio 2025",
+    "n_wells_2025": 457,
+    "agua_m3_median_2025": 77023.7,
+    "agua_m3_mean_2025": 77991.4,
+    "note": "Pitch citaba ~439 pozos / ~77.000 m³; el CSV local da 457 / mediana 77.024 m³ (mismo orden)."
+  },
+  "sources": [
+    {
+      "id": "adjunto_iv",
+      "label": "Datos de fractura (Adjunto IV)",
+      "publisher": "Secretaría de Energía · datos.energia.gob.ar",
+      "source": "REAL_PUBLIC",
+      "kind": "fracture",
+      "used_for": "Cuánta agua pide cada fractura (demanda por pozo/pad).",
+      "metric_demo": "2025 VM: 457 pozos · mediana ~77.024 m³/pozo (DERIVED local)",
+      "file_local": "data/raw/adjunto_iv.csv",
+      "download_url": "https://datos.energia.gob.ar/dataset/77b0fc80-5850-4b00-bf5b-2fc2bf32c950/resource/499aab37-216e-45b6-9a10-37f765f6bda1/download/datos_de_fractura_de_pozos_de_hidrocarburos_adjunto_iv_actualizacion_diaria_208.csv",
+      "engine_fields": ["agua_inyectada_m3", "cantidad_fracturas", "idpozo", "yacimiento"]
+    },
+    {
+      "id": "capitulo_iv_produccion",
+      "label": "Producción por pozo (Capítulo IV) 2026",
+      "publisher": "Secretaría de Energía",
+      "source": "REFERENCE",
+      "kind": "production_water",
+      "used_for": "Cuánta agua produce cada pozo por mes (flowback / produced water).",
+      "metric_demo": "ene–oct 2026: 16,75 Mm³ · 3.029 pozos (REFERENCE kit L13)",
+      "engine_fields": ["agua_producida_m3_mes"]
+    },
+    {
+      "id": "registro_pozos_coords",
+      "label": "Registro de pozos con coordenadas",
+      "publisher": "Secretaría de Energía",
+      "source": "REFERENCE",
+      "kind": "coordinates",
+      "used_for": "Ubicar pads en el mapa (lat/lon).",
+      "metric_demo": "En demo: layout SIMULATED cerca Loma Campana sobre pozos REAL del Adjunto IV",
+      "engine_fields": ["lat", "lon"]
+    },
+    {
+      "id": "mapa_neuquen_instalaciones",
+      "label": "Instalaciones y pozos Vaca Muerta",
+      "publisher": "Mapa oficial Provincia del Neuquén",
+      "source": "REFERENCE",
+      "kind": "facilities",
+      "used_for": "Dónde se junta el agua y a dónde va hoy: PTC e inyección (sumideros).",
+      "metric_demo": "2 sumideros demo (SIMULATED) + tipología PTC/inyección REFERENCE",
+      "engine_fields": ["disposals", "ptc"]
+    },
+    {
+      "id": "precio_gasoil_surtidor",
+      "label": "Precio del gasoil en surtidor",
+      "publisher": "Secretaría de Energía",
+      "source": "REFERENCE",
+      "kind": "fuel_price",
+      "used_for": "Canon del agua = litros de gasoil Oil Grado 3 por m³ (Disp. 260/26).",
+      "metric_demo": "2,5 L/m³ desde jul-2026 · 3,0 L/m³ desde ene-2027",
+      "engine_fields": ["canon_litros_gasoil_por_m3"]
+    },
+    {
+      "id": "dolar_oficial_bcra",
+      "label": "Dólar oficial",
+      "publisher": "API BCRA",
+      "source": "REFERENCE",
+      "kind": "fx",
+      "used_for": "Pasar el canon (gasoil en $) a USD.",
+      "metric_demo": "Canon vigente kit: USD 4,50/m³ · ene-2027 USD 5,41/m³ (REFERENCE prensa)",
+      "engine_fields": ["fx_ars_usd", "canon_usd_per_m3"]
+    },
+    {
+      "id": "osrm_routing",
+      "label": "OSRM · distancias reales por ruta",
+      "publisher": "Open Source Routing Machine",
+      "source": "TOOL",
+      "kind": "routing",
+      "used_for": "Medir km/tiempo de ruta entre pozos (no línea recta).",
+      "metric_demo": "Demo: factor ruta 1,35× haversine (ASSUMPTION estilo OSRM) · ej. pitch 66,8 km / 96 min",
+      "engine_fields": ["road_km", "road_min"]
+    },
+    {
+      "id": "disp_260_26",
+      "label": "Disposición 260/26 (+ Dec. 792/26)",
+      "publisher": "SSRH Neuquén",
+      "source": "REFERENCE",
+      "kind": "regulation",
+      "used_for": "Regla del canon, trazabilidad del destino del agua, incentivo piloto ≥10%.",
+      "metric_demo": "Trazabilidad Art.4 · piloto ≥10% · canon atado a gasoil",
+      "engine_fields": ["pilot_reuse_min_pct", "traceability"]
+    }
+  ],
+  "simulated_for_demo": [
+    {
+      "id": "sim_calidad_agua",
+      "label": "Calidad del agua de cada pozo",
+      "source": "SIMULATED",
+      "used_for": "Blend máximo ASSUMPTION 30% hasta confirmación de campo."
+    },
+    {
+      "id": "sim_plantas_tratamiento_reuso",
+      "label": "Ubicación de plantas de tratamiento para reúso",
+      "source": "SIMULATED",
+      "used_for": "En demo el reúso va pad→pad; plantas de reúso no están geolocalizadas LIVE."
+    },
+    {
+      "id": "sim_costos_tratar_flete",
+      "label": "Costo de tratar y llevar en camión",
+      "source": "ASSUMPTION",
+      "used_for": "Tratar USD 4,7–9,4/m³ REFERENCE · flete USD/m³·km ASSUMPTION."
+    },
+    {
+      "id": "sim_calendario_fracturas",
+      "label": "Calendario de fracturas futuras",
+      "source": "SIMULATED",
+      "used_for": "frac_en_dias en pads demo (calendario 2025 corrido)."
+    }
+  ]
+}

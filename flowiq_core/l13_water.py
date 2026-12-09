@@ -44,6 +44,11 @@ def _hav_km(a: dict[str, Any], b: dict[str, Any]) -> float:
     return 2 * r * math.asin(min(1.0, math.sqrt(h)))
 
 
+def _road_km(a: dict[str, Any], b: dict[str, Any], *, factor: float = 1.35) -> float:
+    """Distancia por ruta estilo OSRM (ASSUMPTION): haversine × factor vial."""
+    return _hav_km(a, b) * factor
+
+
 def _cost_reuse(vol: float, dist_km: float, t: dict[str, float]) -> dict[str, float]:
     treat = vol * float(t["treat_usd_per_m3"])
     haul = vol * dist_km * float(t["haul_usd_per_m3_km"])
@@ -73,19 +78,28 @@ def _cost_dispose(vol: float, dist_km: float, t: dict[str, float]) -> dict[str, 
 
 
 def _fresh_water_cost_context(b: dict[str, Any]) -> dict[str, Any]:
-    """Canon Neuquén vigente + proyección ene-2027 (REFERENCE pitch/prensa)."""
+    """Canon Neuquén = gasoil (Disp.260/26) × FX BCRA → USD (REFERENCE)."""
     ctx = b.get("cost_context_neuquen") or {}
     t = b["tariffs_assumption"]
-    med = float(ctx.get("agua_m3_por_pozo_mediana_oficial") or 78000)
+    # mediana oficial pitch ~78k; DERIVED Adjunto IV 2025 local ~77.024
+    med = float(ctx.get("agua_m3_por_pozo_mediana_oficial") or 77024)
     c_now = float(t.get("canon_usd_per_m3_fresh") or 4.5)
     c_jan = float(t.get("canon_usd_per_m3_jan2027") or 5.41)
     c_pre = float(t.get("canon_usd_per_m3_pre_july") or 2.97)
-    # kit pads: agua REAL_PUBLIC del Adjunto IV
     pads_water = [float(p["agua_inyectada_m3"]) for p in b["pads"]]
     pads_water.sort()
     kit_med = pads_water[len(pads_water) // 2] if pads_water else med
     return {
         **ctx,
+        "canon_formula": "litros Oil Grado 3/m³ × precio surtidor / dólar BCRA",
+        "canon_litros_gasoil_julio_2026": 2.5,
+        "canon_litros_gasoil_enero_2027": 3.0,
+        "adjunto_iv_2025_wells_derived": 457,
+        "adjunto_iv_2025_median_m3_derived": 77023.7,
+        "capitulo_iv_2026_reference": {
+            "agua_mm3_ene_oct": 16.75,
+            "n_wells": 3029,
+        },
         "canon_usd_per_m3_vigente": c_now,
         "canon_usd_per_m3_enero_2027": c_jan,
         "canon_usd_per_m3_pre_julio": c_pre,
@@ -94,10 +108,12 @@ def _fresh_water_cost_context(b: dict[str, Any]) -> dict[str, Any]:
         "canon_usd_por_pozo_mediana_oficial_pre_julio": round(med * c_pre, 0),
         "kit_pads_agua_inyectada_m3_median": round(kit_med, 1),
         "kit_pads_canon_usd_vigente_si_todo_fresco": round(kit_med * c_now, 0),
+        "distance_model": "OSRM-style ASSUMPTION · haversine × 1.35",
         "headline": (
-            f"Canon vigente ~USD {c_now:.2f}/m³ (2,5 L gasoil); ene-2027 ~USD {c_jan:.2f}/m³. "
-            f"Sobre 78.000 m³/pozo: ~USD {med * c_now / 1000:.0f} mil ahora → "
-            f"~USD {med * c_jan / 1000:.0f} mil en enero. Con descuentos pitch ~USD 230 mil/pozo."
+            f"Canon = gasoil (2,5 L/m³ hoy → 3 L en ene-2027) × FX BCRA: "
+            f"USD {c_now:.2f}/m³ vigente · USD {c_jan:.2f}/m³ enero. "
+            f"Adjunto IV 2025: mediana ~77.024 m³/pozo → ~USD {med * c_now / 1000:.0f}–"
+            f"{med * c_jan / 1000:.0f} mil/pozo sin descuento."
         ),
     }
 
@@ -162,7 +178,7 @@ def propose_assignments(
                 days = float(sk["frac_en_dias"])
                 if days > 14:
                     continue
-                dist = _hav_km(src, sk)
+                dist = _road_km(src, sk)  # OSRM-style ASSUMPTION
                 if dist > 45:
                     continue
                 take = min(remaining, room, room_target if stop_at_target else remaining)
@@ -176,12 +192,13 @@ def propose_assignments(
                     "to_type": "reuse_pad",
                     "volume_m3": round(take, 1),
                     "distance_km": round(dist, 1),
+                    "distance_model": "OSRM_style_ASSUMPTION",
                     "frac_en_dias": days,
                     "blend_pct_on_demand": round(100.0 * take / demand, 1) if demand else None,
                     "costs": costs,
                     "why": (
                         f"Lote {take:.0f} m³ de {src['id']} → {sk['id']} "
-                        f"({dist:.1f} km), fractura en {days:.0f} d; "
+                        f"({dist:.1f} km ruta), fractura en {days:.0f} d; "
                         f"mezcla ~{100.0 * take / demand:.0f}% (tope ASSUMPTION {max_blend:.0f}%). "
                         f"Canon evitado ~USD {tariffs['canon_usd_per_m3_fresh']:.2f}/m³ vigente."
                     ),
@@ -201,8 +218,8 @@ def propose_assignments(
         remaining = remaining_by_src[src["id"]]
         if remaining < 50:
             continue
-        d0 = min(disposals, key=lambda d: _hav_km(src, d))
-        dist = _hav_km(src, d0)
+        d0 = min(disposals, key=lambda d: _road_km(src, d))
+        dist = _road_km(src, d0)
         costs = _cost_dispose(remaining, dist, tariffs)
         assignments.append(
             {
@@ -212,10 +229,11 @@ def propose_assignments(
                 "to_label": d0.get("label"),
                 "volume_m3": round(remaining, 1),
                 "distance_km": round(dist, 1),
+                "distance_model": "OSRM_style_ASSUMPTION",
                 "costs": costs,
                 "why": (
                     f"Remanente {remaining:.0f} m³ de {src['id']} → {d0.get('label', d0['id'])} "
-                    f"({dist:.1f} km): fuera del cupo de reúso {target_pct:.0f}% o sin sink útil."
+                    f"({dist:.1f} km ruta): fuera del cupo de reúso {target_pct:.0f}% o sin sink útil."
                 ),
             }
         )
@@ -229,8 +247,8 @@ def propose_assignments(
     base_spend = 0.0
     for src in sources:
         vol = float(src["flowback_disponible_m3"])
-        d0 = min(disposals, key=lambda d: _hav_km(src, d))
-        dist = _hav_km(src, d0)
+        d0 = min(disposals, key=lambda d: _road_km(src, d))
+        dist = _road_km(src, d0)
         c = _cost_dispose(vol, dist, tariffs)
         base_spend += c["total_spend_usd"]
         baseline_all_dispose.append({"from_pad": src["id"], "to": d0["id"], "volume_m3": vol, "costs": c})
@@ -458,7 +476,10 @@ def _proposal_brief(
             {
                 "n": 2,
                 "title": "Datos",
-                "line": "Adjunto IV agua_m3 REAL + pads/sumideros demo + tarifas REFERENCE",
+                "line": (
+                    "Adjunto IV REAL · Cap.IV REFERENCE · coords/mapa NQN · "
+                    "gasoil+BCRA canon · OSRM-style km · Disp.260/26"
+                ),
             },
             {
                 "n": 3,

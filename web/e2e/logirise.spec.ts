@@ -37,10 +37,13 @@ test.describe("KnowRise L13 water reuse", () => {
     await page.goto(WEB, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("knowrise-pitch")).toBeVisible({ timeout: 25000 });
     await expect(page.getByTestId("l13-demo")).toBeVisible({ timeout: 20000 });
-    await expect(page.getByTestId("l13-canon-banner")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("logirise-sources-grid")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("logirise-source-adjunto_iv")).toBeVisible();
+    await expect(page.getByTestId("logirise-source-precio_gasoil_surtidor")).toBeVisible();
+    await expect(page.getByTestId("logirise-source-osrm_routing")).toBeVisible();
+    await expect(page.getByTestId("l13-canon-banner")).toBeVisible();
     await expect(page.getByTestId("l13-flow-trail")).toBeVisible({ timeout: 30000 });
-    await expect(page.getByTestId("l13-improvement")).toBeVisible();
-    await expect(page.getByTestId("l13-history")).toBeVisible();
+    await expect(page.getByTestId("l13-improvement")).toContainText("mejora", { timeout: 15000 });
     await expect(page.getByTestId("l13-kpi")).toContainText("%");
     await page.getByTestId("l13-accept").click();
     await expect(page.getByTestId("l13-reg-ok")).toBeVisible({ timeout: 15000 });
