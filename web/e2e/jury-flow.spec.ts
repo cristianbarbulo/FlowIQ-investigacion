@@ -9,7 +9,7 @@ test.describe("KnowRise jury flow L13", () => {
     expect(h.ok()).toBeTruthy();
     const body = await h.json();
     expect(body.product).toBe("KnowRise");
-    const d = await request.get(`${API}/api/l13/demo?case_id=c1_balance_10`);
+    const d = await request.get(`${API}/api/l13/demo?case_id=c_pasar_10`);
     expect(d.ok()).toBeTruthy();
   });
 

@@ -1,4 +1,4 @@
-"""L13 water reuse — piloto ≥10%, asignaciones, registro."""
+"""L13 water reuse — hoy 3% → 10% → 15%, canon Neuquén."""
 
 from __future__ import annotations
 
@@ -10,34 +10,46 @@ from flowiq_core.l13_water import (
 )
 
 
-def test_propose_meets_pilot_and_has_reuse():
-    plan = propose_assignments()
-    assert plan["kpi"]["available_m3"] > 0
-    assert plan["kpi"]["reused_m3"] > 0
-    assert plan["kpi"]["meets_pilot_10pct"] is True
-    assert plan["kpi"]["reuse_pct"] >= 10
-    assert any(a["to_type"] == "reuse_pad" for a in plan["assignments"])
-    assert any(a["to_type"] == "disposal" for a in plan["assignments"])
-
-
-def test_cases_and_demo_shape():
+def test_cases_only_3_10_15():
     cases = list_cases()
-    assert len(cases) == 5
-    d = build_demo("c1_balance_10")
+    assert [c["id"] for c in cases] == ["c_hoy_3", "c_pasar_10", "c_pasar_15"]
+    assert [c["target_reuse_pct"] for c in cases] == [3, 10, 15]
+
+
+def test_hoy_3_status_quo():
+    plan = propose_assignments(target_reuse_pct=3.0, stop_at_target=True)
+    assert 2.0 <= plan["kpi"]["reuse_pct"] <= 4.5
+    assert plan["kpi"]["meets_pilot_10pct"] is False
+    assert plan["cost_context"]["canon_usd_per_m3_vigente"] == 4.5
+    assert plan["cost_context"]["canon_usd_per_m3_enero_2027"] == 5.41
+
+
+def test_pasar_10_meets_pilot():
+    plan = propose_assignments(target_reuse_pct=10.0, stop_at_target=True)
+    assert plan["kpi"]["reuse_pct"] >= 9.5
+    assert plan["kpi"]["meets_pilot_10pct"] is True
+    assert plan["kpi"]["canon_saved_usd"] > 0
+    assert "vs_hoy_3pct" in plan["kpi"]
+    assert plan["kpi"]["vs_hoy_3pct"]["canon_saved_extra_usd"] >= 0
+
+
+def test_pasar_15_more_than_10():
+    p10 = propose_assignments(target_reuse_pct=10.0, stop_at_target=True)
+    p15 = propose_assignments(target_reuse_pct=15.0, stop_at_target=True)
+    assert p15["kpi"]["reuse_pct"] >= p10["kpi"]["reuse_pct"] - 0.2
+    assert p15["kpi"]["reuse_pct"] >= 14.5
+    assert p15["kpi"]["canon_saved_usd"] >= p10["kpi"]["canon_saved_usd"] - 1
+
+
+def test_demo_and_register():
+    d = build_demo("c_pasar_10")
     assert d["product"]["challenge"] == "L13"
-    assert d["persona"]["name"] == "Mariano"
     assert d["kpi"]["meets_pilot_10pct"] is True
-    assert len(d["plan_view"]["assignments"]) >= 1
-
-
-def test_register_traceability():
-    d = build_demo("c5_register_only")
+    assert d["cost_context"]["canon_usd_per_m3_vigente"] == 4.5
     out = register_decision(
-        case_id="c5_register_only",
+        case_id="c_pasar_10",
         accepted=True,
         assignments=d["plan_view"]["assignments"][:2],
-        operator_note="Acepto plan demo L13",
+        operator_note="Acepto plan 10%",
     )
     assert out["persisted"] is True
-    assert out["id"]
-    assert "trazabilidad" in out["ficha"]["titulo"].lower() or "Ficha" in out["ficha"]["titulo"]

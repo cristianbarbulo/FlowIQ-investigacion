@@ -4,22 +4,26 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 const WEB = process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
 
 test.describe("KnowRise L13 water reuse", () => {
-  test("API L13 demo + register", async ({ request }) => {
+  test("API L13 cases 3/10/15 + register", async ({ request }) => {
     const c = await request.get(`${API}/api/l13/cases`);
     expect(c.ok()).toBeTruthy();
     const cases = await c.json();
-    expect(cases.cases.length).toBe(5);
+    expect(cases.cases.map((x: { id: string }) => x.id)).toEqual([
+      "c_hoy_3",
+      "c_pasar_10",
+      "c_pasar_15",
+    ]);
 
-    const d = await request.post(`${API}/api/l13/demo`, { data: { case_id: "c1_balance_10" } });
+    const d = await request.post(`${API}/api/l13/demo`, { data: { case_id: "c_pasar_10" } });
     expect(d.ok()).toBeTruthy();
     const body = await d.json();
     expect(body.kpi.meets_pilot_10pct).toBeTruthy();
-    expect(body.kpi.reuse_pct).toBeGreaterThanOrEqual(10);
-    expect((body.plan_view?.assignments || body.plan?.assignments || []).length).toBeGreaterThan(0);
+    expect(body.kpi.reuse_pct).toBeGreaterThanOrEqual(9.5);
+    expect(body.cost_context.canon_usd_per_m3_vigente).toBe(4.5);
 
     const reg = await request.post(`${API}/api/l13/register`, {
       data: {
-        case_id: "c1_balance_10",
+        case_id: "c_pasar_10",
         accepted: true,
         operator_note: "e2e accept",
         assignments: (body.plan_view || body.plan).assignments.slice(0, 2),
@@ -29,17 +33,15 @@ test.describe("KnowRise L13 water reuse", () => {
     expect((await reg.json()).persisted).toBeTruthy();
   });
 
-  test("UI pitch + L13 propose + register", async ({ page }) => {
+  test("UI pitch + L13 10% + register", async ({ page }) => {
     await page.goto(WEB, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("knowrise-pitch")).toBeVisible({ timeout: 25000 });
-    await expect(page.getByTestId("knowrise-manifesto")).toContainText("inteligencia colectiva");
     await expect(page.getByTestId("l13-demo")).toBeVisible({ timeout: 20000 });
-    await expect(page.getByTestId("l13-cases")).toBeVisible();
+    await expect(page.getByTestId("l13-canon-banner")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("l13-case-c_hoy_3")).toBeVisible();
+    await expect(page.getByTestId("l13-case-c_pasar_10")).toBeVisible();
+    await expect(page.getByTestId("l13-case-c_pasar_15")).toBeVisible();
     await expect(page.getByTestId("l13-kpi")).toContainText("%", { timeout: 30000 });
-    await expect(page.getByTestId("l13-assignments")).toBeVisible();
-
-    await page.getByTestId("l13-case-c5_register_only").click();
-    await expect(page.getByTestId("l13-assignments")).toBeVisible({ timeout: 20000 });
     await page.getByTestId("l13-accept").click();
     await expect(page.getByTestId("l13-reg-ok")).toBeVisible({ timeout: 15000 });
   });

@@ -222,26 +222,28 @@ def list_datasets() -> list[dict[str, Any]]:
 
 
 def early_warning(_unused: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Aviso regulatorio/piloto L13 (reemplaza el D-1 de viento/arena)."""
+    """Aviso canon Neuquén + piloto ≥10%."""
     return {
         "active": True,
-        "lead": "Piloto",
+        "lead": "Canon",
         "lead_hours": 0,
-        "title": "Meta provincial ≥10% reúso · trazabilidad Disp. 260/26",
+        "title": "El agua ya no es barata: USD 4,50/m³ ahora → USD 5,41/m³ en enero",
         "message": (
-            "Las operadoras arrancan pilotos para llegar al 10% y no perder el descuento de canon. "
-            "Cada lote necesita destino (pad cercano vs sumidero) y registro: eso es lo que la "
-            "provincia pide y lo que KnowRise guarda."
+            "Disp. 260/26 / Dec. 792/26: canon atado al gasoil desde julio. "
+            "Hoy ~3% de reúso y ~97% a sumidero. Pasar a ≥10% desbloquea el descuento del piloto; "
+            "cada lote necesita destino y registro de trazabilidad."
         ),
         "signal": {
             "pilot_reuse_min_pct": 10,
             "regulation": "Disp. 260/26",
             "baseline_reuse_pct_press": 3,
+            "canon_usd_per_m3_vigente": 4.5,
+            "canon_usd_per_m3_enero_2027": 5.41,
         },
         "similar_history": None,
         "operator_action": (
-            "Proponer destinos del lote disponible; confirmar calidad/mezcla con campo; "
-            "aceptar o corregir y dejar la ficha de trazabilidad."
+            "Comparar Hoy 3% vs Pasar a 10% / 15%; confirmar calidad/mezcla con campo; "
+            "aceptar o corregir y dejar la ficha."
         ),
         "fracture_stop_risk": "none",
         "classification": "REFERENCE_regulation",

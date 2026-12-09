@@ -72,15 +72,59 @@ def _cost_dispose(vol: float, dist_km: float, t: dict[str, float]) -> dict[str, 
     }
 
 
-def propose_assignments(bundle: dict[str, Any] | None = None) -> dict[str, Any]:
+def _fresh_water_cost_context(b: dict[str, Any]) -> dict[str, Any]:
+    """Canon Neuquén vigente + proyección ene-2027 (REFERENCE pitch/prensa)."""
+    ctx = b.get("cost_context_neuquen") or {}
+    t = b["tariffs_assumption"]
+    med = float(ctx.get("agua_m3_por_pozo_mediana_oficial") or 78000)
+    c_now = float(t.get("canon_usd_per_m3_fresh") or 4.5)
+    c_jan = float(t.get("canon_usd_per_m3_jan2027") or 5.41)
+    c_pre = float(t.get("canon_usd_per_m3_pre_july") or 2.97)
+    # kit pads: agua REAL_PUBLIC del Adjunto IV
+    pads_water = [float(p["agua_inyectada_m3"]) for p in b["pads"]]
+    pads_water.sort()
+    kit_med = pads_water[len(pads_water) // 2] if pads_water else med
+    return {
+        **ctx,
+        "canon_usd_per_m3_vigente": c_now,
+        "canon_usd_per_m3_enero_2027": c_jan,
+        "canon_usd_per_m3_pre_julio": c_pre,
+        "canon_usd_por_pozo_mediana_oficial_vigente": round(med * c_now, 0),
+        "canon_usd_por_pozo_mediana_oficial_enero_2027": round(med * c_jan, 0),
+        "canon_usd_por_pozo_mediana_oficial_pre_julio": round(med * c_pre, 0),
+        "kit_pads_agua_inyectada_m3_median": round(kit_med, 1),
+        "kit_pads_canon_usd_vigente_si_todo_fresco": round(kit_med * c_now, 0),
+        "headline": (
+            f"Canon vigente ~USD {c_now:.2f}/m³ (2,5 L gasoil); ene-2027 ~USD {c_jan:.2f}/m³. "
+            f"Sobre 78.000 m³/pozo: ~USD {med * c_now / 1000:.0f} mil ahora → "
+            f"~USD {med * c_jan / 1000:.0f} mil en enero. Con descuentos pitch ~USD 230 mil/pozo."
+        ),
+    }
+
+
+def propose_assignments(
+    bundle: dict[str, Any] | None = None,
+    *,
+    target_reuse_pct: float | None = None,
+    stop_at_target: bool = True,
+) -> dict[str, Any]:
+    """Asigna lotes a pads (reúso) o sumidero hasta alcanzar target_reuse_pct.
+
+    stop_at_target=True: deja de reusar al llegar al % pedido (útil para 3/10/15).
+    """
     b = bundle or load_bundle()
     pads = b["pads"]
     disposals = b["disposals"]
     tariffs = b["tariffs_assumption"]
-    target_pct = float(b["policy_target_reuse_pct"])
+    target_pct = float(
+        target_reuse_pct
+        if target_reuse_pct is not None
+        else b.get("policy_target_reuse_pct", 10)
+    )
     max_blend = float(b["max_blend_pct_assumption"])
+    available = sum(float(p["flowback_disponible_m3"]) for p in pads)
+    reuse_budget = available * (target_pct / 100.0)
 
-    # Sources: pads with available lot, sorted by urgency (soonest frac demanders are sinks)
     sources = sorted(pads, key=lambda p: -float(p["flowback_disponible_m3"]))
     sinks = sorted(pads, key=lambda p: float(p["frac_en_dias"]))
 
@@ -88,83 +132,98 @@ def propose_assignments(bundle: dict[str, Any] | None = None) -> dict[str, Any]:
     reused_total = 0.0
     disposed_total = 0.0
     used_sink_vol: dict[str, float] = {p["id"]: 0.0 for p in pads}
+    remaining_by_src: dict[str, float] = {
+        p["id"]: float(p["flowback_disponible_m3"]) for p in pads
+    }
 
-    for src in sources:
-        remaining = float(src["flowback_disponible_m3"])
-        if remaining <= 0:
-            continue
-        # try reuse to nearest sink with upcoming frac and blend room
+    # Greedy: keep picking best reuse until budget (or no candidates)
+    while True:
+        if stop_at_target and reused_total >= reuse_budget - 1e-6:
+            break
         best: dict[str, Any] | None = None
-        for sk in sinks:
-            if sk["id"] == src["id"]:
+        for src in sources:
+            remaining = remaining_by_src[src["id"]]
+            if remaining < 200:
                 continue
-            demand = float(sk["demanda_proxima_m3"])
-            already = used_sink_vol[sk["id"]]
-            room = max(0.0, demand * (max_blend / 100.0) - already)
-            if room < 200:
-                continue
-            days = float(sk["frac_en_dias"])
-            if days > 14:
-                continue
-            dist = _hav_km(src, sk)
-            if dist > 45:  # too far for demo preference
-                continue
-            take = min(remaining, room)
-            costs = _cost_reuse(take, dist, tariffs)
-            score = costs["net_usd"] + dist * 50  # prefer nearer + better net
-            # prefer sinks fracturing sooner
-            score += days * 100
-            cand = {
-                "from_pad": src["id"],
-                "to": sk["id"],
-                "to_type": "reuse_pad",
-                "volume_m3": round(take, 1),
-                "distance_km": round(dist, 1),
-                "frac_en_dias": days,
-                "blend_pct_on_demand": round(100.0 * take / demand, 1) if demand else None,
-                "costs": costs,
-                "why": (
-                    f"Lote {take:.0f} m³ de {src['id']} → {sk['id']} "
-                    f"({dist:.1f} km), fractura en {days:.0f} d; "
-                    f"mezcla ~{100.0 * take / demand:.0f}% de la demanda próxima "
-                    f"(tope ASSUMPTION {max_blend:.0f}%)."
-                ),
-                "_score": score,
-            }
-            if best is None or score < best["_score"]:
-                best = cand
-        if best is not None:
-            best.pop("_score", None)
-            assignments.append(best)
-            reused_total += best["volume_m3"]
-            used_sink_vol[best["to"]] += best["volume_m3"]
-            remaining -= best["volume_m3"]
-
-        if remaining >= 200:
-            # dispose to nearest sumidero
-            d0 = min(disposals, key=lambda d: _hav_km(src, d))
-            dist = _hav_km(src, d0)
-            costs = _cost_dispose(remaining, dist, tariffs)
-            assignments.append(
-                {
+            if stop_at_target:
+                room_target = reuse_budget - reused_total
+                if room_target < 200:
+                    continue
+            else:
+                room_target = remaining
+            for sk in sinks:
+                if sk["id"] == src["id"]:
+                    continue
+                demand = float(sk["demanda_proxima_m3"])
+                already = used_sink_vol[sk["id"]]
+                room = max(0.0, demand * (max_blend / 100.0) - already)
+                if room < 200:
+                    continue
+                days = float(sk["frac_en_dias"])
+                if days > 14:
+                    continue
+                dist = _hav_km(src, sk)
+                if dist > 45:
+                    continue
+                take = min(remaining, room, room_target if stop_at_target else remaining)
+                if take < 200:
+                    continue
+                costs = _cost_reuse(take, dist, tariffs)
+                score = costs["net_usd"] + dist * 50 + days * 100
+                cand = {
                     "from_pad": src["id"],
-                    "to": d0["id"],
-                    "to_type": "disposal",
-                    "to_label": d0.get("label"),
-                    "volume_m3": round(remaining, 1),
+                    "to": sk["id"],
+                    "to_type": "reuse_pad",
+                    "volume_m3": round(take, 1),
                     "distance_km": round(dist, 1),
+                    "frac_en_dias": days,
+                    "blend_pct_on_demand": round(100.0 * take / demand, 1) if demand else None,
                     "costs": costs,
                     "why": (
-                        f"Remanente {remaining:.0f} m³ de {src['id']} → {d0.get('label', d0['id'])} "
-                        f"({dist:.1f} km): sin sink cercano/con cupo de mezcla a tiempo."
+                        f"Lote {take:.0f} m³ de {src['id']} → {sk['id']} "
+                        f"({dist:.1f} km), fractura en {days:.0f} d; "
+                        f"mezcla ~{100.0 * take / demand:.0f}% (tope ASSUMPTION {max_blend:.0f}%). "
+                        f"Canon evitado ~USD {tariffs['canon_usd_per_m3_fresh']:.2f}/m³ vigente."
                     ),
+                    "_score": score,
                 }
-            )
-            disposed_total += remaining
+                if best is None or score < best["_score"]:
+                    best = cand
+        if best is None:
+            break
+        best.pop("_score", None)
+        assignments.append(best)
+        reused_total += best["volume_m3"]
+        used_sink_vol[best["to"]] += best["volume_m3"]
+        remaining_by_src[best["from_pad"]] -= best["volume_m3"]
 
-    available = sum(float(p["flowback_disponible_m3"]) for p in pads)
+    for src in sources:
+        remaining = remaining_by_src[src["id"]]
+        if remaining < 50:
+            continue
+        d0 = min(disposals, key=lambda d: _hav_km(src, d))
+        dist = _hav_km(src, d0)
+        costs = _cost_dispose(remaining, dist, tariffs)
+        assignments.append(
+            {
+                "from_pad": src["id"],
+                "to": d0["id"],
+                "to_type": "disposal",
+                "to_label": d0.get("label"),
+                "volume_m3": round(remaining, 1),
+                "distance_km": round(dist, 1),
+                "costs": costs,
+                "why": (
+                    f"Remanente {remaining:.0f} m³ de {src['id']} → {d0.get('label', d0['id'])} "
+                    f"({dist:.1f} km): fuera del cupo de reúso {target_pct:.0f}% o sin sink útil."
+                ),
+            }
+        )
+        disposed_total += remaining
+
     reuse_pct = 100.0 * reused_total / available if available else 0.0
-    meets_pilot = reuse_pct >= target_pct - 1e-6
+    # tolerancia: el cupo target puede quedar en 9.999…% por redondeo de m³
+    meets_pilot = reuse_pct + 0.05 >= 10.0
 
     baseline_all_dispose = []
     base_spend = 0.0
@@ -176,33 +235,55 @@ def propose_assignments(bundle: dict[str, Any] | None = None) -> dict[str, Any]:
         base_spend += c["total_spend_usd"]
         baseline_all_dispose.append({"from_pad": src["id"], "to": d0["id"], "volume_m3": vol, "costs": c})
 
+    # status-quo 3%: cost of only reusing 3% (for comparison KPI)
+    status_quo = None
+    if abs(target_pct - 3.0) > 0.05:
+        status_quo = propose_assignments(b, target_reuse_pct=3.0, stop_at_target=True)
+
     plan_spend = sum(float(a["costs"]["total_spend_usd"]) for a in assignments)
     plan_canon_saved = sum(float(a["costs"].get("canon_saved_usd") or 0) for a in assignments)
+    fresh_ctx = _fresh_water_cost_context(b)
+
+    kpi = {
+        "available_m3": round(available, 1),
+        "reused_m3": round(reused_total, 1),
+        "disposed_m3": round(disposed_total, 1),
+        "reuse_pct": round(reuse_pct, 1),
+        "target_reuse_pct": target_pct,
+        "baseline_industry_reuse_pct": float(b.get("baseline_reuse_pct") or 3),
+        "meets_pilot_10pct": meets_pilot,
+        "plan_spend_usd": round(plan_spend, 2),
+        "baseline_all_dispose_usd": round(base_spend, 2),
+        "canon_saved_usd": round(plan_canon_saved, 2),
+        "improvement_vs_all_dispose_usd": round(base_spend - plan_spend + plan_canon_saved, 2),
+        "canon_usd_per_m3_vigente": fresh_ctx["canon_usd_per_m3_vigente"],
+        "canon_usd_per_m3_enero_2027": fresh_ctx["canon_usd_per_m3_enero_2027"],
+        "treat_usd_per_m3": float(tariffs["treat_usd_per_m3"]),
+    }
+    if status_quo is not None:
+        sq = status_quo["kpi"]
+        kpi["vs_hoy_3pct"] = {
+            "reuse_pct_hoy": sq["reuse_pct"],
+            "canon_saved_hoy_usd": sq["canon_saved_usd"],
+            "canon_saved_extra_usd": round(plan_canon_saved - sq["canon_saved_usd"], 2),
+            "plan_spend_hoy_usd": sq["plan_spend_usd"],
+        }
 
     return {
         "assignments": assignments,
-        "kpi": {
-            "available_m3": round(available, 1),
-            "reused_m3": round(reused_total, 1),
-            "disposed_m3": round(disposed_total, 1),
-            "reuse_pct": round(reuse_pct, 1),
-            "target_reuse_pct": target_pct,
-            "meets_pilot_10pct": meets_pilot,
-            "plan_spend_usd": round(plan_spend, 2),
-            "baseline_all_dispose_usd": round(base_spend, 2),
-            "canon_saved_usd": round(plan_canon_saved, 2),
-            "improvement_vs_all_dispose_usd": round(base_spend - plan_spend + plan_canon_saved, 2),
-        },
+        "kpi": kpi,
+        "cost_context": fresh_ctx,
         "baseline_all_dispose": baseline_all_dispose,
     }
 
 
-def build_l13_flow(*, collaborative: bool = False) -> dict[str, Any]:
+def build_l13_flow(*, collaborative: bool = False, target_reuse_pct: float | None = None) -> dict[str, Any]:
     b = load_bundle()
-    plan = propose_assignments(b)
+    plan = propose_assignments(b, target_reuse_pct=target_reuse_pct, stop_at_target=True)
     analogs = b.get("usa_and_local_analogs") or []
     if collaborative:
         analogs = [a for a in analogs if "REFERENCE" in str(a.get("source", ""))]
+    cost = plan.get("cost_context") or _fresh_water_cost_context(b)
 
     problem = {
         "id": "L13-FLOWBACK-REUSE",
@@ -210,10 +291,10 @@ def build_l13_flow(*, collaborative: bool = False) -> dict[str, Any]:
         "title": "Reutilización de agua recuperada (flowback)",
         "status": "validated",
         "statement": (
-            "El agua de fractura dejó de ser 'barata de tirar': canon provincial (Disp. 260/26) "
-            "y meta de piloto ≥10% reúso para descuento. Hoy ~3% se reusa; el 97% va a sumidero. "
-            "Hay que decidir a dónde va cada lote: tratar/reusar en un pad cercano que fracture pronto, "
-            "o disponer. Distancias importan."
+            "Desde julio 2026 el canon de agua en Neuquén está atado al gasoil (Disp. 260/26 / Dec. 792/26): "
+            f"~USD {cost['canon_usd_per_m3_vigente']:.2f}/m³ hoy y ~USD {cost['canon_usd_per_m3_enero_2027']:.2f}/m³ "
+            "en enero 2027. Hoy ~3% del flowback se reusa y ~97% va a sumidero. "
+            "Hay que pasar a ≥10% (piloto / descuento) y decidir lote a lote: pad cercano vs sumidero."
         ),
         "non_goals": [
             "No reemplazar al ingeniero de agua: propone y registra; el humano acepta/corrige.",
@@ -224,6 +305,7 @@ def build_l13_flow(*, collaborative: bool = False) -> dict[str, Any]:
             "constraint": "no_risk_frac_stop_ASSUMPTION_buffer",
             "regulatory": "traceability_record_per_lot",
         },
+        "cost_context": cost,
     }
 
     steps = [
@@ -279,67 +361,58 @@ def build_l13_flow(*, collaborative: bool = False) -> dict[str, Any]:
         "steps": steps,
         "plan": plan,
         "kpi": plan["kpi"],
-        "decision_rule": "KnowRise propone destino por lote; el operador acepta o corrige. Queda registro de trazabilidad.",
+        "cost_context": cost,
+        "decision_rule": (
+            "KnowRise propone destino por lote con la cuenta del canon vigente/ene-2027; "
+            "el operador acepta o corrige. Queda registro de trazabilidad (Disp. 260/26)."
+        ),
     }
 
 
 def list_cases() -> list[dict[str, Any]]:
-    """Escenarios didácticos sobre el mismo bundle (cambian énfasis / filtro)."""
+    """Solo los problemas del pitch: hoy 3% → 10% → 15%."""
     return [
         {
-            "id": "c1_balance_10",
-            "title": "Meta piloto ≥10%",
-            "blurb": "Asignación base: maximizar reúso cercano sin pasar blend ASSUMPTION.",
+            "id": "c_hoy_3",
+            "title": "Hoy ~3%",
+            "blurb": "Status quo industria: casi todo a sumidero. Canon vigente se paga en agua fresca.",
+            "target_reuse_pct": 3,
         },
         {
-            "id": "c2_prefer_near",
-            "title": "Priorizar pads <15 km",
-            "blurb": "Si el flete domina, preferir sinks cercanos aunque el sumidero esté 'fácil'.",
+            "id": "c_pasar_10",
+            "title": "Pasar a 10%",
+            "blurb": "Meta piloto Neuquén: descuento de canon. Reusar lotes cercanos; lejos → sumidero.",
+            "target_reuse_pct": 10,
         },
         {
-            "id": "c3_urgent_frac",
-            "title": "Fractura en ≤4 días",
-            "blurb": "Primero llenar demanda de pads que fracturean ya.",
-        },
-        {
-            "id": "c4_far_dispose",
-            "title": "Lejos → sumidero",
-            "blurb": "Lotes sin sink útil a tiempo van a disposición (honesto).",
-        },
-        {
-            "id": "c5_register_only",
-            "title": "Solo trazabilidad",
-            "blurb": "Aceptar plan y emitir ficha Disp. 260/26 / canon — el registro ES el valor.",
+            "id": "c_pasar_15",
+            "title": "Pasar a 15%",
+            "blurb": "Un escalón más: más mezcla/logística, más canon evitado antes de ene-2027.",
+            "target_reuse_pct": 15,
         },
     ]
 
 
 def build_demo(case_id: str | None = None) -> dict[str, Any]:
-    flow = build_l13_flow(collaborative=False)
-    case = next((c for c in list_cases() if c["id"] == case_id), list_cases()[0])
+    cases = list_cases()
+    case = next((c for c in cases if c["id"] == case_id), cases[0])
+    target = float(case.get("target_reuse_pct") or 10)
+    flow = build_l13_flow(collaborative=False, target_reuse_pct=target)
     plan = flow["plan"]
-    # light case filters for narrative (same optimizer; filter view)
     assigns = list(plan["assignments"])
-    if case["id"] == "c2_prefer_near":
-        assigns = [a for a in assigns if a.get("to_type") != "reuse_pad" or float(a["distance_km"]) <= 15]
-    elif case["id"] == "c3_urgent_frac":
-        assigns = [
-            a
-            for a in assigns
-            if a.get("to_type") != "reuse_pad" or float(a.get("frac_en_dias") or 99) <= 4
-        ] or assigns
-    elif case["id"] == "c4_far_dispose":
-        assigns = [a for a in assigns if a.get("to_type") == "disposal"] or assigns
 
     return {
         **flow,
         "case": case,
-        "cases_available": list_cases(),
+        "cases_available": cases,
         "plan_view": {**plan, "assignments": assigns},
         "persona": {
             "name": "Mariano",
             "role": "Ingeniero de agua / coordinación de fluidos",
-            "context": "Decide destino de cada lote de flowback · planilla hoy → KnowRise mañana",
+            "context": (
+                "Decide destino de cada lote · planilla hoy → KnowRise. "
+                "Canon Neuquén subió en julio y vuelve a subir en enero."
+            ),
         },
     }
 

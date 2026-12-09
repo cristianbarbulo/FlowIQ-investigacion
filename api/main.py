@@ -247,9 +247,14 @@ def l13_demo_post(body: L13In) -> dict:
 
 @app.post("/api/l13/propose")
 def l13_propose(body: L13In) -> dict:
-    from flowiq_core.l13_water import propose_assignments
+    from flowiq_core.l13_water import list_cases, propose_assignments
 
-    return propose_assignments()
+    target = None
+    if body.case_id:
+        case = next((c for c in list_cases() if c["id"] == body.case_id), None)
+        if case:
+            target = float(case.get("target_reuse_pct") or 10)
+    return propose_assignments(target_reuse_pct=target, stop_at_target=True)
 
 
 @app.post("/api/l13/register")

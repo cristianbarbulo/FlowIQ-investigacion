@@ -16,17 +16,37 @@
   },
   "regulation": {
     "disp": "260/26 SSRH Neuquén",
+    "decreto": "792/26",
     "pilot_reuse_min_pct": 10,
-    "note": "Descuento de canon asociado a piloto ≥10% reúso (prensa/decreto promocional). Registro de destino del agua = trazabilidad."
+    "baseline_reuse_pct_press": 3,
+    "disposed_pct_press": 97,
+    "note": "Canon atado a Oil Grado 3 YPF desde jul/2026; sube ene/2027. Descuento 50% del incremento si piloto ≥10% reúso. Trazabilidad Art.4 Disp.260/26."
+  },
+  "cost_context_neuquen": {
+    "classification": "REFERENCE_press_Shale24_LM_2026",
+    "agua_m3_por_pozo_mediana_oficial": 78000,
+    "canon_usd_per_m3_pre_julio_2026": 2.97,
+    "canon_usd_per_m3_julio_2026": 4.5,
+    "canon_usd_per_m3_enero_2027": 5.41,
+    "canon_usd_por_pozo_pre_descuento_aprox": 230000,
+    "canon_formula": "2,5 L Oil Grado 3/m³ desde jul-2026; 3 L/m³ desde ene-2027",
+    "reuse_service_usd_per_m3_provincia": 3.5,
+    "treat_usd_per_m3_range": [4.7, 9.4],
+    "note": "Con descuentos actuales ~USD 230 mil/pozo (pitch). Sin descuento, 78.000 m³ × 4,50 ≈ USD 351 mil; ene-2027 × 5,41 ≈ USD 422 mil."
   },
   "tariffs_assumption": {
     "canon_usd_per_m3_fresh": 4.5,
+    "canon_usd_per_m3_jan2027": 5.41,
+    "canon_usd_per_m3_pre_july": 2.97,
     "reuse_service_usd_per_m3": 3.5,
-    "treat_usd_per_m3": 2.2,
+    "treat_usd_per_m3": 7.05,
+    "treat_usd_per_m3_min": 4.7,
+    "treat_usd_per_m3_max": 9.4,
     "haul_usd_per_m3_km": 0.08,
     "disposal_usd_per_m3": 1.1
   },
   "policy_target_reuse_pct": 10,
+  "baseline_reuse_pct": 3,
   "max_blend_pct_assumption": 30,
   "pads": [
     {
