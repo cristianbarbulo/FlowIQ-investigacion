@@ -60,7 +60,7 @@ export default function LogiRiseFlow() {
         fetch(`${API_URL}/api/logirise/datasets`, { cache: "no-store" }),
         fetch(`${API_URL}/api/logirise/flow?collaborative=${collaborative}`, { cache: "no-store" }),
       ]);
-      if (!wRes.ok || !dRes.ok || !fRes.ok) throw new Error("No se pudo cargar LogiRise meta");
+      if (!wRes.ok || !dRes.ok || !fRes.ok) throw new Error("No se pudo cargar KnowRise meta");
       setWarn((await wRes.json()) as EarlyWarning);
       const dBody = (await dRes.json()) as { datasets: Dataset[] };
       setDatasets(dBody.datasets || []);
@@ -79,28 +79,34 @@ export default function LogiRiseFlow() {
 
   return (
     <div className="space-y-5" data-testid="logirise-flow">
-      {/* Hero */}
-      <section className="overflow-hidden rounded-2xl border border-slate-700/80 bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950/40 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
-        <div className="px-5 py-5 sm:px-6 sm:py-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0 max-w-2xl">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-400/90">
-                Knowledge · logistics problems
+      {/* Pitch jurado · gestión del conocimiento */}
+      <section
+        data-testid="knowrise-pitch"
+        className="overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950/50 shadow-[0_24px_70px_rgba(0,0,0,0.5)]"
+      >
+        <div className="px-5 py-6 sm:px-7 sm:py-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 max-w-3xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-400/90">
+                Gestión del conocimiento operativo · Vaca Muerta Build
               </p>
-              <h1 className="mt-1 font-[family-name:var(--font-display)] text-[28px] font-semibold leading-tight tracking-tight text-white sm:text-[32px]">
-                LogiRise
+              <h1 className="mt-1.5 font-[family-name:var(--font-display)] text-[30px] font-semibold leading-[1.1] tracking-tight text-white sm:text-[36px]">
+                KnowRise
               </h1>
-              <p className="mt-1.5 text-[15px] font-medium text-emerald-200/90">
-                A logistics problem is a growth opportunity
+              <p className="mt-2 text-[16px] font-medium text-emerald-200/95">
+                From individual experience to collective intelligence
               </p>
-              <p className="mt-3 text-[14px] leading-relaxed text-slate-300">
-                Elegí un problema concreto → el sistema valida el caso, conecta datasets, mira históricos
-                similares y propone con motor completo (SimPy + OR-Tools). Norte: menos arena mal comprada /
-                mal movida,{" "}
-                <span className="font-semibold text-white">sin riesgo de frenar el fracking</span>.
+              <p className="mt-4 text-[15px] leading-relaxed text-slate-200" data-testid="knowrise-manifesto">
+                No queremos que la inteligencia artificial{" "}
+                <span className="font-semibold text-white">reemplace</span> la experiencia del operador. Queremos
+                que esa experiencia deje de ser individual y se convierta en{" "}
+                <span className="font-semibold text-emerald-200">inteligencia colectiva</span>: medible, verificable y
+                reutilizable — por el mismo operador y por quienes vengan después, mejorando las curvas de
+                aprendizaje.
               </p>
+              <p className="mt-3 text-[13px] italic text-slate-400">Una evolución humana de las decisiones operativas.</p>
             </div>
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-600/80 bg-slate-900/80 px-3.5 py-2.5 text-[12px] text-slate-200 shadow-inner">
+            <label className="flex w-full max-w-[240px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-600/80 bg-slate-900/90 px-3.5 py-3 text-[12px] text-slate-200 shadow-inner sm:w-auto">
               <input
                 data-testid="logirise-collaborative"
                 type="checkbox"
@@ -110,18 +116,58 @@ export default function LogiRiseFlow() {
               />
               <span>
                 <span className="block font-semibold text-white">PLUS colaborativo</span>
-                <span className="block text-[11px] text-slate-400">
-                  {collaborative ? "Solo mejor histórico shareable" : "Uso interno de tu org"}
+                <span className="block text-[11px] leading-snug text-slate-400">
+                  {collaborative
+                    ? "Compartís solo el mejor histórico similar (sin datos privados)"
+                    : "Uso interno: conocimiento de tu personal / org"}
                 </span>
               </span>
             </label>
           </div>
 
-          {/* 4 steps strip */}
+          <div className="mt-6" data-testid="knowrise-solves">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Qué resuelve</p>
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              {[
+                {
+                  t: "Cambio de operador",
+                  d: "El próximo turno hereda el criterio y el resultado, no solo un WhatsApp suelto.",
+                },
+                {
+                  t: "Fatiga del operador",
+                  d: "Patrones similares y avisos D-1 bajan la dependencia de memoria bajo presión.",
+                },
+                {
+                  t: "Renuncia o jubilación",
+                  d: "La curva de aprendizaje queda en el sistema; no se pierde con la persona.",
+                },
+                {
+                  t: "Crecimiento compartido",
+                  d: "Un acierto documentado eleva a todos — y, si activás PLUS, entre empresas.",
+                },
+              ].map((x) => (
+                <div
+                  key={x.t}
+                  className="rounded-xl border border-slate-700/80 bg-slate-950/55 px-3.5 py-3"
+                >
+                  <div className="text-[13px] font-semibold text-white">{x.t}</div>
+                  <p className="mt-1 text-[12px] leading-snug text-slate-400">{x.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="mt-5 rounded-xl border border-slate-700/60 bg-slate-950/40 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-300">
+            En la demo: validás un problema logístico → conectás datasets → mirás históricos similares → el motor
+            (SimPy + OR-Tools) propone con evidencia.{" "}
+            <span className="font-medium text-white">Decide Laura</span>; la IA no despacha sola. Restricción: el
+            fracking no se frena.
+          </p>
+
           <ol
-            className="mt-5 grid gap-2 sm:grid-cols-4"
+            className="mt-4 grid gap-2 sm:grid-cols-4"
             data-testid="logirise-steps-strip"
-            aria-label="Cuatro pasos LogiRise"
+            aria-label="Cuatro pasos KnowRise"
           >
             {[
               { n: 1, t: "Problema validado", d: "5 casos operativos" },
@@ -373,8 +419,7 @@ export default function LogiRiseFlow() {
       </section>
 
       <p className="px-1 pb-2 text-center text-[11px] text-slate-500">
-        LogiRise · knowledge loop · L17 lab (FlowIQ) · fuentes etiquetadas REAL_PUBLIC / REFERENCE / SIMULATED /
-        ASSUMPTION
+        KnowRise · gestión del conocimiento · L17 lab · fuentes REAL_PUBLIC / REFERENCE / SIMULATED / ASSUMPTION
       </p>
     </div>
   );

@@ -578,11 +578,12 @@ def build_demo(message: str | None = None, case_id: str | None = None) -> dict[s
         "verdict": verdict,
         "decision": {
             "actor": "Laura",
-            "rule": "LogiRise/FlowIQ propone; una persona decide. No despacha solo.",
+            "rule": "KnowRise propone; una persona decide. No despacha solo.",
             "optional_feedback": (
                 "Cuando quiera, Laura puede informar qué hizo y qué resultado obtuvo "
                 "(incluso si mejoró al histórico). No es obligatorio en cada pasada."
             ),
+
         },
         "messages_if_apply": [
             {

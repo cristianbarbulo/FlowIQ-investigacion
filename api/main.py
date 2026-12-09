@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "demo" / "precomputed" / "demo_bundle.json"
 SCENARIOS = ROOT / "demo" / "scenarios.json"
 
-app = FastAPI(title="LogiRise / FlowIQ L17", version="3.1.0")
+app = FastAPI(title="KnowRise / FlowIQ L17", version="3.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -72,13 +72,13 @@ def health() -> dict:
     cfg = provider_configured()
     return {
         "status": "ok",
-        "product": "LogiRise",
-        "tagline": "A logistics problem is a growth opportunity",
-        "engine": "logirise-knowledge",
+        "product": "KnowRise",
+        "tagline": "From individual experience to collective intelligence",
+        "engine": "knowrise-knowledge",
         "optimizer": "knowledge-loop + optional OR-Tools/SimPy PLUS",
         "llm_required": False,
         "llm_provider": cfg,
-        "mode_label": "LogiRise · problema validado · datasets sim · aviso D-1",
+        "mode_label": "KnowRise · gestión del conocimiento · aviso D-1",
         "agent": {
             "available": False,
             "endpoint": "/api/agent/turn",

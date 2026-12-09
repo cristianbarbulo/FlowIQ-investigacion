@@ -14,10 +14,13 @@ from flowiq_core.logirise import (
 
 
 def test_product_name_and_problem():
-    assert PRODUCT["name"] == "LogiRise"
-    assert "growth" in PRODUCT["tagline"].lower()
+    assert PRODUCT["name"] == "KnowRise"
+    assert "collective" in PRODUCT["tagline"].lower()
+    assert "reemplace" in PRODUCT["pitch"].lower()
+    assert len(PRODUCT["solves"]) >= 4
     assert EXAMPLE_PROBLEM["status"] == "validated"
     assert "sobra" in EXAMPLE_PROBLEM["statement"].lower() or "sobre" in EXAMPLE_PROBLEM["title"].lower()
+
 
 
 def test_datasets_include_simulated_waze_weather_maps():

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LogiRise · A logistics problem is a growth opportunity",
-  description: "LogiRise · knowledge loop · 5 problemas · SimPy + OR-Tools · Vaca Muerta",
+  title: "KnowRise · From individual experience to collective intelligence",
+  description:
+    "KnowRise · gestión del conocimiento operativo · Vaca Muerta Build · SimPy + OR-Tools",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

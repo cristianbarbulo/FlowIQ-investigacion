@@ -30,16 +30,16 @@ export default function Dashboard() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-x-2.5">
               <span className="font-[family-name:var(--font-display)] text-[17px] font-semibold tracking-tight text-white">
-                LogiRise
+                KnowRise
               </span>
               <span className="hidden text-[12px] font-medium text-emerald-300/80 sm:inline">
-                A logistics problem is a growth opportunity
+                Collective operational knowledge
               </span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
               <span>Vaca Muerta Build</span>
               <span className="text-slate-700">·</span>
-              <span>5 problemas · motor completo</span>
+              <span>Gestión del conocimiento · 5 problemas</span>
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2 text-[12px]">

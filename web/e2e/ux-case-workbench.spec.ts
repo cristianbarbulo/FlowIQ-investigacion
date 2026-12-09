@@ -15,7 +15,8 @@ test.describe("UX presentación LogiRise · 5 problemas", () => {
     await expect(page.getByTestId("l17-case-c1_pad_no_liberado")).toBeVisible();
     await expect(page.getByTestId("l17-option-a")).toBeVisible({ timeout: 90000 });
     await expect(page.getByTestId("l17-engine")).toBeVisible();
-    await expect(page.locator("body")).toContainText("LogiRise");
+    await expect(page.locator("body")).toContainText("KnowRise");
+    await expect(page.getByTestId("knowrise-manifesto")).toBeVisible();
   });
 
   test("cambiar de caso regenera opciones A/B", async ({ page }) => {

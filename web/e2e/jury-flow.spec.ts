@@ -18,7 +18,9 @@ test.describe("FlowIQ jury flow", () => {
   test("single screen 1440 and 1280 shows LogiRise flow", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(WEB, { waitUntil: "domcontentloaded" });
-    await expect(page.locator("body")).toContainText("LogiRise", { timeout: 20000 });
+    await expect(page.locator("body")).toContainText("KnowRise", { timeout: 20000 });
+    await expect(page.getByTestId("knowrise-pitch")).toBeVisible();
+
     await expect(page.getByTestId("logirise-flow")).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId("logirise-step-1")).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("logirise-early-warning")).toBeVisible({ timeout: 10000 });

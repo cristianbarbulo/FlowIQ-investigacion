@@ -16,7 +16,8 @@ test.describe("LogiRise knowledge flow", () => {
     });
     expect(f.ok()).toBeTruthy();
     const body = await f.json();
-    expect(body.product.name).toBe("LogiRise");
+    expect(body.product.name).toBe("KnowRise");
+
     expect(body.steps).toHaveLength(4);
     expect(body.kpi.fracture_stop_risk).toBe(0);
   });
@@ -24,8 +25,12 @@ test.describe("LogiRise knowledge flow", () => {
   test("UI: 5 cases visible, motor runs per problem, D-1 + collaborative", async ({ page }) => {
     await page.goto(WEB, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("logirise-flow")).toBeVisible({ timeout: 25000 });
-    await expect(page.locator("body")).toContainText("LogiRise");
+    await expect(page.locator("body")).toContainText("KnowRise");
+    await expect(page.getByTestId("knowrise-pitch")).toBeVisible();
+    await expect(page.getByTestId("knowrise-manifesto")).toContainText("inteligencia colectiva");
+    await expect(page.getByTestId("knowrise-solves")).toContainText("Cambio de operador");
     await expect(page.getByTestId("logirise-early-warning")).toBeVisible({ timeout: 15000 });
+
     await expect(page.getByTestId("logirise-step-1")).toBeVisible();
     await expect(page.getByTestId("logirise-datasets")).toBeVisible();
     await expect(page.getByTestId("logirise-adjunto-iv")).toBeVisible();

@@ -19,9 +19,40 @@ ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / "demo" / "datasets"
 
 PRODUCT = {
-    "name": "LogiRise",
-    "tagline": "A logistics problem is a growth opportunity",
-    "north_star": "Reduce total sand over-committed without any risk of fracture stoppage",
+    "name": "KnowRise",
+    "tagline": "From individual experience to collective intelligence",
+    "tagline_es": "De la experiencia individual a la inteligencia colectiva",
+    "category": "Gestión del conocimiento operativo",
+    "north_star": "Preserve and reuse operator know-how so the set never stops for avoidable logistics mistakes",
+    "pitch": (
+        "No queremos que la inteligencia artificial reemplace la experiencia del operador. "
+        "Queremos que esa experiencia deje de ser individual y se convierta en inteligencia "
+        "colectiva: medible, verificable y reutilizable, por el mismo operador y por quienes "
+        "vengan después, mejorando las curvas de aprendizaje."
+    ),
+    "solves": [
+        {
+            "id": "handoff",
+            "title": "Cambio de operador",
+            "text": "El turno nuevo hereda decisiones y resultados, no solo chat informal.",
+        },
+        {
+            "id": "fatigue",
+            "title": "Fatiga del operador",
+            "text": "Avisos y patrones similares reducen depender de memoria bajo presión.",
+        },
+        {
+            "id": "retention",
+            "title": "Renuncia o jubilación",
+            "text": "La curva de aprendizaje queda en el sistema, no se va con la persona.",
+        },
+        {
+            "id": "shared_growth",
+            "title": "Crecimiento compartido",
+            "text": "Un acierto documentado eleva a todo el equipo (y, si querés, entre empresas).",
+        },
+    ],
+    "human_line": "Una evolución humana de las decisiones operativas.",
 }
 
 EXAMPLE_PROBLEM = {
