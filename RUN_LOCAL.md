@@ -1,35 +1,20 @@
-# Ejecución local
+# Ejecución local — demo L17 jurado
 
 ```bash
 cd ~/Dev/Clientes/FlowIQ-investigacion
-python3 -m venv .venv && source .venv/bin/activate   # o usar .venv existente
-uv pip install -e . || uv pip install -r <(echo) # ver pyproject.toml
-uv pip install fastapi uvicorn pydantic --python .venv/bin/python
-PYTHONPATH=. .venv/bin/python -m pytest -q
-PYTHONPATH=. .venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
-# otra terminal
+uv sync
+uv run uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+```bash
 cd web && pnpm install && pnpm dev
 ```
 
-UI: http://127.0.0.1:3000  
-API: http://127.0.0.1:8000/api/health  
-
-LLM obligatorio para chat/agente: copiar `.env.example` → `.env` y poner `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` **solo en el servidor**. Sin key → **ERROR** explícito (sin fallback determinista).
-
-No hace falta Postgres/Firebase: el lab usa `demo/precomputed/demo_bundle.json`, CSV/JSON de `data/` y SQLite local de memoria.
-
-Benchmark agente:
+- UI: http://127.0.0.1:3000  
+- API: http://127.0.0.1:8000/api/health · `/api/l17/demo` · `/api/l17/cases`
 
 ```bash
-PYTHONPATH=. .venv/bin/python experiments/agent_benchmark/run_agent_benchmark.py
+uv run pytest -q tests/test_l17_cases_engine.py tests/test_l17_demo.py tests/test_l17_battery.py
 ```
 
-Playwright:
-
-```bash
-# API + web arriba
-cd web && pnpm exec playwright install chromium
-PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 pnpm exec playwright test
-```
-
-No incluir `.env` ni keys en ZIP/repo.
+Lab / investigación antigua: `docs/lab/` (no es la pantalla de pitch).

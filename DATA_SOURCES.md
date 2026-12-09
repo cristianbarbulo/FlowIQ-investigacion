@@ -22,7 +22,7 @@ Fecha de acceso: 2026-12-06.
 ## Prensa sectorial (contexto, no auditoría)
 
 - Notas de junio 2026 sobre etapas y arena en Vaca Muerta: cifras de prensa; dos medios se contradicen sobre si las etapas caídas fueron por logística. No se usan para monetizar pérdidas de cuenca.
-- Tiempos Entre Ríos–Neuquén 70–75 h vs 48 h: una sola línea informativa replicada; **REFERENCE débil / hipótesis de riesgo**.
+- Tiempos Entre Ríos–Neuquén 70–75 h vs 48 h (Evento / Planeta Camión): una sola línea informativa; **REFERENCE débil**. En la demo L17 alimenta el contexto “camiones ya en ruta / fuera de ventana”; **no** fuerza los km lab del SimPy.
 
 ## Calibración V3 (reproducible)
 
@@ -37,7 +37,7 @@ Fecha de acceso: 2026-12-06.
 |---|---|
 | Etapas, arena, agua, fechas, empresa (Adjunto IV) | REAL_PUBLIC |
 | Arena por etapa (mediana VM filtrada ≈ 232 t) | DERIVED |
-| Capacidad de camión 30 t | REFERENCE |
+| Capacidad de camión (demo L17 usa 36 t) | ASSUMPTION / REFERENCE |
 | Consumo 8 etapas/día productivo | ASSUMPTION |
 | Costos USD/h de set y camión | ASSUMPTION |
 | Stocks, flota, distancias, interrupciones del lab | SIMULATED |

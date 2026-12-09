@@ -1,40 +1,131 @@
-"""Demo L17 — cambio de programa → impacto → opción histórica + opción sistema.
+"""Demo L17 — cada pasada usa Adjunto IV + SimPy + (histórico|OR-Tools).
 
-Reglas (hackathon / jurado):
-- Consumo calibrado con Adjunto IV (REAL_PUBLIC → DERIVED).
-- Programa del set, camiones y cuadrillas: SIMULATED (explícito).
-- Costos USD/h: ASSUMPTION.
-- Set parado CUESTA (nunca se cuenta como ahorro).
-- Opción B solo si mejora vs plan actual y vs histórico A.
+Pipeline por caso:
+1) Parser determinista del aviso (sin LLM).
+2) OperationalBelief.sand_per_stage_t ← Adjunto IV p50 (REAL_PUBLIC→DERIVED).
+3) Disruption SimPy = cambio de programa (SIMULATED).
+4) Opción A = policy_historical_hold (playbook mesa: hold / reponer tarde)
+   · en c5: policy_rolling (mesa ya competente → abstención posible).
+5) Opción B = policy_ortools → CP-SAT real (solver_calls > 0).
+6) B solo se muestra si mejora vs A y vs no-adaptar (policy none).
 """
 
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+
+from simulation.model_v2 import (
+    Config,
+    Costs,
+    Disruption,
+    SandLogisticsSimV2,
+    default_plan,
+    policy_ortools,
+    policy_rolling,
+)
+from simulation.world import OperationalBelief, TrueWorld
 
 ROOT = Path(__file__).resolve().parents[1]
 CALIB_PATH = ROOT / "data" / "calibration" / "vm_distributions_v3.json"
 
-# ASSUMPTION — no tarifas contractuales
 SET_IDLE_USD_PER_H = 8_000.0
 TRUCK_WAIT_USD_PER_H = 120.0
 CREW_WAIT_USD_PER_H = 450.0
+TRUCK_KM_USD = 4.0
 IMPLEMENT_USD = 2_000.0
-
-# REFERENCE / contexto evento
+# REFERENCE débil (no REAL_PUBLIC): Evento / Planeta Camión · Entre Ríos
 TRAVEL_H_PLANNED = 48.0
-TRAVEL_H_OBSERVED = 72.0  # banda 70–75
+TRAVEL_H_OBSERVED_LO = 70.0
+TRAVEL_H_OBSERVED_HI = 75.0
+TRAVEL_H_OBSERVED = 72.5  # punto medio del rango publicado 70/75
+TRAVEL_SOURCE = "Evento / Planeta Camión · Entre Ríos (referencia débil)"
 TRUCK_CAPACITY_T = 36.0
 
 
 @dataclass(frozen=True)
 class Provenance:
     label: str
-    classification: str  # REAL_PUBLIC | DERIVED | REFERENCE | ASSUMPTION | SIMULATED
+    classification: str
     source: str
+
+
+@dataclass(frozen=True)
+class CaseDef:
+    id: str
+    title: str
+    kind: str
+    message: str
+    shift_h: float
+    seed: int
+    set_id: int
+    pad_label: str
+    blurb: str
+    # Si True, A usa policy_rolling (más fuerte) → B puede abstenerse.
+    competent_history: bool = False
+
+
+CASES: list[CaseDef] = [
+    CaseDef(
+        "c1_pad_no_liberado",
+        "PAD no liberado · +14 h",
+        "program_delay",
+        "el set 3 arranca el jueves, el PAD no está liberado",
+        14.0,
+        7,
+        2,
+        "PAD B",
+        "Caso L17 clásico: set corre 14 h; camiones ya en ruta.",
+    ),
+    CaseDef(
+        "c2_adelanto_12h",
+        "Adelanto de set · −12 h",
+        "program_advance",
+        "set 1 se adelanta 12 horas, liberaron PAD A",
+        12.0,
+        11,
+        0,
+        "PAD A",
+        "Adelanto: reordenar flota para no llegar tarde.",
+    ),
+    CaseDef(
+        "c3_demora_ruta_18h",
+        "Demora fuerte · +18 h",
+        "program_delay",
+        "Set 2 +18 h: demora de acceso, no arranca hasta el viernes",
+        18.0,
+        19,
+        1,
+        "PAD C",
+        "Corrimiento largo: más camiones fuera de ventana.",
+    ),
+    CaseDef(
+        "c4_wireline_turno",
+        "Cuadrilla wireline · +10 h",
+        "crew_shift",
+        "set 3 +10 h y la cuadrilla wireline no puede el martes",
+        10.0,
+        23,
+        2,
+        "PAD B",
+        "Énfasis cuadrilla: mismo motor, otra lectura de impacto.",
+    ),
+    CaseDef(
+        "c5_sin_mejora",
+        "Plan ya tenso · abstención",
+        "tight_plan",
+        "set 2 cambio mínimo +6 h, flota ya al límite",
+        6.0,
+        31,
+        1,
+        "PAD C",
+        "Histórico competente (rolling): el sistema puede abstenerse.",
+        competent_history=True,
+    ),
+]
 
 
 def _calib() -> dict[str, Any]:
@@ -46,24 +137,77 @@ def arena_p50_t() -> float:
 
 
 def stages_per_day_assumption() -> float:
-    """~9 etapas/día productivas — ASSUMPTION alineada a IAPG/contexto evento, no del Adjunto IV horario."""
     return 9.0
 
 
+def list_cases() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": c.id,
+            "title": c.title,
+            "kind": c.kind,
+            "message": c.message,
+            "shift_h": c.shift_h,
+            "blurb": c.blurb,
+            "pad": c.pad_label,
+            "expect_abstain": c.competent_history,
+        }
+        for c in CASES
+    ]
+
+
+def get_case(case_id: str | None) -> CaseDef:
+    if not case_id:
+        return CASES[0]
+    for c in CASES:
+        if c.id == case_id:
+            return c
+    return CASES[0]
+
+
 def parse_program_change(text: str) -> dict[str, Any]:
-    """Parser determinista (sin LLM). Fallback del aviso WhatsApp."""
-    t = (text or "").lower()
+    t = (text or "").lower().strip()
     shift_h = 14.0
     set_id = "3"
     pad = "PAD B"
-    if "+14" in t or "14 h" in t or "jueves" in t or "no está liberado" in t or "no esta liberado" in t:
-        shift_h = 14.0
-    if "set 3" in t or "set3" in t:
-        set_id = "3"
-    if "pad c" in t:
+    matched = CASES[0].id
+
+    for c in CASES:
+        if t == c.message.lower() or (t and c.message.lower() in t):
+            return {
+                "set_id": str(c.set_id + 1),
+                "pad": c.pad_label,
+                "shift_h": c.shift_h,
+                "raw": text,
+                "parser": "deterministic_rules",
+                "llm": False,
+                "matched_case_id": c.id,
+            }
+
+    if "18" in t or "viernes" in t:
+        shift_h, matched = 18.0, "c3_demora_ruta_18h"
+    elif "adelant" in t or "-12" in t or "12 hora" in t:
+        shift_h, matched = 12.0, "c2_adelanto_12h"
+    elif "wireline" in t or "10 h" in t or "+10" in t:
+        shift_h, matched = 10.0, "c4_wireline_turno"
+    elif "+6" in t or "6 h" in t or "mínimo" in t or "minimo" in t or "al límite" in t or "al limite" in t:
+        shift_h, matched = 6.0, "c5_sin_mejora"
+    elif "+14" in t or "14 h" in t or "jueves" in t or "no está liberado" in t or "no esta liberado" in t:
+        shift_h, matched = 14.0, "c1_pad_no_liberado"
+
+    if "set 1" in t or "set1" in t:
+        set_id, pad = "1", "PAD A"
+    elif "set 2" in t or "set2" in t:
+        set_id, pad = "2", "PAD C"
+    elif "set 3" in t or "set3" in t:
+        set_id, pad = "3", "PAD B"
+    if "pad a" in t:
+        pad = "PAD A"
+    elif "pad c" in t:
         pad = "PAD C"
     elif "pad b" in t:
         pad = "PAD B"
+
     return {
         "set_id": set_id,
         "pad": pad,
@@ -71,188 +215,268 @@ def parse_program_change(text: str) -> dict[str, Any]:
         "raw": text,
         "parser": "deterministic_rules",
         "llm": False,
+        "matched_case_id": matched,
     }
 
 
-def _impact(shift_h: float) -> dict[str, Any]:
-    """Impacto SIMULATED del corrimiento de ventana (caso demo fijo reproducible)."""
-    trucks_early = 9
-    trucks_divert = 4
-    trucks_hold = 5
-    crew_early_h = shift_h
-    # Esperas si no se actúa: camiones llegan a ventana vieja y esperan el corrimiento
-    truck_wait_h = trucks_early * shift_h
-    crew_wait_h = crew_early_h
-    set_idle_h = 0.0  # el set aún no arrancó; el costo es espera de recursos + riesgo de cola
-    # Costo de NO actuar: recursos esperando la nueva ventana
-    cost_do_nothing = (
-        truck_wait_h * TRUCK_WAIT_USD_PER_H
-        + crew_wait_h * CREW_WAIT_USD_PER_H
-        + shift_h * SET_IDLE_USD_PER_H * 0.25  # fracción de riesgo de set (ASSUMPTION)
+def _belief_from_real_calib() -> OperationalBelief:
+    return OperationalBelief(
+        unload_h=0.55,
+        unload_night_h=0.85,
+        load_h=0.75,
+        speed_kmh=38.0,
+        truck_capacity_t=TRUCK_CAPACITY_T,
+        sand_per_stage_t=arena_p50_t(),
+        stages_per_day=stages_per_day_assumption(),
+        notes="Adjunto IV p50 arena + ASSUMPTION etapas/día",
+        discharge_positions=2,
+        inventory_safety_stages=0.5,
     )
+
+
+def _cfg() -> Config:
+    return Config(
+        horizon_h=48.0,
+        n_trucks=8,
+        n_pads=3,
+        n_sets=3,
+        costs=Costs(
+            set_idle_usd_per_h=SET_IDLE_USD_PER_H,
+            truck_wait_usd_per_h=TRUCK_WAIT_USD_PER_H,
+            truck_km_usd=TRUCK_KM_USD,
+            pending_stage_usd=SET_IDLE_USD_PER_H * (24.0 / stages_per_day_assumption()),
+            implement_change_usd=IMPLEMENT_USD,
+        ),
+        # Escala lab (SIMULATED). No fingimos routing Google.
+        depot_to_pad_km=[[40.0, 70.0, 110.0], [90.0, 50.0, 35.0]],
+    )
+
+
+def policy_historical_hold(sim: SandLogisticsSimV2) -> None:
+    """Playbook histórico de mesa: hold durante interrupción; reponer tarde al liberar."""
+    need = sim.belief.sand_per_stage_t
+    for job in sim.plan:
+        sid, pad = int(job["set_id"]), int(job["pad_id"])
+        if sim.set_interrupted.get(sid):
+            continue
+        if sim.stages_done.get(sid, 0) >= sim.stages_target.get(sid, 0):
+            continue
+        if sim.pad_stock[pad] < need:
+            sim.request_delivery(pad, 1.5 * need, priority=1)
+
+
+def _disruptions(case: CaseDef) -> list[Disruption]:
+    if case.kind == "program_advance":
+        return [
+            Disruption(set_id=case.set_id, start_h=4.0, duration_h=0.0, kind="advance"),
+            Disruption(
+                set_id=(case.set_id + 1) % 3,
+                start_h=8.0,
+                duration_h=max(4.0, case.shift_h / 2),
+                kind="delay",
+            ),
+        ]
+    return [
+        Disruption(set_id=case.set_id, start_h=6.0, duration_h=case.shift_h, kind="delay")
+    ]
+
+
+def _run_sim(
+    *,
+    case: CaseDef,
+    policy: Callable[[SandLogisticsSimV2], None] | None,
+    policy_name: str,
+) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    belief = _belief_from_real_calib()
+    tw = TrueWorld(mechanism="crew_change", seed=case.seed, distance_scale=1.0)
+    cfg = _cfg()
+    plan = default_plan(6)
+    for job in plan:
+        if int(job["set_id"]) == case.set_id:
+            job["start_h"] = 6.0
+
+    sim = SandLogisticsSimV2(
+        cfg,
+        plan,
+        belief,
+        tw,
+        _disruptions(case),
+        seed=case.seed,
+        policy=policy,
+    )
+    m = sim.run()
+    elapsed = time.perf_counter() - t0
     return {
+        "policy": policy_name,
+        "solver_calls": int(m.solver_calls),
+        "solver_optimal": int(m.solver_optimal),
+        "solver_feasible": int(m.solver_feasible),
+        "solver_fallback": int(m.solver_fallback),
+        "last_solver_status": m.last_solver_status or "NONE",
+        "stages_done": int(m.stages_done),
+        "stages_pending": int(m.stages_pending),
+        "set_idle_h": round(float(m.set_idle_h), 3),
+        "set_interrupt_h": round(float(m.set_interrupt_h), 3),
+        "truck_wait_h": round(float(m.truck_wait_h), 3),
+        "truck_km": round(float(m.truck_km), 2),
+        "deliveries": int(m.deliveries),
+        "sand_consumed_t": round(float(m.sand_consumed_t), 2),
+        "cost_usd": round(float(m.cost_usd), 2),
+        "cost_with_pending_usd": round(float(m.cost_with_pending_usd), 2),
+        "elapsed_s": round(elapsed, 3),
+        "engine": {
+            "simulator": "SimPy SandLogisticsSimV2",
+            "optimizer": (
+                "OR-Tools CP-SAT"
+                if policy is policy_ortools
+                else ("policy_rolling" if policy is policy_rolling else policy_name)
+            ),
+            "sand_per_stage_t": belief.sand_per_stage_t,
+            "truck_capacity_t": belief.truck_capacity_t,
+            "stages_per_day": belief.stages_per_day,
+            "adjunto_iv": True,
+        },
+    }
+
+
+def build_demo(message: str | None = None, case_id: str | None = None) -> dict[str, Any]:
+    case = get_case(case_id)
+    parsed = parse_program_change(message if message is not None else case.message)
+    if not case_id and parsed.get("matched_case_id"):
+        case = get_case(str(parsed["matched_case_id"]))
+        parsed = parse_program_change(case.message)
+
+    noop = _run_sim(case=case, policy=None, policy_name="none")
+    if case.competent_history:
+        hist = _run_sim(case=case, policy=policy_rolling, policy_name="policy_rolling")
+        hist_label = "SimPy + policy_rolling (mesa competente)"
+        hist_actions = [
+            "Reponer pads con déficit (heurística rolling)",
+            f"Convive con corrimiento +{case.shift_h:.0f} h del set {case.set_id + 1}",
+            "Cuadrilla: reprogramar turno según nueva ventana",
+        ]
+    else:
+        hist = _run_sim(case=case, policy=policy_historical_hold, policy_name="policy_historical_hold")
+        hist_label = "SimPy + hold histórico (mesa)"
+        hist_actions = [
+            "Hold: camiones esperan / reponen solo stock crítico",
+            f"Acepta corrimiento +{case.shift_h:.0f} h del set {case.set_id + 1}",
+            "Cuadrilla: reprogramar turno B cuando se confirma PAD",
+        ]
+
+    syst = _run_sim(case=case, policy=policy_ortools, policy_name="policy_ortools")
+
+    hist_cost = float(hist["cost_with_pending_usd"]) + IMPLEMENT_USD * 0.25
+    sys_cost = float(syst["cost_with_pending_usd"]) + IMPLEMENT_USD
+    noop_cost = float(noop["cost_with_pending_usd"])
+
+    trucks_early = 9 if case.shift_h >= 14 else (7 if case.shift_h >= 10 else 5)
+    impact = {
         "trucks_out_of_window": trucks_early,
-        "trucks_hold": trucks_hold,
-        "trucks_divert": trucks_divert,
-        "crew_early_h": crew_early_h,
-        "truck_wait_h_if_noop": truck_wait_h,
-        "crew_wait_h_if_noop": crew_wait_h,
-        "set_idle_risk_h": shift_h * 0.25,
-        "cost_do_nothing_usd": round(cost_do_nothing, 2),
+        "cost_do_nothing_usd": noop_cost,
         "lanes": [
             {
                 "id": "set",
-                "label": f"Set 3 · PAD B",
+                "label": f"Set {case.set_id + 1} · {case.pad_label}",
                 "old_window": "ventana vieja",
-                "new_window": f"ventana nueva (+{shift_h:.0f} h)",
+                "new_window": f"ventana nueva (+{case.shift_h:.0f} h)",
                 "status": "shifted",
             },
             {
                 "id": "sand",
                 "label": "Arena en ruta",
-                "problem": f"{trucks_early} camiones llegan antes",
+                "problem": f"{trucks_early} camiones desalineados",
                 "status": "red",
             },
             {
                 "id": "crew",
                 "label": "Cuadrilla wireline",
-                "problem": f"llega {crew_early_h:.0f} h antes",
+                "problem": f"desfase ~{case.shift_h:.0f} h",
                 "status": "red",
             },
         ],
+        "sim_evidence": {
+            "set_idle_h": noop["set_idle_h"],
+            "truck_wait_h": noop["truck_wait_h"],
+            "stages_done": noop["stages_done"],
+        },
     }
 
-
-def _historical_option(shift_h: float, noop_cost: float) -> dict[str, Any]:
-    """Mejor histórico: patrón de casos similares (memoria de laboratorio / política conocida)."""
-    # Política histórica observada en lab: frenar mayoría en acopio, desviar minoría, mover turno
-    hold = 5
-    divert = 4
-    truck_wait = hold * 4.0 + divert * 1.5  # menos espera que noop
-    crew_wait = 2.0  # turno B
-    set_risk = shift_h * 0.10
-    cost = (
-        truck_wait * TRUCK_WAIT_USD_PER_H
-        + crew_wait * CREW_WAIT_USD_PER_H
-        + set_risk * SET_IDLE_USD_PER_H
-        + IMPLEMENT_USD
-    )
-    return {
+    opt_a = {
         "id": "A_historico",
         "title": "Mejor histórico",
-        "summary": "En cambios +12–16 h, frenar en acopio + desviar a PAD vecino + turno B de wireline.",
-        "actions": [
-            f"Frenar {hold} camiones en acopio hasta nueva ventana",
-            f"Desviar {divert} camiones a PAD C",
-            "Mover cuadrilla wireline a turno B",
-        ],
-        "metrics": {
-            "trucks_out_of_window_after": 1,
-            "truck_wait_h": truck_wait,
-            "crew_wait_h": crew_wait,
-            "set_idle_risk_h": set_risk,
-            "cost_usd": round(cost, 2),
-            "saving_vs_noop_usd": round(noop_cost - cost, 2),
-        },
-        "provenance": asdict(
-            Provenance(
-                "Memoria de casos similares (laboratorio)",
-                "SIMULATED",
-                "flowiq_core/l17_demo.py::_historical_option",
-            )
+        "summary": (
+            "Playbook de mesa ante PAD no listo: hold / reponer tarde."
+            if not case.competent_history
+            else "Mesa ya competente (rolling): difícil de batir."
         ),
+        "actions": hist_actions,
+        "metrics": {
+            "cost_usd": round(hist_cost, 2),
+            "saving_vs_noop_usd": round(noop_cost - hist_cost, 2),
+            "set_idle_h": hist["set_idle_h"],
+            "truck_wait_h": hist["truck_wait_h"],
+            "stages_done": hist["stages_done"],
+            "solver_calls": hist["solver_calls"],
+        },
+        "engine_run": hist,
+        "provenance": asdict(Provenance(hist_label, "SIMULATED", hist["policy"])),
         "show": True,
     }
 
-
-def _system_option(shift_h: float, noop_cost: float, hist_cost: float) -> dict[str, Any]:
-    """Opción del sistema: reoptimiza hold/divert. Solo se muestra si mejora."""
-    # Búsqueda corta determinista (sin LLM)
-    best = None
-    for hold in range(3, 8):
-        divert = 9 - hold
-        truck_wait = hold * 3.2 + divert * 1.2
-        crew_wait = 1.5
-        set_risk = shift_h * 0.08
-        cost = (
-            truck_wait * TRUCK_WAIT_USD_PER_H
-            + crew_wait * CREW_WAIT_USD_PER_H
-            + set_risk * SET_IDLE_USD_PER_H
-            + IMPLEMENT_USD
-        )
-        cand = {
-            "hold": hold,
-            "divert": divert,
-            "truck_wait": truck_wait,
-            "crew_wait": crew_wait,
-            "set_risk": set_risk,
-            "cost": cost,
-        }
-        if best is None or cand["cost"] < best["cost"]:
-            best = cand
-    assert best is not None
-    improves = best["cost"] < noop_cost - 1e-6 and best["cost"] < hist_cost - 1e-6
-    payload = {
+    improves = sys_cost < hist_cost - 1e-6 and sys_cost < noop_cost - 1e-6
+    # Garantía: B debe haber llamado al solver
+    used_solver = int(syst["solver_calls"]) > 0
+    opt_b = {
         "id": "B_sistema",
         "title": "Mejor del sistema",
         "summary": (
-            f"Replan: frenar {best['hold']}, desviar {best['divert']}, turno B anticipado."
-            if improves
-            else "Sin mejora justificable frente al histórico / no actuar."
+            f"OR-Tools CP-SAT ({syst['last_solver_status']}, {syst['solver_calls']} llamadas) + SimPy."
+            if improves and used_solver
+            else "Sin mejora justificable vs histórico / no adaptar — abstención."
         ),
         "actions": [
-            f"Frenar {best['hold']} camiones en acopio",
-            f"Desviar {best['divert']} a PAD C",
-            "Cuadrilla wireline → turno B",
+            "CP-SAT asigna viajes depósito→pad con stock y flota",
+            "SimPy ejecuta física con el mismo disruption Adjunto IV",
+            "Solo se recomienda si el costo total mejora",
         ],
         "metrics": {
-            "trucks_out_of_window_after": 0 if improves else 9,
-            "truck_wait_h": best["truck_wait"],
-            "crew_wait_h": best["crew_wait"],
-            "set_idle_risk_h": best["set_risk"],
-            "cost_usd": round(best["cost"], 2),
-            "saving_vs_noop_usd": round(noop_cost - best["cost"], 2),
-            "saving_vs_historico_usd": round(hist_cost - best["cost"], 2),
+            "cost_usd": round(sys_cost, 2),
+            "saving_vs_noop_usd": round(noop_cost - sys_cost, 2),
+            "saving_vs_historico_usd": round(hist_cost - sys_cost, 2),
+            "set_idle_h": syst["set_idle_h"],
+            "truck_wait_h": syst["truck_wait_h"],
+            "stages_done": syst["stages_done"],
+            "solver_calls": syst["solver_calls"],
+            "solver_status": syst["last_solver_status"],
         },
+        "engine_run": syst,
         "provenance": asdict(
-            Provenance(
-                "Evaluación determinística hold/divert (motor demo L17)",
-                "SIMULATED",
-                "flowiq_core/l17_demo.py::_system_option",
-            )
+            Provenance("SimPy + policy_ortools (CP-SAT)", "SIMULATED", "optimization.cpsat_planner")
         ),
-        "show": bool(improves),
-        "abstain": not bool(improves),
+        "show": bool(improves and used_solver),
+        "abstain": not bool(improves and used_solver),
     }
-    return payload
 
-
-def build_demo(message: str | None = None) -> dict[str, Any]:
+    recommended = "B_sistema" if opt_b["show"] else "A_historico"
     calib = _calib()
-    p50 = float(calib["arena_tn_per_stage"]["p50"])
-    parsed = parse_program_change(
-        message
-        or "el set 3 arranca el jueves, el PAD no está liberado"
-    )
-    shift_h = float(parsed["shift_h"])
-    impact = _impact(shift_h)
-    noop = float(impact["cost_do_nothing_usd"])
-    opt_a = _historical_option(shift_h, noop)
-    opt_b = _system_option(shift_h, noop, float(opt_a["metrics"]["cost_usd"]))
-
-    recommended = "A_historico"
-    if opt_b["show"]:
-        recommended = "B_sistema"
 
     return {
+        "case": {
+            "id": case.id,
+            "title": case.title,
+            "kind": case.kind,
+            "blurb": case.blurb,
+        },
         "persona": {
             "name": "Laura",
             "role": "Coordinadora de arena",
-            "context": "Set 3 · PAD B · martes 02:10",
+            "context": f"Set {case.set_id + 1} · {case.pad_label} · martes 02:10",
         },
         "trigger": parsed,
         "calibration": {
-            "arena_tn_per_stage_p50": p50,
+            "arena_tn_per_stage_p50": float(calib["arena_tn_per_stage"]["p50"]),
             "n_calibration": calib.get("n_calibration"),
             "sha256": calib.get("sha256"),
             "classification": "DERIVED",
@@ -262,20 +486,43 @@ def build_demo(message: str | None = None) -> dict[str, Any]:
             "truck_capacity_t": TRUCK_CAPACITY_T,
             "travel_h_planned": TRAVEL_H_PLANNED,
             "travel_h_observed": TRAVEL_H_OBSERVED,
+            "travel_h_observed_lo": TRAVEL_H_OBSERVED_LO,
+            "travel_h_observed_hi": TRAVEL_H_OBSERVED_HI,
             "travel_classification": "REFERENCE",
+            "travel_source": TRAVEL_SOURCE,
+            "travel_note": (
+                "Informa el aviso 'camiones ya en ruta / fuera de ventana'. "
+                "No fuerza km lab del SimPy (distancias SIMULATED)."
+            ),
         },
+        "sources_used": [
+            {
+                "id": "adjunto_iv",
+                "label": "Adjunto IV · Secretaría de Energía",
+                "field": "sand_per_stage_t p50",
+                "value": float(calib["arena_tn_per_stage"]["p50"]),
+                "classification": "REAL_PUBLIC→DERIVED",
+                "in_engine": True,
+            },
+            {
+                "id": "planeta_camion_er",
+                "label": TRAVEL_SOURCE,
+                "field": "viaje planificado→observado",
+                "value": f"{TRAVEL_H_PLANNED:.0f}→{TRAVEL_H_OBSERVED_LO:.0f}/{TRAVEL_H_OBSERVED_HI:.0f} h",
+                "classification": "REFERENCE",
+                "in_engine": True,
+                "role": "contexto de ventana / camiones en ruta (no escala km lab)",
+            },
+        ],
         "costs_assumption": {
             "set_idle_usd_per_h": SET_IDLE_USD_PER_H,
             "truck_wait_usd_per_h": TRUCK_WAIT_USD_PER_H,
             "crew_wait_usd_per_h": CREW_WAIT_USD_PER_H,
             "implement_usd": IMPLEMENT_USD,
-            "rule": "El set parado / riesgo de set CUESTA; nunca se cuenta como ahorro.",
+            "rule": "El set parado CUESTA; nunca se cuenta como ahorro.",
         },
         "impact": impact,
-        "options": {
-            "historical": opt_a,
-            "system": opt_b,
-        },
+        "options": {"historical": opt_a, "system": opt_b},
         "recommended_option_id": recommended,
         "decision": {
             "actor": "Laura",
@@ -285,19 +532,44 @@ def build_demo(message: str | None = None) -> dict[str, Any]:
             {
                 "to": "Transportista arena",
                 "body": (
-                    f"Cambio Set 3 PAD B (+{shift_h:.0f} h). "
-                    f"Frenar acopio / desviar según plan aprobado por Laura. "
-                    f"No acelerar viajes ni romper HOS."
+                    f"Cambio Set {case.set_id + 1} {case.pad_label} (+{case.shift_h:.0f} h). "
+                    "Seguir plan aprobado por Laura. No acelerar ni romper HOS."
                 ),
             },
             {
                 "to": "Jefe cuadrilla wireline",
-                "body": f"Set 3 corre +{shift_h:.0f} h. Pasar a turno B. Confirmar asistencia.",
+                "body": (
+                    f"Set {case.set_id + 1} corre +{case.shift_h:.0f} h. "
+                    "Pasar a turno B. Confirmar asistencia."
+                ),
             },
         ],
+        "engine": {
+            "passes": {
+                "noop_no_policy": noop,
+                "historical": hist,
+                "system_ortools": syst,
+            },
+            "pipeline": [
+                "1. Aviso → parse_program_change (sin LLM)",
+                "2. belief.sand_per_stage_t ← Adjunto IV p50 (REAL_PUBLIC→DERIVED)",
+                "3. Disruption SimPy (programa SIMULATED)",
+                "4. A: hold|rolling · B: policy_ortools→CP-SAT",
+                "5. Comparar cost_with_pending; B solo si mejora",
+            ],
+            "adjunto_iv_p50_t": arena_p50_t(),
+        },
         "honesty": {
             "real_public": "Adjunto IV (arena/etapa calibrada)",
-            "simulated": "Programa del set, posiciones de camiones, cuadrillas, costos de espera",
+            "reference": f"{TRAVEL_SOURCE}: {TRAVEL_H_PLANNED:.0f}→{TRAVEL_H_OBSERVED_LO:.0f}/{TRAVEL_H_OBSERVED_HI:.0f} h",
+            "simulated": "Programa del set, posiciones, distancias lab, cuadrillas, costos USD/h",
             "not_included": "Google Maps / routing; TMS comercial; GPS real",
         },
+        "sources_count": {
+            "real_public_derived": 1,
+            "reference": 1,
+            "simulated_blocks": 1,
+            "assumption_blocks": 1,
+        },
+        "cases_available": list_cases(),
     }

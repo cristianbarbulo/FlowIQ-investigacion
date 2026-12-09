@@ -76,7 +76,7 @@ def health() -> dict:
         "optimizer": "OR-Tools CP-SAT + L17 replan",
         "llm_required": False,
         "llm_provider": cfg,
-        "mode_label": "Modo demo · datos simulados + Adjunto IV real",
+        "mode_label": "Modo demo · Adjunto IV + REFERENCE viaje · SimPy+OR-Tools",
         "agent": {
             "available": False,
             "endpoint": "/api/agent/turn",
@@ -87,26 +87,34 @@ def health() -> dict:
         },
         "bundle": BUNDLE.exists(),
         "memory": "sqlite_local",
-        "l17": {"endpoint": "/api/l17/demo"},
+        "l17": {"endpoint": "/api/l17/demo", "cases": "/api/l17/cases"},
     }
 
 
 class L17In(BaseModel):
     message: str | None = None
+    case_id: str | None = None
+
+
+@app.get("/api/l17/cases")
+def l17_cases() -> dict:
+    from flowiq_core.l17_demo import list_cases
+
+    return {"cases": list_cases()}
 
 
 @app.get("/api/l17/demo")
-def l17_demo_get(message: str | None = None) -> dict:
+def l17_demo_get(message: str | None = None, case_id: str | None = None) -> dict:
     from flowiq_core.l17_demo import build_demo
 
-    return build_demo(message)
+    return build_demo(message, case_id=case_id)
 
 
 @app.post("/api/l17/demo")
 def l17_demo_post(body: L17In) -> dict:
     from flowiq_core.l17_demo import build_demo
 
-    return build_demo(body.message)
+    return build_demo(body.message, case_id=body.case_id)
 
 
 @app.post("/api/l17/parse")

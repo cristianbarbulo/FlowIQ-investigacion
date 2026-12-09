@@ -1,4 +1,7 @@
-# GO_NO_GO_FINAL
+# GO_NO_GO_FINAL (archivo de laboratorio)
+
+> No es el pitch del hackathon. La demo jurado vive en la raíz (`README.md`, UI L17).  
+> Este dictamen es de la rama de investigación `research-l17-acceptance` (2026-12-06).
 
 Fecha: 2026-12-06 (aceptación integral · rama `research-l17-acceptance`).
 

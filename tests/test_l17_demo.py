@@ -97,6 +97,11 @@ def test_honesty_block(i):
     assert "Adjunto IV" in d["honesty"]["real_public"]
     assert "SIMULATED" not in d["honesty"]["real_public"]
     assert "Google Maps" in d["honesty"]["not_included"] or "Maps" in d["honesty"]["not_included"]
+    assert "Entre Ríos" in d["honesty"]["reference"] or "70" in d["honesty"]["reference"]
+    assert any(s["id"] == "planeta_camion_er" for s in d["sources_used"])
+    assert any(s["id"] == "adjunto_iv" for s in d["sources_used"])
+    assert d["calibration"]["travel_h_observed_lo"] == 70.0
+    assert d["calibration"]["travel_h_observed_hi"] == 75.0
 
 
 @pytest.mark.parametrize("i", range(10))
