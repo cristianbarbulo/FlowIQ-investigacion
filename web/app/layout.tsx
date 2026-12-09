@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "KnowRise · From individual experience to collective intelligence",
   description:
-    "KnowRise · gestión del conocimiento operativo · Vaca Muerta Build · SimPy + OR-Tools",
+    "KnowRise · L13 reúso de agua · trazabilidad · Vaca Muerta Build",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

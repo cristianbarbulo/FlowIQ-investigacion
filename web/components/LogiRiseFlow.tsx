@@ -8,12 +8,12 @@ import L13Demo from "./L13Demo";
 type EarlyWarning = {
   active: boolean;
   lead: string;
-  lead_hours: number;
   title: string;
   message: string;
   operator_action: string;
   fracture_stop_risk: string;
-  signal?: { wind_kmh_max_tomorrow?: number; condition?: string; date?: string };
+  classification?: string;
+  signal?: { pilot_reuse_min_pct?: number; regulation?: string; baseline_reuse_pct_press?: number };
 };
 
 type Dataset = {
@@ -27,16 +27,8 @@ type Dataset = {
   n_total_rows?: number;
   n_vaca_muerta_nc?: number;
   n_calibration?: number;
-  filter?: string;
   download_url?: string;
-  sha256?: string;
   file_local?: string;
-  period?: { min?: string; max?: string };
-  metrics_used_in_engine?: {
-    stages_per_well_p50?: number;
-    engine_field?: string;
-    how?: string;
-  };
   fields_in_csv_examples?: string[];
   not_in_dataset?: string[];
 };
@@ -52,23 +44,20 @@ export default function LogiRiseFlow() {
     setLoadingMeta(true);
     setErr(null);
     try {
-      const [wRes, dRes, fRes] = await Promise.all([
+      const [wRes, dRes] = await Promise.all([
         fetch(`${API_URL}/api/logirise/early-warning`, { cache: "no-store" }),
         fetch(`${API_URL}/api/logirise/datasets`, { cache: "no-store" }),
-        fetch(`${API_URL}/api/logirise/flow?collaborative=${collaborative}`, { cache: "no-store" }),
       ]);
-      if (!wRes.ok || !dRes.ok || !fRes.ok) throw new Error("No se pudo cargar KnowRise meta");
+      if (!wRes.ok || !dRes.ok) throw new Error("No se pudo cargar KnowRise meta");
       setWarn((await wRes.json()) as EarlyWarning);
       const dBody = (await dRes.json()) as { datasets: Dataset[] };
       setDatasets(dBody.datasets || []);
-      // touch flow so collaborative mode is exercised server-side
-      await fRes.json();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setLoadingMeta(false);
     }
-  }, [collaborative]);
+  }, []);
 
   useEffect(() => {
     void loadMeta();
@@ -76,7 +65,6 @@ export default function LogiRiseFlow() {
 
   return (
     <div className="space-y-5" data-testid="logirise-flow">
-      {/* Pitch jurado · gestión del conocimiento */}
       <section
         data-testid="knowrise-pitch"
         className="overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-slate-900 via-slate-950 to-emerald-950/50 shadow-[0_24px_70px_rgba(0,0,0,0.5)]"
@@ -115,7 +103,7 @@ export default function LogiRiseFlow() {
                 <span className="block font-semibold text-white">PLUS colaborativo</span>
                 <span className="block text-[11px] leading-snug text-slate-400">
                   {collaborative
-                    ? "Compartís solo el mejor histórico similar (sin datos privados)"
+                    ? "Solo el mejor caso parecido (blend/km/outcome)"
                     : "Uso interno: conocimiento de tu personal / org"}
                 </span>
               </span>
@@ -128,25 +116,22 @@ export default function LogiRiseFlow() {
               {[
                 {
                   t: "Cambio de operador",
-                  d: "El próximo turno hereda el criterio y el resultado, no solo un WhatsApp suelto.",
+                  d: "El próximo turno hereda destinos de lotes y el porqué, no un WhatsApp suelto.",
                 },
                 {
                   t: "Fatiga del operador",
-                  d: "Patrones similares y avisos D-1 bajan la dependencia de memoria bajo presión.",
+                  d: "Casos parecidos (distancia, mezcla, timing) bajan la dependencia de memoria.",
                 },
                 {
                   t: "Renuncia o jubilación",
-                  d: "La curva de aprendizaje queda en el sistema; no se pierde con la persona.",
+                  d: "La curva de aprendizaje del reúso queda en el sistema.",
                 },
                 {
                   t: "Crecimiento compartido",
                   d: "Un acierto documentado eleva a todos — y, si activás PLUS, entre empresas.",
                 },
               ].map((x) => (
-                <div
-                  key={x.t}
-                  className="rounded-xl border border-slate-700/80 bg-slate-950/55 px-3.5 py-3"
-                >
+                <div key={x.t} className="rounded-xl border border-slate-700/80 bg-slate-950/55 px-3.5 py-3">
                   <div className="text-[13px] font-semibold text-white">{x.t}</div>
                   <p className="mt-1 text-[12px] leading-snug text-slate-400">{x.d}</p>
                 </div>
@@ -154,7 +139,7 @@ export default function LogiRiseFlow() {
             </div>
           </div>
 
-              <p className="mt-5 rounded-xl border border-slate-700/60 bg-slate-950/40 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-300">
+          <p className="mt-5 rounded-xl border border-slate-700/60 bg-slate-950/40 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-300">
             Desafío <span className="font-semibold text-white">L13</span>: a dónde va cada lote de flowback (reúso
             en pad cercano vs sumidero), con meta piloto <span className="font-semibold text-white">≥10%</span> y
             registro de trazabilidad (Disp. 260/26 / canon). La IA propone; el ingeniero de agua acepta o corrige.
@@ -176,9 +161,7 @@ export default function LogiRiseFlow() {
                 data-testid={`logirise-step-${s.n}`}
                 className="rounded-xl border border-slate-700/70 bg-slate-950/50 px-3 py-2.5"
               >
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">
-                  Paso {s.n}
-                </div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">Paso {s.n}</div>
                 <div className="mt-0.5 text-[13px] font-semibold text-white">{s.t}</div>
                 <div className="text-[11px] text-slate-400">{s.d}</div>
               </li>
@@ -189,45 +172,37 @@ export default function LogiRiseFlow() {
 
       {err ? <ErrorNote message={err} /> : null}
 
-      {/* D-1 warning */}
-      {warn?.active ? (
+      {loadingMeta ? (
+        <div className="flex items-center gap-2 text-[13px] text-slate-400">
+          <Spinner /> Cargando contexto L13…
+        </div>
+      ) : warn?.active ? (
         <div
           data-testid="logirise-early-warning"
-          className="rounded-2xl border border-amber-400/35 bg-amber-500/10 px-5 py-4 text-amber-50"
+          className="rounded-2xl border border-sky-400/35 bg-sky-500/10 px-5 py-4 text-sky-50"
           role="status"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-950">
-              Aviso {warn.lead}
+            <span className="rounded-md bg-sky-300 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-950">
+              {warn.lead}
             </span>
-            <span className="rounded-md border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-100">
-              SIMULATED
+            <span className="rounded-md border border-sky-400/40 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sky-100">
+              {warn.classification || "REFERENCE"}
             </span>
-            {warn.signal?.wind_kmh_max_tomorrow != null ? (
-              <span className="text-[12px] text-amber-100/80">
-                Viento mañana ~{Math.round(warn.signal.wind_kmh_max_tomorrow)} km/h · {warn.signal.condition}
+            {warn.signal?.pilot_reuse_min_pct != null ? (
+              <span className="text-[12px] text-sky-100/80">
+                Meta ≥{warn.signal.pilot_reuse_min_pct}% · hoy ~{warn.signal.baseline_reuse_pct_press ?? 3}%
               </span>
             ) : null}
           </div>
           <p className="mt-2 text-[15px] font-semibold text-white">{warn.title}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-amber-50/90">{warn.message}</p>
-          <p className="mt-2 text-[12px] text-amber-100/75">
-            {warn.operator_action} · Riesgo de parar fractura:{" "}
-            <span className="font-semibold text-emerald-300">{warn.fracture_stop_risk}</span>
-          </p>
-        </div>
-      ) : loadingMeta ? (
-        <div className="flex items-center gap-2 text-[13px] text-slate-400">
-          <Spinner /> Cargando aviso D-1…
+          <p className="mt-1 text-[13px] leading-relaxed text-sky-50/90">{warn.message}</p>
+          <p className="mt-2 text-[12px] text-sky-100/75">{warn.operator_action}</p>
         </div>
       ) : null}
 
-      {/* Datasets (step 2) — L13 water + Adjunto IV */}
       <Panel data-testid="logirise-datasets">
-        <PanelHeader
-          title="2 · Datasets conectados"
-          sub="REAL_PUBLIC agua · kit L13 · sims solo para flete/demo"
-        />
+        <PanelHeader title="2 · Datasets conectados" sub="Solo fuentes L13 · sin Waze/Maps/clima de arena" />
         {(() => {
           const l13 = datasets.find((d) => d.id === "l13_water_reuse");
           const adj = datasets.find((d) => d.id === "adjunto_iv");
@@ -304,18 +279,12 @@ export default function LogiRiseFlow() {
                 </div>
               ) : null}
 
-              <div className="grid gap-px bg-slate-800 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-px bg-slate-800 sm:grid-cols-2">
                 {others.map((d) => (
                   <div key={d.id} className="bg-slate-900 px-4 py-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="text-[13px] font-medium text-slate-100">{d.label}</div>
-                      <span
-                        className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wide ${
-                          d.source === "SIMULATED"
-                            ? "border-amber-500/40 text-amber-200"
-                            : "border-slate-600 text-slate-300"
-                        }`}
-                      >
+                      <span className="shrink-0 rounded border border-slate-600 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wide text-slate-300">
                         {d.source}
                       </span>
                     </div>
@@ -328,12 +297,9 @@ export default function LogiRiseFlow() {
         })()}
       </Panel>
 
-      {/* KPI strip knowledge */}
       <div className="grid gap-3 sm:grid-cols-3" data-testid="logirise-kpi">
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">
-            Norte knowledge
-          </div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">Norte knowledge</div>
           <div className="mt-1 text-[15px] font-semibold text-white">Reúso ≥10% con trazabilidad</div>
           <div className="text-[11px] text-emerald-100/70">canon · Disp. 260/26 · curva de aprendizaje</div>
         </div>
@@ -353,7 +319,6 @@ export default function LogiRiseFlow() {
         </div>
       </div>
 
-      {/* MAIN: L13 water reuse */}
       <section className="space-y-3" data-testid="logirise-engine-block">
         <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
           <div>

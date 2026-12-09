@@ -1,6 +1,6 @@
-"""API FlowIQ V3 — contratos para la pantalla única.
+"""API KnowRise — demo L13 reúso de agua + trazabilidad.
 
-Motor (OR-Tools/SimPy) determinista. Chat/agente requieren LLM real.
+Planner de destinos de flowback + registro. Chat/agente requieren LLM real.
 Sin API key o con fallo → ERROR explícito (sin fallback conversacional).
 """
 

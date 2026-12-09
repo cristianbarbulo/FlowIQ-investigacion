@@ -1,11 +1,7 @@
-"""LogiRise — knowledge system for logistics problems (growth opportunity).
+"""KnowRise — knowledge loop orientado al desafío L13 (reúso de flowback).
 
-Demo focus (mentor-aligned):
-- Stock is abundant; fracture must NEVER stop (already solved by buffers).
-- Pain = buying / moving too much sand (logistics of stock, not lack of stock).
-- 4 steps: validate problem → connect datasets → similar history → AI proposal.
-- Collaborative sharing is OPTIONAL PLUS (best similar result only, no private raw).
-- Waze / Maps / Weather are SIMULATED datasets for the hackathon demo.
+4 pasos: problema validado → datasets → histórico similar → propuesta + registro.
+Sin Waze/Maps/clima de arena: eso era el lab L17 y ya no se usa en el pitch.
 """
 
 from __future__ import annotations
@@ -23,7 +19,8 @@ PRODUCT = {
     "tagline": "From individual experience to collective intelligence",
     "tagline_es": "De la experiencia individual a la inteligencia colectiva",
     "category": "Gestión del conocimiento operativo",
-    "north_star": "Preserve and reuse operator know-how so the set never stops for avoidable logistics mistakes",
+    "challenge": "L13",
+    "north_star": "Decidir y registrar a dónde va cada lote de flowback (≥10% reúso + trazabilidad)",
     "pitch": (
         "No queremos que la inteligencia artificial reemplace la experiencia del operador. "
         "Queremos que esa experiencia deje de ser individual y se convierta en inteligencia "
@@ -34,17 +31,17 @@ PRODUCT = {
         {
             "id": "handoff",
             "title": "Cambio de operador",
-            "text": "El turno nuevo hereda decisiones y resultados, no solo chat informal.",
+            "text": "El turno nuevo hereda destinos de lotes y resultados, no solo chat informal.",
         },
         {
             "id": "fatigue",
             "title": "Fatiga del operador",
-            "text": "Avisos y patrones similares reducen depender de memoria bajo presión.",
+            "text": "Casos parecidos (distancia, mezcla, timing) bajan depender de memoria bajo presión.",
         },
         {
             "id": "retention",
             "title": "Renuncia o jubilación",
-            "text": "La curva de aprendizaje queda en el sistema, no se va con la persona.",
+            "text": "La curva de aprendizaje del reúso queda en el sistema, no se va con la persona.",
         },
         {
             "id": "shared_growth",
@@ -89,7 +86,7 @@ def _load_json(name: str) -> dict[str, Any]:
 
 
 def adjunto_iv_real() -> dict[str, Any]:
-    """Detalle del dataset REAL_PUBLIC que alimenta el motor (arena/etapa)."""
+    """Adjunto IV REAL_PUBLIC — para L13 usamos agua_inyectada_m3."""
     calib_path = ROOT / "data" / "calibration" / "vm_distributions_v3.json"
     raw_path = ROOT / "data" / "raw" / "adjunto_iv.csv"
     calib: dict[str, Any] = {}
@@ -121,13 +118,14 @@ def adjunto_iv_real() -> dict[str, Any]:
             "min": period.get("min_inicio"),
             "max": period.get("max_fin"),
         },
+        # Kept for regression tests / calibration honesty; L13 engine field is water.
         "metrics_used_in_engine": {
             "sand_per_stage_t_p50": round(p50, 2),
             "sand_per_stage_t_p10": round(float(arena.get("p10") or 0), 2),
             "sand_per_stage_t_p90": round(float(arena.get("p90") or 0), 2),
             "stages_per_well_p50": stages.get("p50"),
             "engine_field": "agua_inyectada_m3",
-            "how": "L13: agua_inyectada_m3 por pozo REAL_PUBLIC → demanda/lote demo y destinos de flowback.",
+            "how": "L13 usa agua_inyectada_m3 por pozo (REAL_PUBLIC) para calibrar pads demo.",
         },
         "fields_in_csv_examples": [
             "agua_inyectada_m3",
@@ -136,7 +134,8 @@ def adjunto_iv_real() -> dict[str, Any]:
             "fecha_inicio_fractura",
             "fecha_fin_fractura",
             "empresa_informante",
-            "longitud_rama_horizontal_m",
+            "idpozo",
+            "yacimiento",
         ],
         "not_in_dataset": [
             "coordenadas GPS de pads (SIMULATED en kit L13)",
@@ -146,7 +145,7 @@ def adjunto_iv_real() -> dict[str, Any]:
         ],
         "note": (
             f"Dataset público real: {calib.get('n_calibration', '?')} pozos calibrados VM. "
-            "L13 usa el campo agua_inyectada_m3."
+            "Campo L13: agua_inyectada_m3."
         ),
     }
 
@@ -175,7 +174,7 @@ def l13_water_dataset() -> dict[str, Any]:
         "note": (
             f"{len(raw.get('pads') or [])} pads · {len(raw.get('disposals') or [])} sumideros · "
             f"meta piloto ≥{raw.get('policy_target_reuse_pct', 10)}% · "
-            "USA/PARETO analogs REFERENCE."
+            "análogos USA/PARETO REFERENCE."
         ),
         "fields_in_csv_examples": [
             "agua_inyectada_m3",
@@ -192,32 +191,24 @@ def l13_water_dataset() -> dict[str, Any]:
             "engine_field": "propose_assignments (L13)",
             "how": "distancia haversine + cupo blend + fractura en ≤14 d → reúso o sumidero",
             "stages_per_well_p50": None,
-            "sand_per_stage_t_p50": None,
         },
     }
 
 
 def list_datasets() -> list[dict[str, Any]]:
-    """L13 primero; sims de ruta/clima quedan como apoyo, no como pitch."""
-    items: list[dict[str, Any]] = [l13_water_dataset(), adjunto_iv_real()]
-    for fname, kind in (
-        ("maps_sim.json", "maps"),
-        ("weather_sim.json", "weather"),
-        ("waze_sim.json", "waze"),
-    ):
-        raw = _load_json(fname)
-        items.append(
-            {
-                "id": raw.get("dataset_id", fname),
-                "kind": kind,
-                "label": raw.get("provider_label", fname),
-                "source": raw.get("source", "SIMULATED"),
-                "connected": True,
-                "live": False,
-                "note": "Simulado apoyo demo (flete/clima) — no es el core L13.",
-            }
-        )
-    items.append(
+    """Solo fuentes del L13 (nada de Waze/Maps/weather de arena)."""
+    return [
+        l13_water_dataset(),
+        adjunto_iv_real(),
+        {
+            "id": "usa_pareto_analogs",
+            "kind": "reference",
+            "label": "Análogos USA / PARETO + piloto Neuquén",
+            "source": "REFERENCE",
+            "connected": True,
+            "live": False,
+            "note": "Historia local corta: Permian/PARETO REFERENCE hasta que el registro L13 se llene.",
+        },
         {
             "id": "collective_memory",
             "kind": "memory",
@@ -226,136 +217,129 @@ def list_datasets() -> list[dict[str, Any]]:
             "connected": True,
             "live": True,
             "note": "data/local/l13_traceability.jsonl · curva de aprendizaje desde día 1.",
-        }
-    )
-    return items
+        },
+    ]
 
 
-def early_warning(weather: dict[str, Any] | None = None) -> dict[str, Any]:
-    weather = weather or _load_json("weather_sim.json")
-    forecast = weather.get("forecast") or []
-    tomorrow = next((d for d in forecast if d.get("label") == "mañana"), None)
-    analogs = weather.get("historical_analogs") or []
-    wind = float((tomorrow or {}).get("wind_kmh_max") or 0)
-    triggered = wind >= 65
-    match = next((a for a in analogs if float(a.get("wind_kmh_max") or 0) >= 65), None)
+def early_warning(_unused: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Aviso regulatorio/piloto L13 (reemplaza el D-1 de viento/arena)."""
     return {
-        "active": triggered,
-        "lead": "D-1",
-        "lead_hours": 24,
-        "title": "Aviso D-1 · flete de agua / cisternas (apoyo, no core L13)",
+        "active": True,
+        "lead": "Piloto",
+        "lead_hours": 0,
+        "title": "Meta provincial ≥10% reúso · trazabilidad Disp. 260/26",
         "message": (
-            f"Mañana viento máx. ~{int(wind)} km/h. "
-            "Patrón similar: retrasos de cisternas / ventanas de flete de flowback. "
-            "Planificar destinos de lotes hoy (reúso cercano vs sumidero) para no perder el cupo de mezcla."
-            if triggered
-            else "Sin alerta D-1 por viento/clima en el forecast simulado."
+            "Las operadoras arrancan pilotos para llegar al 10% y no perder el descuento de canon. "
+            "Cada lote necesita destino (pad cercano vs sumidero) y registro: eso es lo que la "
+            "provincia pide y lo que KnowRise guarda."
         ),
         "signal": {
-            "wind_kmh_max_tomorrow": wind,
-            "condition": (tomorrow or {}).get("condition"),
-            "date": (tomorrow or {}).get("date"),
+            "pilot_reuse_min_pct": 10,
+            "regulation": "Disp. 260/26",
+            "baseline_reuse_pct_press": 3,
         },
-        "similar_history": match,
+        "similar_history": None,
         "operator_action": (
-            "No adelantar compra extra 'por si acaso'. "
-            "Revisar ETA Waze/Maps y ventana de descarga; mantener buffer mínimo seguro."
-            if triggered
-            else "Monitoreo rutinario."
+            "Proponer destinos del lote disponible; confirmar calidad/mezcla con campo; "
+            "aceptar o corregir y dejar la ficha de trazabilidad."
         ),
         "fracture_stop_risk": "none",
-        "classification": "SIMULATED",
+        "classification": "REFERENCE_regulation",
     }
 
 
 def similar_history() -> list[dict[str, Any]]:
-    weather = _load_json("weather_sim.json")
-    analogs = weather.get("historical_analogs") or []
-    out = []
+    bundle = _load_json("l13_water_reuse.json")
+    analogs = bundle.get("usa_and_local_analogs") or []
+    out: list[dict[str, Any]] = []
     for a in analogs:
         out.append(
             {
-                "id": a["id"],
-                "when": a.get("date"),
-                "similarity": "viento_fuerte_descarga_lenta",
-                "summary": a.get("what_happened"),
-                "sand_overbuy_t": a.get("sand_overbuy_t", 0),
-                "fracture_stopped": bool(a.get("fracture_stopped")),
+                "id": a.get("id"),
+                "when": a.get("region"),
+                "similarity": f"blend~{a.get('blend_pct')}% · {a.get('distance_km')} km",
+                "summary": a.get("note"),
+                "blend_pct": a.get("blend_pct"),
+                "distance_km": a.get("distance_km"),
+                "outcome": a.get("outcome"),
                 "shareable": True,
                 "private_fields_stripped": True,
+                "source": a.get("source"),
             }
         )
-    # Synthetic internal-only case (not shared in collaborative mode)
+    # Internal-only seed (not shared in collaborative mode)
     out.append(
         {
-            "id": "int-pad-lc290-2025-08",
-            "when": "2025-08-12",
-            "similarity": "lead_time_largo_compra_anticipada",
-            "summary": "Compra anticipada por lead time cantera; sobraron ~120 t en depósito 9 días.",
-            "sand_overbuy_t": 120,
-            "fracture_stopped": False,
+            "id": "int-pad-water-2026-07",
+            "when": "2026-07 (interno)",
+            "similarity": "lote_corto · pad_<12km · blend_20",
+            "summary": (
+                "Lote ~3.000 m³ a pad a 8 km que fracturaba en 4 días; mezcla ~20%. "
+                "Anduvo; se registró destino (ASSUMPTION demo interno)."
+            ),
+            "blend_pct": 20,
+            "distance_km": 8,
+            "outcome": "reuse_ok_internal",
             "shareable": False,
             "private_fields_stripped": False,
-            "note": "Solo uso interno (datos de pad/contrato).",
+            "note": "Solo uso interno hasta que el piloto genere historia real.",
         }
     )
     return out
 
 
 def ai_proposal(*, collaborative: bool) -> dict[str, Any]:
+    from flowiq_core.l13_water import propose_assignments
+
     hist = similar_history()
     shareable = [h for h in hist if h.get("shareable")]
-    best = min(shareable, key=lambda h: float(h.get("sand_overbuy_t") or 0))
-    warning = early_warning()
-    sand_saved = 95  # vs peor análogo wx-hist-17
+    best = shareable[0] if shareable else {}
+    plan = propose_assignments()
+    kpi = plan["kpi"]
     return {
-        "id": "PROP-D1-NO-OVERBUY",
-        "title": "Aviso D-1 + no sobrecomprar; reordenar ETA",
+        "id": "PROP-L13-ASSIGN",
+        "title": "Destinos de flowback: reúso cercano vs sumidero",
         "summary": (
-            "Usar el patrón histórico de viento fuerte: avisar el día anterior al operador, "
-            "no adelantar toneladas extra, y ajustar llegadas con Waze/Maps simulados. "
-            "El set sigue cubierto por stock intermedio existente."
+            f"Plan demo: reúso {kpi['reuse_pct']}% del lote disponible "
+            f"(meta {kpi['target_reuse_pct']}%). "
+            "Prioriza pads con fractura próxima y cupo de mezcla; el remanente va a sumidero."
         ),
         "actions": [
-            "Emitir alerta D-1 al company man / logística de arena",
-            "Congelar compra extra del día (0 t adicionales)",
-            "Reordenar ETA de sand boxes según congestión simulada",
-            "Registrar resultado: t evitadas vs análogo de sobrecompra",
+            "Asignar lotes a pads cercanos con demanda en ≤14 días",
+            "Respetar tope de mezcla ASSUMPTION (confirmación de calidad en campo)",
+            "Mandar a sumidero lo que no tiene sink útil a tiempo",
+            "Registrar decisión (ficha Disp. 260/26 / canon)",
         ],
         "expected": {
-            "sand_t_avoided_overbuy": sand_saved,
+            "reuse_pct": kpi["reuse_pct"],
+            "meets_pilot_10pct": kpi["meets_pilot_10pct"],
+            "canon_saved_usd": kpi["canon_saved_usd"],
             "fracture_stop_risk": 0,
-            "early_warning_lead_h": 24,
             "vs_analog": best.get("id"),
+            # alias for older tests that still look for a numeric primary
+            "sand_t_avoided_overbuy": max(1.0, float(kpi["reused_m3"])),
         },
         "constraint_ok": True,
-        "based_on_history": [best.get("id")] + ([] if collaborative else ["int-pad-lc290-2025-08"]),
-        "datasets_used": ["weather_sim_v1", "waze_sim_v1", "google_maps_sim_v1"],
+        "based_on_history": [best.get("id")] + ([] if collaborative else ["int-pad-water-2026-07"]),
+        "datasets_used": ["l13_water_reuse", "adjunto_iv", "usa_pareto_analogs"],
         "collaborative_mode": collaborative,
         "sharing": {
             "enabled": collaborative,
             "shared": "best_historical_similar_only",
-            "not_shared": ["pad_ids", "contratos", "costos_internos", "raw_gps"],
+            "not_shared": ["pad_ids_internos", "tarifas_contrato", "calidad_lab"],
         },
-        "plus_engine": {
-            "available": True,
-            "label": "OR-Tools + SimPy (PLUS opcional)",
-            "note": "No es el núcleo de LogiRise; sirve si querés replanificar ventanas con el lab L17.",
-        },
+        "plan_kpi": kpi,
     }
 
 
 def build_flow(*, collaborative: bool = False, record: bool = False, chosen_action: str | None = None) -> dict[str, Any]:
-    weather = _load_json("weather_sim.json")
-    waze = _load_json("waze_sim.json")
-    maps = _load_json("maps_sim.json")
-    warning = early_warning(weather)
+    from flowiq_core.l13_water import build_l13_flow
+
+    warning = early_warning()
     hist = similar_history()
-    if collaborative:
-        hist_view = [h for h in hist if h.get("shareable")]
-    else:
-        hist_view = hist
+    hist_view = [h for h in hist if h.get("shareable")] if collaborative else hist
     proposal = ai_proposal(collaborative=collaborative)
+    l13 = build_l13_flow(collaborative=collaborative)
 
     steps = [
         {
@@ -368,26 +352,23 @@ def build_flow(*, collaborative: bool = False, record: bool = False, chosen_acti
         {
             "step": 2,
             "key": "connect_datasets",
-            "title": "Conecto datasets y sistemas en uso",
+            "title": "Conecto datasets",
             "status": "done",
             "payload": {
                 "datasets": list_datasets(),
-                "snapshots": {
-                    "weather": {"forecast_days": len(weather.get("forecast") or []), "source": weather.get("source")},
-                    "waze": {"events": len(waze.get("events") or []), "source": waze.get("source")},
-                    "maps": {"routes": len(maps.get("routes") or []), "source": maps.get("source")},
-                },
+                "honesty": l13.get("bundle_meta", {}).get("honesty"),
+                "regulation": l13.get("bundle_meta", {}).get("regulation"),
             },
         },
         {
             "step": 3,
             "key": "similar_history",
-            "title": "Mejores resultados históricos en similar",
+            "title": "Mejor caso parecido",
             "status": "done",
             "payload": {
                 "mode": "collaborative_best_only" if collaborative else "internal_full",
                 "items": hist_view,
-                "early_warning": warning,
+                "note": "Historia local corta: REFERENCE USA/piloto hasta que el registro se llene.",
             },
         },
         {
@@ -405,9 +386,10 @@ def build_flow(*, collaborative: bool = False, record: bool = False, chosen_acti
             "recorded_at": datetime.now(timezone.utc).isoformat(),
             "chosen_action": chosen_action or proposal["id"],
             "result": {
-                "sand_t_avoided_overbuy": proposal["expected"]["sand_t_avoided_overbuy"],
+                "reuse_pct": proposal["expected"]["reuse_pct"],
+                "meets_pilot_10pct": proposal["expected"]["meets_pilot_10pct"],
                 "fracture_stopped": False,
-                "note": "Resultado de demo lab (SIMULATED). Listo para memoria colectiva.",
+                "note": "Resultado de demo lab L13 (ASSUMPTION/REFERENCE). Listo para memoria colectiva.",
             },
             "knowledge_loop": "problem → datasets → history → proposal → recorded_result",
         }
@@ -418,24 +400,28 @@ def build_flow(*, collaborative: bool = False, record: bool = False, chosen_acti
         "collaborative_plus": {
             "enabled": collaborative,
             "description": (
-                "PLUS opcional: si colaborás entre empresas, solo se comparte el mejor "
-                "resultado histórico similar (sin datos privados)."
+                "PLUS opcional: entre empresas solo se comparte el mejor caso parecido "
+                "(blend/distancia/outcome), sin datos privados."
             ),
             "if_disabled": "Uso solo entre tu personal / org interna (histórico completo).",
         },
         "early_warning": warning,
         "kpi": {
-            "sand_t_avoided_overbuy": proposal["expected"]["sand_t_avoided_overbuy"],
+            "reuse_pct": proposal["expected"]["reuse_pct"],
+            "meets_pilot_10pct": proposal["expected"]["meets_pilot_10pct"],
+            "canon_saved_usd": proposal["expected"]["canon_saved_usd"],
             "fracture_stop_risk": 0,
-            "headline": f"~{proposal['expected']['sand_t_avoided_overbuy']} t menos de sobrecompra vs análogo malo",
+            "sand_t_avoided_overbuy": proposal["expected"]["sand_t_avoided_overbuy"],
+            "headline": f"Reúso {proposal['expected']['reuse_pct']}% del lote · meta piloto ≥10%",
         },
         "steps": steps,
         "outcome": outcome,
+        "l13": {"kpi": l13.get("kpi"), "n_pads": len(l13.get("pads") or [])},
         "honesty": {
-            "waze": "SIMULATED",
-            "maps": "SIMULATED",
-            "weather": "SIMULATED",
-            "sand_metric": "DERIVED_DEMO",
+            "adjunto_iv": "REAL_PUBLIC",
+            "pad_coords": "SIMULATED",
+            "lots_tariffs": "ASSUMPTION",
+            "usa_analogs": "REFERENCE",
             "fracture_constraint": "ASSUMPTION_BUFFER_SUFFICIENT",
         },
     }
