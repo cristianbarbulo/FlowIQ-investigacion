@@ -1,22 +1,30 @@
-# Guion 2+2 minutos
+# Guion 2+2 — formato Sabrina (oficial)
 
-Verificar formato oficial del evento antes de presentar.
+Uno habla · otro maneja la pantalla. Cero arquitectura. Cero números sin fuente.
 
-## Demo 2 min
+## 0:00–0:20 · Problema
 
-0:00 — “No reemplazamos el TMS: mejoramos el conocimiento que usa el planificador.”  
-0:20 — Fuentes: Adjunto IV REAL_PUBLIC + TMS experimental (ingest mock; integración real pendiente).  
-0:40 — Escenario A: desviación unload; hipótesis ≠ hechos; candidato detectado.  
-1:00 — Evaluar con el **mismo OR-Tools** en replay **prospectivo** (t_diag). Si neto ≤ 0, no hay mejora justificable — eso también es resultado.  
-1:20 — Comparador de criterios: mismos datos, distintos objetivos; tradeoffs / abstenciones.  
-1:40 — Escenario C: abstención. Held-out. Dictamen **GO CONDICIONAL**. Costos ASSUMPTION.
+Son las 2:10. Laura coordina arena. WhatsApp: el set 3 no arranca martes, arranca jueves (+14 h). Hay camiones en ruta (~70–75 h vs 48) y wireline citada. Hoy llama uno por uno.
 
-## Q&A 2 min
+## 0:20–1:40 · Demo
 
-- ¿Por qué no −5%? Porque E no supera a C en costo en la eval V3; no forzamos el umbral.
-- ¿Y el 4.36% / 68k? Era **retrospectivo desde t=0**. Con prospectivo en t_diag el neto de A es **−2000** (solo implementar).
-- ¿Datos reales? Arena pública sí; logística de camiones SIMULATED.
-- ¿Avancargo? Adaptador experimental, no API comercial.
-- ¿Ranking de ingenieros? No: estrategias contextualizadas (perfiles SIMULATED).
-- ¿El LLM inventa costos? No hay LLM cableado en el MVP; chat determinista + motor OR-Tools.
-- ¿Memoria colectiva? SQLite local; sobrevive reinicio; experiencias versionables / supersesión.
+1. Pegar aviso → **Aplicar cambio de programa**
+2. Timeline en rojo: set corrido · 9 camiones antes · cuadrilla 14 h antes
+3. **A · Mejor histórico** siempre visible
+4. **B · Mejor del sistema** solo si mejora; si no, abstención
+5. Laura **Aplicar y avisar** → mensajes listos (no despacha solo)
+
+## 1:40–2:00 · Piloto
+
+Consumos Adjunto IV reales. Programa/posiciones simulados. Piloto: 1 set, planilla + ETA transportista. VeLO ve la ruta; nosotros la ventana.
+
+## Preguntas (≤30″)
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| ¿Simulado? | Funciona el recálculo. Simulado: programa y posiciones. Real: Adjunto IV. |
+| ¿Datos? | Adjunto IV + calibración. Pedimos planilla set + ETA transportista. |
+| ¿IA se equivoca? | No despacha. Propone A/B; decide Laura. Si no mejora, no recomienda. |
+| ¿IA central? | Optimizador cuenta. El sistema entiende el cambio y evalúa opciones. |
+| ¿Adopción? | Coordinador de arena de operadora mediana. |
+| ¿Ya existe? | TMS mueve camiones. Nosotros alineamos la **ventana** del programa. |

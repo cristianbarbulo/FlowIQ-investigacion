@@ -1,153 +1,76 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, API_URL } from "@/lib/api";
-import type {
-  EvaluationRun,
-  Experience,
-  Health,
-  ResearchResults,
-  ScenarioDetail,
-  ScenarioMeta,
-  Source,
-} from "@/lib/types";
-import Header from "./Header";
-import KpiStrip from "./KpiStrip";
-import CaseWorkbench from "./CaseWorkbench";
-import ResearchStrip from "./ResearchStrip";
-import FlowGuide from "./FlowGuide";
-import { ErrorNote, Panel, Spinner } from "./ui";
+import type { Health } from "@/lib/types";
+import L17Demo from "./L17Demo";
+import { Dot, ErrorNote } from "./ui";
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function Dashboard() {
-  const [nonce, setNonce] = useState(0);
-  const [scenarioId, setScenarioId] = useState("A_mejora");
-  const [juryMode, setJuryMode] = useState(false);
-
   const [health, setHealth] = useState<Health | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
-  const [scenarios, setScenarios] = useState<ScenarioMeta[]>([]);
-  const [sources, setSources] = useState<Source[]>([]);
-  const [research, setResearch] = useState<ResearchResults | null>(null);
-  const [researchError, setResearchError] = useState<string | null>(null);
-
-  const [detail, setDetail] = useState<ScenarioDetail | null>(null);
-  const [experiences, setExperiences] = useState<Experience[]>([]);
-  const [loadingScenario, setLoadingScenario] = useState(true);
-  const [scenarioError, setScenarioError] = useState<string | null>(null);
-  const [evalRun, setEvalRun] = useState<EvaluationRun | null>(null);
-
-  const onEvalRun = useCallback((run: EvaluationRun | null) => {
-    setEvalRun(run);
-  }, []);
+  const [labOpen, setLabOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    setHealth(null);
-    setHealthError(null);
     api
       .health()
       .then((h) => alive && setHealth(h))
       .catch((e) => alive && setHealthError(msg(e)));
-    api
-      .scenarios()
-      .then((s) => alive && setScenarios(s.scenarios))
-      .catch(() => alive && setScenarios([]));
-    api
-      .sources()
-      .then((s) => alive && setSources(s))
-      .catch(() => alive && setSources([]));
-    api
-      .research()
-      .then((r) => {
-        if (!alive) return;
-        setResearch(r);
-        setResearchError(null);
-      })
-      .catch((e) => alive && setResearchError(msg(e)));
     return () => {
       alive = false;
     };
-  }, [nonce]);
-
-  useEffect(() => {
-    let alive = true;
-    setLoadingScenario(true);
-    setScenarioError(null);
-    setEvalRun(null);
-    Promise.all([api.scenario(scenarioId), api.experiences(scenarioId).catch(() => [] as Experience[])])
-      .then(([d, ex]) => {
-        if (!alive) return;
-        setDetail(d);
-        setExperiences(ex);
-      })
-      .catch((e) => {
-        if (!alive) return;
-        setDetail(null);
-        setScenarioError(msg(e));
-      })
-      .finally(() => alive && setLoadingScenario(false));
-    return () => {
-      alive = false;
-    };
-  }, [scenarioId, nonce]);
+  }, []);
 
   return (
-    <div className={`flex min-h-screen max-w-[100vw] flex-col ${juryMode ? "jury-mode" : ""}`}>
-      <div className="sticky top-0 z-30 shrink-0">
-        <Header
-          health={health}
-          healthError={healthError}
-          scenarios={scenarios}
-          scenarioId={scenarioId}
-          onScenario={setScenarioId}
-          onReset={() => setNonce((n) => n + 1)}
-          busy={loadingScenario}
-          juryMode={juryMode}
-          onJuryMode={setJuryMode}
-        />
-      </div>
-
-      <KpiStrip detail={loadingScenario ? null : detail} evalRun={evalRun} />
+    <div className="flex min-h-screen max-w-[100vw] flex-col">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-petrol-950 px-4 py-3 text-white shadow-sm">
+        <div className="mx-auto flex max-w-[980px] flex-wrap items-center gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-[family-name:var(--font-display)] text-[18px] font-semibold tracking-tight">
+                FlowIQ
+              </span>
+              <span className="text-[12px] font-medium text-white/70">L17 · cambio de programa</span>
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-white/55">
+              <span>Vaca Muerta Build</span>
+              <span className="rounded border border-amber-300/40 px-1.5 py-px text-amber-100">
+                Modo demo · Adjunto IV real + logística simulada
+              </span>
+            </div>
+          </div>
+          <div className="ml-auto flex items-center gap-2 text-[12px]">
+            <Dot tone={healthError ? "error" : health?.status === "ok" ? "info" : "warn"} />
+            {healthError ? (
+              <span className="text-red-200">API offline</span>
+            ) : (
+              <span className="text-white/80" title={API_URL}>
+                {health?.mode_label || health?.engine || "…"}
+              </span>
+            )}
+            <button
+              type="button"
+              className="rounded border border-white/20 px-2 py-1 text-[11px] text-white/80 hover:bg-white/10"
+              onClick={() => setLabOpen((v) => !v)}
+            >
+              {labOpen ? "Ocultar lab" : "Lab legacy"}
+            </button>
+          </div>
+        </div>
+      </header>
 
       <main className="mx-auto w-full max-w-[980px] flex-1 space-y-5 px-3 py-4 pb-16 sm:px-4">
-        <FlowGuide />
-
-        {scenarioError ? (
-          <Panel className="items-center justify-center p-6">
-            <div className="max-w-md space-y-2 text-center">
-              <ErrorNote message={`No se pudo cargar el escenario: ${scenarioError}`} />
-              <p className="text-[12px] text-slate-500">
-                Verificá que la API esté en <span className="font-mono">{API_URL}</span>.
-              </p>
-            </div>
-          </Panel>
-        ) : !detail || loadingScenario ? (
-          <Panel className="items-center justify-center py-10">
-            <span className="flex items-center gap-2 text-[12px] text-slate-500">
-              <Spinner /> Cargando caso…
-            </span>
-          </Panel>
-        ) : (
-          <CaseWorkbench
-            key={`${scenarioId}-${nonce}`}
-            scenarioId={scenarioId}
-            detail={detail}
-            sources={sources}
-            experiences={experiences}
-            onEvalRun={onEvalRun}
-          />
-        )}
-
-        <div id="paso-investigacion">
-          {!juryMode && <ResearchStrip data={research} error={researchError} />}
-          {juryMode && (
-            <div className="rounded-md border border-slate-200 bg-white px-4 py-3 text-[11px] text-slate-600">
-              Modo jurado: detalle científico colapsado.
-            </div>
-          )}
-        </div>
+        {healthError ? <ErrorNote message={`API: ${healthError}. Levantá uvicorn en ${API_URL}.`} /> : null}
+        <L17Demo />
+        {labOpen ? (
+          <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] text-slate-600">
+            El laboratorio V3 (perfiles / unload) quedó fuera de la demo de jurado. Rama de investigación:{" "}
+            <code>research-l17-acceptance</code>. Esta pantalla es solo L17 A/B.
+          </p>
+        ) : null}
       </main>
     </div>
   );

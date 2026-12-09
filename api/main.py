@@ -72,21 +72,48 @@ def health() -> dict:
     cfg = provider_configured()
     return {
         "status": "ok",
-        "engine": "v3-final",
-        "optimizer": "OR-Tools CP-SAT",
-        "llm_required": True,
+        "engine": "l17-demo",
+        "optimizer": "OR-Tools CP-SAT + L17 replan",
+        "llm_required": False,
         "llm_provider": cfg,
+        "mode_label": "Modo demo · datos simulados + Adjunto IV real",
         "agent": {
-            "available": True,
+            "available": False,
             "endpoint": "/api/agent/turn",
-            "mode": "llm_investigator_no_fallback",
+            "mode": "disabled_for_jury_demo",
             "llm": cfg.get("mode"),
             "math_engine": "OR-Tools+SimPy",
             "memory": "sqlite_local",
         },
         "bundle": BUNDLE.exists(),
         "memory": "sqlite_local",
+        "l17": {"endpoint": "/api/l17/demo"},
     }
+
+
+class L17In(BaseModel):
+    message: str | None = None
+
+
+@app.get("/api/l17/demo")
+def l17_demo_get(message: str | None = None) -> dict:
+    from flowiq_core.l17_demo import build_demo
+
+    return build_demo(message)
+
+
+@app.post("/api/l17/demo")
+def l17_demo_post(body: L17In) -> dict:
+    from flowiq_core.l17_demo import build_demo
+
+    return build_demo(body.message)
+
+
+@app.post("/api/l17/parse")
+def l17_parse(body: L17In) -> dict:
+    from flowiq_core.l17_demo import parse_program_change
+
+    return parse_program_change(body.message or "")
 
 
 @app.get("/api/sources")

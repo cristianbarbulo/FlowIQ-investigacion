@@ -12,6 +12,7 @@ export interface Health {
   llm_required: boolean;
   bundle: boolean;
   memory?: string;
+  mode_label?: string;
   llm_provider?: {
     openai: boolean;
     anthropic: boolean;
