@@ -17,5 +17,7 @@ web/out/
 web/playwright-report/
 web/test-results/
 data/local/*.sqlite3
+data/local/*.jsonl
+data/local/*.json
 *.log
 .cursor/

@@ -78,7 +78,8 @@ def health() -> dict:
         "optimizer": "knowledge-loop + optional OR-Tools/SimPy PLUS",
         "llm_required": False,
         "llm_provider": cfg,
-        "mode_label": "KnowRise · gestión del conocimiento · aviso D-1",
+        "mode_label": "KnowRise · L13 reúso de agua · trazabilidad",
+
         "agent": {
             "available": False,
             "endpoint": "/api/agent/turn",
@@ -89,12 +90,18 @@ def health() -> dict:
         },
         "bundle": BUNDLE.exists(),
         "memory": "sqlite_local",
+        "l13": {
+            "endpoint": "/api/l13/demo",
+            "cases": "/api/l13/cases",
+            "register": "/api/l13/register",
+            "challenge": "L13",
+        },
         "logirise": {
             "endpoint": "/api/logirise/flow",
             "warning": "/api/logirise/early-warning",
             "datasets": "/api/logirise/datasets",
         },
-        "l17": {"endpoint": "/api/l17/demo", "cases": "/api/l17/cases", "role": "PLUS_optional"},
+        "l17": {"endpoint": "/api/l17/demo", "cases": "/api/l17/cases", "role": "PLUS_optional_sand"},
     }
 
 
@@ -204,11 +211,73 @@ class LogiRiseIn(BaseModel):
     chosen_action: str | None = None
 
 
+class L13In(BaseModel):
+    case_id: str | None = None
+    collaborative: bool = False
+
+
+class L13RegisterIn(BaseModel):
+    case_id: str = "c1_balance_10"
+    accepted: bool = True
+    operator_note: str = ""
+    assignments: list[dict] = Field(default_factory=list)
+    corrections: list[dict] = Field(default_factory=list)
+
+
+@app.get("/api/l13/cases")
+def l13_cases() -> dict:
+    from flowiq_core.l13_water import list_cases
+
+    return {"cases": list_cases(), "challenge": "L13"}
+
+
+@app.get("/api/l13/demo")
+def l13_demo_get(case_id: str | None = None, collaborative: bool = False) -> dict:
+    from flowiq_core.l13_water import build_demo, build_l13_flow
+
+    if case_id:
+        return build_demo(case_id)
+    return build_l13_flow(collaborative=collaborative)
+
+
+@app.post("/api/l13/demo")
+def l13_demo_post(body: L13In) -> dict:
+    from flowiq_core.l13_water import build_demo
+
+    return build_demo(body.case_id)
+
+
+@app.post("/api/l13/propose")
+def l13_propose(body: L13In) -> dict:
+    from flowiq_core.l13_water import propose_assignments
+
+    return propose_assignments()
+
+
+@app.post("/api/l13/register")
+def l13_register(body: L13RegisterIn) -> dict:
+    from flowiq_core.l13_water import register_decision
+
+    return register_decision(
+        case_id=body.case_id,
+        accepted=body.accepted,
+        assignments=body.assignments,
+        operator_note=body.operator_note,
+        corrections=body.corrections,
+    )
+
+
 @app.get("/api/logirise/product")
 def logirise_product() -> dict:
-    from flowiq_core.logirise import PRODUCT, EXAMPLE_PROBLEM
+    from flowiq_core.l13_water import PRODUCT
+    from flowiq_core.l13_water import build_l13_flow
 
-    return {"product": PRODUCT, "example_problem": EXAMPLE_PROBLEM}
+    flow = build_l13_flow()
+    return {
+        "product": PRODUCT,
+        "example_problem": flow["steps"][0]["payload"],
+        "challenge": "L13",
+    }
 
 
 @app.get("/api/logirise/datasets")

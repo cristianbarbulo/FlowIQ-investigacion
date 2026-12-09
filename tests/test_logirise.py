@@ -19,14 +19,16 @@ def test_product_name_and_problem():
     assert "reemplace" in PRODUCT["pitch"].lower()
     assert len(PRODUCT["solves"]) >= 4
     assert EXAMPLE_PROBLEM["status"] == "validated"
-    assert "sobra" in EXAMPLE_PROBLEM["statement"].lower() or "sobre" in EXAMPLE_PROBLEM["title"].lower()
-
+    assert EXAMPLE_PROBLEM["id"] == "L13-FLOWBACK-REUSE"
+    assert EXAMPLE_PROBLEM.get("challenge") == "L13"
 
 
 def test_datasets_include_simulated_waze_weather_maps():
-    kinds = {d["kind"] for d in list_datasets()}
-    assert {"weather", "waze", "maps"}.issubset(kinds)
-    sims = [d for d in list_datasets() if d["kind"] in {"weather", "waze", "maps"}]
+    ds = list_datasets()
+    kinds = {d["kind"] for d in ds}
+    assert {"weather", "waze", "maps", "water"}.issubset(kinds)
+    assert ds[0]["id"] == "l13_water_reuse"
+    sims = [d for d in ds if d["kind"] in {"weather", "waze", "maps"}]
     assert all(d["source"] == "SIMULATED" and d["live"] is False for d in sims)
 
 

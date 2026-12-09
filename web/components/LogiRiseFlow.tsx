@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "@/lib/api";
 import { ErrorNote, Panel, PanelHeader, Spinner } from "./ui";
+import L13Demo from "./L13Demo";
 import L17Demo from "./L17Demo";
 
 type EarlyWarning = {
@@ -157,11 +158,10 @@ export default function LogiRiseFlow() {
             </div>
           </div>
 
-          <p className="mt-5 rounded-xl border border-slate-700/60 bg-slate-950/40 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-300">
-            En la demo: validás un problema logístico → conectás datasets → mirás históricos similares → el motor
-            (SimPy + OR-Tools) propone con evidencia.{" "}
-            <span className="font-medium text-white">Decide Laura</span>; la IA no despacha sola. Restricción: el
-            fracking no se frena.
+              <p className="mt-5 rounded-xl border border-slate-700/60 bg-slate-950/40 px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-300">
+            Desafío <span className="font-semibold text-white">L13</span>: a dónde va cada lote de flowback (reúso
+            en pad cercano vs sumidero), con meta piloto <span className="font-semibold text-white">≥10%</span> y
+            registro de trazabilidad (Disp. 260/26 / canon). La IA propone; el ingeniero de agua acepta o corrige.
           </p>
 
           <ol
@@ -170,10 +170,10 @@ export default function LogiRiseFlow() {
             aria-label="Cuatro pasos KnowRise"
           >
             {[
-              { n: 1, t: "Problema validado", d: "5 casos operativos" },
-              { n: 2, t: "Datasets", d: "Clima · Waze · Maps · IV" },
-              { n: 3, t: "Histórico similar", d: collaborative ? "Shareable" : "Interno + shareable" },
-              { n: 4, t: "Propuesta + motor", d: "A/B · SimPy · CP-SAT" },
+              { n: 1, t: "Problema validado", d: "L13 · reúso flowback" },
+              { n: 2, t: "Datasets", d: "Adjunto IV + pads demo" },
+              { n: 3, t: "Histórico similar", d: collaborative ? "REFERENCE shareable" : "USA + piloto prensa" },
+              { n: 4, t: "Propuesta + registro", d: "Destino lote · ficha" },
             ].map((s) => (
               <li
                 key={s.n}
@@ -226,37 +226,69 @@ export default function LogiRiseFlow() {
         </div>
       ) : null}
 
-      {/* Datasets (step 2) — Adjunto IV REAL destacado */}
+      {/* Datasets (step 2) — L13 water + Adjunto IV */}
       <Panel data-testid="logirise-datasets">
         <PanelHeader
           title="2 · Datasets conectados"
-          sub="Lo REAL_PUBLIC está arriba · el resto es simulado para la demo"
+          sub="REAL_PUBLIC agua · kit L13 · sims solo para flete/demo"
         />
         {(() => {
+          const l13 = datasets.find((d) => d.id === "l13_water_reuse");
           const adj = datasets.find((d) => d.id === "adjunto_iv");
-          const others = datasets.filter((d) => d.id !== "adjunto_iv");
-          const m = adj?.metrics_used_in_engine;
+          const others = datasets.filter((d) => d.id !== "l13_water_reuse" && d.id !== "adjunto_iv");
           return (
             <div className="space-y-0">
+              {l13 ? (
+                <div
+                  data-testid="logirise-l13-kit"
+                  className="border-b border-emerald-500/30 bg-gradient-to-br from-emerald-950/50 via-slate-900 to-slate-950 px-4 py-4 sm:px-5"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">
+                      L13 KIT
+                    </span>
+                    <span className="rounded-md border border-emerald-400/40 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">
+                      {l13.classification || "MIXED"}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 text-[16px] font-semibold text-white">{l13.label}</h3>
+                  <p className="mt-1 text-[12.5px] text-slate-300">
+                    <code className="text-emerald-200/90">{l13.file_local || "demo/datasets/l13_water_reuse.json"}</code>
+                    {" · "}
+                    {l13.n_calibration ?? "—"} pads demo
+                  </p>
+                  <p className="mt-2 text-[12px] leading-relaxed text-slate-300">{l13.note}</p>
+                  <div className="mt-3 flex flex-wrap gap-1">
+                    {(l13.fields_in_csv_examples || []).map((f) => (
+                      <span
+                        key={f}
+                        className="rounded border border-slate-600 bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                      >
+                        {f}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               {adj ? (
                 <div
                   data-testid="logirise-adjunto-iv"
-                  className="border-b border-emerald-500/30 bg-gradient-to-br from-emerald-950/50 via-slate-900 to-slate-950 px-4 py-4 sm:px-5"
+                  className="border-b border-slate-800 bg-slate-950/40 px-4 py-3.5 sm:px-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">
+                        <span className="rounded-md bg-emerald-400/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">
                           REAL_PUBLIC
                         </span>
-                        <span className="rounded-md border border-emerald-400/40 px-1.5 py-0.5 font-mono text-[10px] text-emerald-200">
-                          → DERIVED en motor
-                        </span>
+                        <span className="text-[11px] text-slate-400">fuente de agua_inyectada_m3</span>
                       </div>
-                      <h3 className="mt-2 text-[16px] font-semibold text-white">{adj.label}</h3>
-                      <p className="mt-1 text-[12.5px] text-slate-300">
-                        {adj.publisher || "datos.energia.gob.ar"} · archivo local{" "}
-                        <code className="text-emerald-200/90">{adj.file_local || "data/raw/adjunto_iv.csv"}</code>
+                      <h3 className="mt-1.5 text-[14px] font-semibold text-white">{adj.label}</h3>
+                      <p className="mt-1 text-[12px] text-slate-400">
+                        {adj.publisher || "datos.energia.gob.ar"} ·{" "}
+                        {adj.n_calibration?.toLocaleString("es-AR") ?? "—"} pozos calibrados · campo clave{" "}
+                        <code className="text-emerald-200">agua_inyectada_m3</code>
                       </p>
                     </div>
                     {adj.download_url ? (
@@ -270,84 +302,9 @@ export default function LogiRiseFlow() {
                       </a>
                     ) : null}
                   </div>
-
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-xl border border-emerald-500/25 bg-slate-950/60 px-3 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wider text-emerald-300/80">En el motor</div>
-                      <div className="tnum mt-0.5 text-[22px] font-semibold text-white">
-                        ~{m?.sand_per_stage_t_p50 != null ? Math.round(m.sand_per_stage_t_p50) : "—"} t
-                      </div>
-                      <div className="text-[11px] text-slate-400">arena / etapa · p50 VM</div>
-                    </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-500">Pozos calibrados</div>
-                      <div className="tnum mt-0.5 text-[22px] font-semibold text-white">
-                        {adj.n_calibration?.toLocaleString("es-AR") ?? "—"}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        de {adj.n_total_rows?.toLocaleString("es-AR") ?? "—"} filas ·{" "}
-                        {adj.n_vaca_muerta_nc?.toLocaleString("es-AR") ?? "—"} VM NC
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-500">p10 · p90 arena/etapa</div>
-                      <div className="tnum mt-0.5 text-[18px] font-semibold text-white">
-                        {m?.sand_per_stage_t_p10 != null ? Math.round(m.sand_per_stage_t_p10) : "—"} –{" "}
-                        {m?.sand_per_stage_t_p90 != null ? Math.round(m.sand_per_stage_t_p90) : "—"} t
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        etapas/pozo p50: {m?.stages_per_well_p50 ?? "—"}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-700 bg-slate-950/60 px-3 py-2.5">
-                      <div className="text-[10px] uppercase tracking-wider text-slate-500">Período en CSV</div>
-                      <div className="mt-0.5 text-[12px] font-medium leading-snug text-slate-100">
-                        {(adj.period?.min || "").slice(0, 10) || "—"} → {(adj.period?.max || "").slice(0, 10) || "—"}
-                      </div>
-                      <div className="mt-1 truncate font-mono text-[9px] text-slate-500" title={adj.sha256}>
-                        sha256 {(adj.sha256 || "").slice(0, 16)}…
-                      </div>
-                    </div>
-                  </div>
-
-                  <p className="mt-3 text-[12px] leading-relaxed text-slate-300">
-                    <span className="font-semibold text-emerald-200">Qué usa el motor:</span>{" "}
-                    {m?.how || adj.note} Campo:{" "}
-                    <code className="text-emerald-100">{m?.engine_field || "sand_per_stage_t"}</code>.
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                    No inventamos: {(adj.not_in_dataset || []).slice(0, 3).join(" · ")}
                   </p>
-                  {adj.filter ? (
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                      <span className="font-medium text-slate-300">Filtro calibración:</span> {adj.filter}
-                    </p>
-                  ) : null}
-
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        Campos reales del CSV (ejemplos)
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {(adj.fields_in_csv_examples || []).map((f) => (
-                          <span
-                            key={f}
-                            className="rounded border border-slate-600 bg-slate-950/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
-                          >
-                            {f}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                        No viene en Adjunto IV (no inventamos)
-                      </div>
-                      <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-slate-400">
-                        {(adj.not_in_dataset || []).map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
                 </div>
               ) : null}
 
@@ -381,13 +338,13 @@ export default function LogiRiseFlow() {
           <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">
             Norte knowledge
           </div>
-          <div className="mt-1 text-[15px] font-semibold text-white">Menos sobrecompra de arena</div>
-          <div className="text-[11px] text-emerald-100/70">sin secar el buffer del set</div>
+          <div className="mt-1 text-[15px] font-semibold text-white">Reúso ≥10% con trazabilidad</div>
+          <div className="text-[11px] text-emerald-100/70">canon · Disp. 260/26 · curva de aprendizaje</div>
         </div>
         <div className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Restricción dura</div>
-          <div className="mt-1 text-[15px] font-semibold text-white">Fractura jamás se para</div>
-          <div className="text-[11px] text-slate-400">riesgo demo = 0</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Restricción</div>
+          <div className="mt-1 text-[15px] font-semibold text-white">No frenar la fractura</div>
+          <div className="text-[11px] text-slate-400">calidad/mezcla la confirma campo</div>
         </div>
         <div className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Modo</div>
@@ -395,32 +352,63 @@ export default function LogiRiseFlow() {
             {collaborative ? "Modo colaborativo" : "Modo interno"}
           </div>
           <div className="text-[11px] text-slate-400">
-            {collaborative ? "solo shareable entre empresas" : "histórico completo de tu personal"}
+            {collaborative ? "REFERENCE shareable" : "historia empieza con ustedes"}
           </div>
         </div>
       </div>
 
-      {/* MAIN: 5 problems + full engine */}
+      {/* MAIN: L13 water reuse */}
       <section className="space-y-3" data-testid="logirise-engine-block">
         <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-[18px] font-semibold text-white">
-              1 · Problemas validados · elegí y corré el sistema completo
+              Demo L13 · destinos de flowback
             </h2>
             <p className="mt-0.5 text-[13px] text-slate-400">
-              Cada botón es un caso distinto. Resultados A/B + SimPy + OR-Tools según ese problema.
+              Proponer → aceptar/corregir → registro. El mismo cerebro después sirve para arena/transporte.
             </p>
           </div>
-          <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-200">
-            Motor vivo · no precomputed solo
+          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-200">
+            Vaca Muerta Build · L13
           </span>
         </div>
-        <L17Demo />
+        <L13Demo />
       </section>
 
+      <PlusL17Panel />
+
       <p className="px-1 pb-2 text-center text-[11px] text-slate-500">
-        KnowRise · gestión del conocimiento · L17 lab · fuentes REAL_PUBLIC / REFERENCE / SIMULATED / ASSUMPTION
+        KnowRise · L13 · Adjunto IV REAL_PUBLIC · coords/lotes SIMULATED·ASSUMPTION · tarifas REFERENCE/ASSUMPTION
       </p>
     </div>
+  );
+}
+
+function PlusL17Panel() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Panel data-testid="logirise-plus">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <div>
+          <div className="text-[13px] font-semibold text-slate-100">PLUS opcional · L17 arena / cambio de programa</div>
+          <p className="text-[12px] text-slate-400">
+            No es el pitch L13. Solo si el jurado pregunta por el mismo cerebro en arena.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="logirise-plus-toggle"
+          onClick={() => setOpen((v) => !v)}
+          className="rounded-md border border-slate-600 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-800"
+        >
+          {open ? "Ocultar PLUS" : "Abrir PLUS L17"}
+        </button>
+      </div>
+      {open ? (
+        <div className="border-t border-slate-800 px-2 py-3 sm:px-3">
+          <L17Demo />
+        </div>
+      ) : null}
+    </Panel>
   );
 }

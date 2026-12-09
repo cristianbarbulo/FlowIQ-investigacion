@@ -1,0 +1,267 @@
+{
+  "dataset_id": "l13_water_reuse_v1",
+  "challenge": "L13",
+  "title": "Reutilización de agua recuperada (flowback)",
+  "honesty": {
+    "adjunto_iv": "REAL_PUBLIC",
+    "water_m3_per_well": "REAL_PUBLIC",
+    "flowback_fraction": "ASSUMPTION_0.25",
+    "pad_coordinates": "SIMULATED_layout_near_Loma_Campana",
+    "disposal_sites": "SIMULATED",
+    "blend_limit_pct": "ASSUMPTION_30_max_demo / policy_target_10",
+    "canon_usd_per_m3": "REFERENCE_press_2026",
+    "haul_usd_per_m3_km": "ASSUMPTION",
+    "treat_usd_per_m3": "ASSUMPTION",
+    "usa_history": "REFERENCE"
+  },
+  "regulation": {
+    "disp": "260/26 SSRH Neuquén",
+    "pilot_reuse_min_pct": 10,
+    "note": "Descuento de canon asociado a piloto ≥10% reúso (prensa/decreto promocional). Registro de destino del agua = trazabilidad."
+  },
+  "tariffs_assumption": {
+    "canon_usd_per_m3_fresh": 4.5,
+    "reuse_service_usd_per_m3": 3.5,
+    "treat_usd_per_m3": 2.2,
+    "haul_usd_per_m3_km": 0.08,
+    "disposal_usd_per_m3": 1.1
+  },
+  "policy_target_reuse_pct": 10,
+  "max_blend_pct_assumption": 30,
+  "pads": [
+    {
+      "id": "PAD-1",
+      "idpozo": 160193,
+      "sigla": "XOM.Nq.PdY-1003(h)",
+      "yacimiento": "PAMPA DE LAS YEGUAS I",
+      "empresa": "EXXONMOBIL EXPLORATION ARGENTINA S.R.L.",
+      "agua_inyectada_m3": 537184.6,
+      "etapas": 54,
+      "agua_m3_por_etapa": 9947.9,
+      "flowback_disponible_m3": 3960.0,
+      "frac_en_dias": 2,
+      "demanda_proxima_m3": 5400,
+      "lat": -38.52297,
+      "lon": -68.95,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1800
+    },
+    {
+      "id": "PAD-2",
+      "idpozo": 166759,
+      "sigla": "PAE.Nq.CASE-529(h)",
+      "yacimiento": "COIRON AMARGO SUR ESTE",
+      "empresa": "PAN AMERICAN ENERGY SL",
+      "agua_inyectada_m3": 160827.1,
+      "etapas": 44,
+      "agua_m3_por_etapa": 3655.2,
+      "flowback_disponible_m3": 3960.0,
+      "frac_en_dias": 4,
+      "demanda_proxima_m3": 5400,
+      "lat": -38.50128,
+      "lon": -68.8715,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1800
+    },
+    {
+      "id": "PAD-3",
+      "idpozo": 166825,
+      "sigla": "YPF.Nq.LLL-1861(h)",
+      "yacimiento": "LOMA CAMPANA-LLL",
+      "empresa": "YPF S.A.",
+      "agua_inyectada_m3": 159319.6,
+      "etapas": 99,
+      "agua_m3_por_etapa": 1609.3,
+      "flowback_disponible_m3": 3540.5,
+      "frac_en_dias": 6,
+      "demanda_proxima_m3": 4827.9,
+      "lat": -38.57333,
+      "lon": -68.82211,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1609.3
+    },
+    {
+      "id": "PAD-4",
+      "idpozo": 166449,
+      "sigla": "YPF.Nq.LACh-417(h)",
+      "yacimiento": "LA AMARGA CHICA",
+      "empresa": "YPF S.A.",
+      "agua_inyectada_m3": 139109.5,
+      "etapas": 93,
+      "agua_m3_por_etapa": 1495.8,
+      "flowback_disponible_m3": 3290.8,
+      "frac_en_dias": 8,
+      "demanda_proxima_m3": 4487.4,
+      "lat": -38.68928,
+      "lon": -68.86581,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1495.8
+    },
+    {
+      "id": "PAD-5",
+      "idpozo": 167362,
+      "sigla": "YPF.Nq.BdTN-90(h)",
+      "yacimiento": "BAJO DEL TORO NORTE",
+      "empresa": "YPF S.A.",
+      "agua_inyectada_m3": 133878.0,
+      "etapas": 80,
+      "agua_m3_por_etapa": 1673.5,
+      "flowback_disponible_m3": 3681.7,
+      "frac_en_dias": 3,
+      "demanda_proxima_m3": 5020.5,
+      "lat": -38.70996,
+      "lon": -69.05093,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1673.5
+    },
+    {
+      "id": "PAD-6",
+      "idpozo": 164415,
+      "sigla": "YPF.Nq.RDMN-258(h)",
+      "yacimiento": "RINCON DEL MANGRULLO",
+      "empresa": "YPF S.A.",
+      "agua_inyectada_m3": 133095.0,
+      "etapas": 73,
+      "agua_m3_por_etapa": 1823.2,
+      "flowback_disponible_m3": 3960.0,
+      "frac_en_dias": 12,
+      "demanda_proxima_m3": 5400,
+      "lat": -38.56044,
+      "lon": -69.01193,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1800
+    },
+    {
+      "id": "PAD-7",
+      "idpozo": 167595,
+      "sigla": "YPF.Nq.LajE-34(h)",
+      "yacimiento": "LA ANGOSTURA SUR I",
+      "empresa": "YPF S.A.",
+      "agua_inyectada_m3": 129192.0,
+      "etapas": 82,
+      "agua_m3_por_etapa": 1575.5,
+      "flowback_disponible_m3": 3466.1,
+      "frac_en_dias": 5,
+      "demanda_proxima_m3": 4726.5,
+      "lat": -38.50311,
+      "lon": -69.023,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1575.5
+    },
+    {
+      "id": "PAD-8",
+      "idpozo": 166179,
+      "sigla": "PLU.Nq.LCa-3364(h)",
+      "yacimiento": "LA CALERA",
+      "empresa": "PLUSPETROL S.A.",
+      "agua_inyectada_m3": 127946.0,
+      "etapas": 59,
+      "agua_m3_por_etapa": 2168.6,
+      "flowback_disponible_m3": 3960.0,
+      "frac_en_dias": 9,
+      "demanda_proxima_m3": 5400,
+      "lat": -38.42479,
+      "lon": -68.94731,
+      "coords_class": "SIMULATED",
+      "water_class": "REAL_PUBLIC→DERIVED",
+      "flowback_class": "ASSUMPTION",
+      "lote_class": "ASSUMPTION_short_term_lot",
+      "agua_m3_por_etapa_eff": 1800
+    }
+  ],
+  "disposals": [
+    {
+      "id": "SUM-1",
+      "label": "Sumidero Norte",
+      "lat": -38.37,
+      "lon": -69.0,
+      "coords_class": "SIMULATED"
+    },
+    {
+      "id": "SUM-2",
+      "label": "Sumidero Este",
+      "lat": -38.599999999999994,
+      "lon": -68.73,
+      "coords_class": "SIMULATED"
+    }
+  ],
+  "usa_and_local_analogs": [
+    {
+      "id": "usa-permian-reuse-20",
+      "region": "Permian (REFERENCE)",
+      "blend_pct": 20,
+      "distance_km": 8,
+      "outcome": "reuse_ok",
+      "note": "Blend ~20% treated produced water; short haul preferred.",
+      "source": "industry_press_REFERENCE"
+    },
+    {
+      "id": "usa-pareto-style",
+      "region": "PARETO/NETL framework (REFERENCE)",
+      "blend_pct": 15,
+      "distance_km": 12,
+      "outcome": "optimize_truck_vs_dispose",
+      "note": "Operational model minimizes trucking+disposal vs maximize reuse.",
+      "source": "PARETO_NETL_REFERENCE"
+    },
+    {
+      "id": "ar-pilot-20",
+      "region": "Neuquén piloto (REFERENCE prensa)",
+      "blend_pct": 20,
+      "distance_km": 10,
+      "outcome": "pilot_validated_jul2026",
+      "note": "Piloto local informado ~20% reúso validado (prensa).",
+      "source": "press_REFERENCE"
+    }
+  ],
+  "sources": [
+    {
+      "id": "adjunto_iv",
+      "class": "REAL_PUBLIC",
+      "path": "data/raw/adjunto_iv.csv",
+      "fields": [
+        "agua_inyectada_m3",
+        "cantidad_fracturas",
+        "idpozo",
+        "yacimiento"
+      ]
+    },
+    {
+      "id": "calibration",
+      "class": "DERIVED",
+      "path": "data/calibration/vm_distributions_v3.json"
+    },
+    {
+      "id": "coords_demo",
+      "class": "SIMULATED",
+      "note": "Layout demo para distancias pad–pad / sumidero"
+    },
+    {
+      "id": "canon_press",
+      "class": "REFERENCE",
+      "note": "USD/m3 from provincial canon coverage 2026"
+    }
+  ],
+  "note_lot": "flowback_disponible_m3 es un LOTE operativo ASSUMPTION (no el 25% del pozo completo) para demo de asignación."
+}

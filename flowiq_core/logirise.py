@@ -56,25 +56,28 @@ PRODUCT = {
 }
 
 EXAMPLE_PROBLEM = {
-    "id": "P-OVERBUY-SAND-01",
-    "title": "Sobrecompra / sobre-movimiento de arena con stock de sobra",
+    "id": "L13-FLOWBACK-REUSE",
+    "title": "Reutilización de agua recuperada (flowback)",
     "status": "validated",
-    "validated_by": "mentor_field_signal",
+    "validated_by": "regulation_pilot_neuquen_press + mentor_water",
+    "challenge": "L13",
     "statement": (
-        "Hoy el set no se frena: hay stock intermedio de sobra. "
-        "El problema logístico es comprar o mover arena de más "
-        "(ineficiencia de manejo de stock e información), no la falta de arena."
+        "Desde julio el agua de fractura deja de ser 'gratis de tirar': canon ~USD 230 mil/pozo "
+        "(sube en enero) y piloto provincial ≥10% reúso para no perder el descuento. "
+        "Hoy ~3% se reusa; el 97% va a sumidero. Hay que decidir a dónde va cada lote "
+        "(pad cercano vs disposición) y registrar el destino (Disp. 260/26)."
     ),
     "non_goals": [
-        "No optimizar para 'evitar que pare el fracking' — eso ya funciona con buffer.",
-        "No reemplazar la sala de fractura ni el set.",
+        "No reemplazar al ingeniero de agua: la IA propone; el humano acepta o corrige.",
+        "No inventar calidad química: el blend máximo es ASSUMPTION hasta confirmación de campo.",
     ],
     "success_metric": {
-        "primary": "sand_t_avoided_overbuy",
-        "constraint": "fracture_stop_risk == 0",
-        "secondary": ["early_warning_lead_h", "calls_avoided"],
+        "primary": "reuse_pct_vs_available_lot",
+        "constraint": "no_frac_stop_risk_ASSUMPTION",
+        "regulatory": "traceability_record_per_lot",
+        "secondary": ["canon_saved_usd", "haul_km_avoided"],
     },
-    "domain": "sand_logistics_knowledge",
+    "domain": "water_reuse_knowledge",
 }
 
 
@@ -123,39 +126,89 @@ def adjunto_iv_real() -> dict[str, Any]:
             "sand_per_stage_t_p10": round(float(arena.get("p10") or 0), 2),
             "sand_per_stage_t_p90": round(float(arena.get("p90") or 0), 2),
             "stages_per_well_p50": stages.get("p50"),
-            "engine_field": "OperationalBelief.sand_per_stage_t",
-            "how": "p50 de tn arena/etapa (filtro Vaca Muerta NC) → SimPy/OR-Tools",
+            "engine_field": "agua_inyectada_m3 (L13) + sand_per_stage_t (PLUS L17)",
+            "how": (
+                "L13: agua_inyectada_m3 por pozo REAL_PUBLIC → deriva demanda/lote demo. "
+                "PLUS L17: p50 arena/etapa → SimPy/OR-Tools."
+            ),
         },
         "fields_in_csv_examples": [
+            "agua_inyectada_m3",
             "formacion_productiva",
             "cantidad_fracturas",
             "arena_bombeada_nacional_tn",
             "arena_bombeada_importada_tn",
-            "agua_inyectada_m3",
             "fecha_inicio_fractura",
             "fecha_fin_fractura",
             "empresa_informante",
             "longitud_rama_horizontal_m",
         ],
         "not_in_dataset": [
-            "tiempos de descarga",
-            "GPS / ETA camiones",
-            "pedidos / despachos",
-            "costos contractuales USD/h",
+            "coordenadas GPS de pads (SIMULATED en kit L13)",
+            "calidad química / TDS del flowback",
+            "costo real de flete y tratamiento (ASSUMPTION)",
+            "destino histórico de cada lote (empieza con el registro KnowRise)",
         ],
         "note": (
             f"Dataset público real: {calib.get('n_calibration', '?')} pozos calibrados VM. "
-            f"En el motor usamos p50 ≈ {p50:.0f} t arena/etapa (DERIVED)."
+            f"L13 usa agua_inyectada_m3; PLUS L17 usa p50 ≈ {p50:.0f} t arena/etapa."
         ),
     }
 
 
+def l13_water_dataset() -> dict[str, Any]:
+    path = DATASETS / "l13_water_reuse.json"
+    if not path.exists():
+        return {
+            "id": "l13_water_reuse",
+            "kind": "water",
+            "label": "L13 water reuse kit",
+            "source": "MISSING",
+            "note": "Falta demo/datasets/l13_water_reuse.json",
+        }
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "id": "l13_water_reuse",
+        "kind": "water",
+        "label": "L13 · pads + flowback + sumideros (kit demo)",
+        "source": "MIXED",
+        "classification": "REAL_PUBLIC water_m3 + SIMULATED coords + ASSUMPTION lots/tariffs",
+        "connected": True,
+        "live": False,
+        "file_local": "demo/datasets/l13_water_reuse.json",
+        "n_calibration": len(raw.get("pads") or []),
+        "note": (
+            f"{len(raw.get('pads') or [])} pads · {len(raw.get('disposals') or [])} sumideros · "
+            f"meta piloto ≥{raw.get('policy_target_reuse_pct', 10)}% · "
+            "USA/PARETO analogs REFERENCE."
+        ),
+        "fields_in_csv_examples": [
+            "agua_inyectada_m3",
+            "flowback_disponible_m3",
+            "demanda_proxima_m3",
+            "frac_en_dias",
+            "lat/lon SIMULATED",
+        ],
+        "not_in_dataset": [
+            "lab de calidad de agua en tiempo real",
+            "contratos de cisternas",
+        ],
+        "metrics_used_in_engine": {
+            "engine_field": "propose_assignments (L13)",
+            "how": "distancia haversine + cupo blend + fractura en ≤14 d → reúso o sumidero",
+            "stages_per_well_p50": None,
+            "sand_per_stage_t_p50": None,
+        },
+    }
+
+
 def list_datasets() -> list[dict[str, Any]]:
-    items = []
+    """L13 primero; sims de ruta/clima quedan como apoyo, no como pitch."""
+    items: list[dict[str, Any]] = [l13_water_dataset(), adjunto_iv_real()]
     for fname, kind in (
+        ("maps_sim.json", "maps"),
         ("weather_sim.json", "weather"),
         ("waze_sim.json", "waze"),
-        ("maps_sim.json", "maps"),
     ):
         raw = _load_json(fname)
         items.append(
@@ -166,19 +219,18 @@ def list_datasets() -> list[dict[str, Any]]:
                 "source": raw.get("source", "SIMULATED"),
                 "connected": True,
                 "live": False,
-                "note": "Simulado para demo — no hay API real conectada.",
+                "note": "Simulado apoyo demo (flete/clima) — no es el core L13.",
             }
         )
-    items.append(adjunto_iv_real())
     items.append(
         {
             "id": "collective_memory",
             "kind": "memory",
-            "label": "Memoria de experiencias (SQLite local)",
+            "label": "Registro trazabilidad + memoria (JSONL/SQLite)",
             "source": "LAB",
             "connected": True,
             "live": True,
-            "note": "Históricos aplicables del laboratorio.",
+            "note": "data/local/l13_traceability.jsonl · curva de aprendizaje desde día 1.",
         }
     )
     return items
@@ -196,11 +248,11 @@ def early_warning(weather: dict[str, Any] | None = None) -> dict[str, Any]:
         "active": triggered,
         "lead": "D-1",
         "lead_hours": 24,
-        "title": "Aviso día anterior — patrón climático similar",
+        "title": "Aviso D-1 · flete de agua / cisternas (apoyo, no core L13)",
         "message": (
             f"Mañana viento máx. ~{int(wind)} km/h. "
-            "Ya pasó algo similar: con ese viento se tendió a sobrecomprar arena "
-            "aunque el set no se detuvo."
+            "Patrón similar: retrasos de cisternas / ventanas de flete de flowback. "
+            "Planificar destinos de lotes hoy (reúso cercano vs sumidero) para no perder el cupo de mezcla."
             if triggered
             else "Sin alerta D-1 por viento/clima en el forecast simulado."
         ),
