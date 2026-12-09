@@ -8,11 +8,12 @@
     "flowback_fraction": "ASSUMPTION_0.25",
     "pad_coordinates": "SIMULATED_layout_near_Loma_Campana",
     "disposal_sites": "SIMULATED",
-    "blend_limit_pct": "ASSUMPTION_30_max_demo / policy_target_10",
+    "blend_limit_pct": "ASSUMPTION_20_max_demo (calidad B) / policy_target_10_segun_prensa",
     "canon_usd_per_m3": "REFERENCE_press_2026",
     "haul_usd_per_m3_km": "ASSUMPTION",
-    "treat_usd_per_m3": "ASSUMPTION",
-    "usa_history": "REFERENCE"
+    "treat_usd_per_m3": "ASSUMPTION_3.0 dentro de rango ref. EE.UU. USD 1–9,4/m³",
+    "usa_history": "REFERENCE",
+    "pad_ids": "SIMULATED (Pad A..H); pozo Adjunto IV de cada pad = REAL_PUBLIC"
   },
   "regulation": {
     "disp": "260/26 SSRH Neuquén",
@@ -20,57 +21,58 @@
     "pilot_reuse_min_pct": 10,
     "baseline_reuse_pct_press": 3,
     "disposed_pct_press": 97,
-    "note": "Canon atado a Oil Grado 3 YPF desde jul/2026; sube ene/2027. Descuento 50% del incremento si piloto ≥10% reúso. Trazabilidad Art.4 Disp.260/26."
+    "note": "Canon atado a Oil Grado 3 YPF desde jul/2026; sube ene/2027. Según prensa: descuento 50% del incremento si piloto ≥10% reúso (no verificado en norma). Registro de destino (listo para la verificación que anuncia el Decreto 792/26 Art. 6).",
+    "disposed_pct_class": "estimación sectorial"
   },
   "cost_context_neuquen": {
     "classification": "REFERENCE_press_Shale24_LM_2026",
     "agua_m3_por_pozo_mediana_oficial": 77024,
-    "canon_usd_per_m3_pre_julio_2026": 2.97,
     "canon_usd_per_m3_julio_2026": 4.5,
     "canon_usd_per_m3_enero_2027": 5.41,
     "canon_usd_por_pozo_pre_descuento_aprox": 230000,
     "canon_formula": "2,5 L Oil Grado 3/m³ desde jul-2026; 3 L/m³ desde ene-2027",
-    "reuse_service_usd_per_m3_provincia": 3.5,
-    "treat_usd_per_m3_range": [4.7, 9.4],
-    "note": "Con descuentos actuales ~USD 230 mil/pozo (pitch). Sin descuento, 78.000 m³ × 4,50 ≈ USD 351 mil; ene-2027 × 5,41 ≈ USD 422 mil."
+    "treat_usd_per_m3_range": [
+      1.0,
+      9.4
+    ],
+    "note": "Con descuentos actuales ~USD 230 mil/pozo (pitch). Sin descuento, 78.000 m³ × 4,50 ≈ USD 351 mil; ene-2027 × 5,41 ≈ USD 422 mil.",
+    "treat_usd_per_m3_range_class": "REFERENCE EE.UU."
   },
   "tariffs_assumption": {
     "canon_usd_per_m3_fresh": 4.5,
     "canon_usd_per_m3_jan2027": 5.41,
-    "canon_usd_per_m3_pre_july": 2.97,
-    "reuse_service_usd_per_m3": 3.5,
-    "treat_usd_per_m3": 7.05,
-    "treat_usd_per_m3_min": 4.7,
+    "treat_usd_per_m3": 3.0,
+    "treat_usd_per_m3_min": 1.0,
     "treat_usd_per_m3_max": 9.4,
     "haul_usd_per_m3_km": 0.08,
-    "disposal_usd_per_m3": 1.1
+    "disposal_usd_per_m3": 1.1,
+    "treat_note": "ASSUMPTION: tratamiento básico para mezcla en frac; rango ref. EE.UU. USD 1–9,4/m³"
   },
   "policy_target_reuse_pct": 10,
   "baseline_reuse_pct": 3,
-  "max_blend_pct_assumption": 30,
+  "max_blend_pct_assumption": 20,
   "pads": [
     {
-      "id": "PAD-1",
-      "idpozo": 160193,
-      "sigla": "XOM.Nq.PdY-1003(h)",
-      "yacimiento": "PAMPA DE LAS YEGUAS I",
-      "empresa": "EXXONMOBIL EXPLORATION ARGENTINA S.R.L.",
-      "agua_inyectada_m3": 537184.6,
-      "etapas": 54,
-      "agua_m3_por_etapa": 9947.9,
-      "flowback_disponible_m3": 3960.0,
-      "frac_en_dias": 2,
+      "id": "Pad A",
+      "idpozo": 166622,
+      "sigla": "YPF.Nq.LLL-2021(h)",
+      "yacimiento": "LOMA CAMPANA-LLL",
+      "empresa": "YPF S.A.",
+      "agua_inyectada_m3": 77510.7,
+      "etapas": 47,
+      "agua_m3_por_etapa": 1649.2,
+      "flowback_disponible_m3": 3960,
+      "frac_en_dias": 20,
       "demanda_proxima_m3": 5400,
-      "lat": -38.52297,
+      "lat": -38.55,
       "lon": -68.95,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1800
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-2",
+      "id": "Pad B",
       "idpozo": 166759,
       "sigla": "PAE.Nq.CASE-529(h)",
       "yacimiento": "COIRON AMARGO SUR ESTE",
@@ -78,19 +80,18 @@
       "agua_inyectada_m3": 160827.1,
       "etapas": 44,
       "agua_m3_por_etapa": 3655.2,
-      "flowback_disponible_m3": 3960.0,
-      "frac_en_dias": 4,
-      "demanda_proxima_m3": 5400,
-      "lat": -38.50128,
-      "lon": -68.8715,
+      "flowback_disponible_m3": 3700,
+      "frac_en_dias": 2,
+      "demanda_proxima_m3": 6180,
+      "lat": -38.55,
+      "lon": -68.88174,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1800
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-3",
+      "id": "Pad C",
       "idpozo": 166825,
       "sigla": "YPF.Nq.LLL-1861(h)",
       "yacimiento": "LOMA CAMPANA-LLL",
@@ -98,19 +99,18 @@
       "agua_inyectada_m3": 159319.6,
       "etapas": 99,
       "agua_m3_por_etapa": 1609.3,
-      "flowback_disponible_m3": 3540.5,
-      "frac_en_dias": 6,
-      "demanda_proxima_m3": 4827.9,
-      "lat": -38.57333,
-      "lon": -68.82211,
+      "flowback_disponible_m3": 3500,
+      "frac_en_dias": 25,
+      "demanda_proxima_m3": 5400,
+      "lat": -38.77162,
+      "lon": -69.50985,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1609.3
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-4",
+      "id": "Pad D",
       "idpozo": 166449,
       "sigla": "YPF.Nq.LACh-417(h)",
       "yacimiento": "LA AMARGA CHICA",
@@ -118,19 +118,18 @@
       "agua_inyectada_m3": 139109.5,
       "etapas": 93,
       "agua_m3_por_etapa": 1495.8,
-      "flowback_disponible_m3": 3290.8,
-      "frac_en_dias": 8,
-      "demanda_proxima_m3": 4487.4,
-      "lat": -38.68928,
-      "lon": -68.86581,
+      "flowback_disponible_m3": 3600,
+      "frac_en_dias": 4,
+      "demanda_proxima_m3": 5400,
+      "lat": -38.47793,
+      "lon": -69.01912,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1495.8
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-5",
+      "id": "Pad E",
       "idpozo": 167362,
       "sigla": "YPF.Nq.BdTN-90(h)",
       "yacimiento": "BAJO DEL TORO NORTE",
@@ -138,19 +137,18 @@
       "agua_inyectada_m3": 133878.0,
       "etapas": 80,
       "agua_m3_por_etapa": 1673.5,
-      "flowback_disponible_m3": 3681.7,
-      "frac_en_dias": 3,
-      "demanda_proxima_m3": 5020.5,
-      "lat": -38.70996,
-      "lon": -69.05093,
+      "flowback_disponible_m3": 3400,
+      "frac_en_dias": 6,
+      "demanda_proxima_m3": 5000,
+      "lat": -38.46892,
+      "lon": -68.85784,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1673.5
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-6",
+      "id": "Pad F",
       "idpozo": 164415,
       "sigla": "YPF.Nq.RDMN-258(h)",
       "yacimiento": "RINCON DEL MANGRULLO",
@@ -158,19 +156,18 @@
       "agua_inyectada_m3": 133095.0,
       "etapas": 73,
       "agua_m3_por_etapa": 1823.2,
-      "flowback_disponible_m3": 3960.0,
-      "frac_en_dias": 12,
+      "flowback_disponible_m3": 3800,
+      "frac_en_dias": 9,
       "demanda_proxima_m3": 5400,
-      "lat": -38.56044,
-      "lon": -69.01193,
+      "lat": -38.63108,
+      "lon": -68.92696,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1800
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-7",
+      "id": "Pad G",
       "idpozo": 167595,
       "sigla": "YPF.Nq.LajE-34(h)",
       "yacimiento": "LA ANGOSTURA SUR I",
@@ -178,19 +175,18 @@
       "agua_inyectada_m3": 129192.0,
       "etapas": 82,
       "agua_m3_por_etapa": 1575.5,
-      "flowback_disponible_m3": 3466.1,
-      "frac_en_dias": 5,
-      "demanda_proxima_m3": 4726.5,
-      "lat": -38.50311,
-      "lon": -69.023,
+      "flowback_disponible_m3": 3300,
+      "frac_en_dias": 12,
+      "demanda_proxima_m3": 4800,
+      "lat": -38.60405,
+      "lon": -69.04216,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1575.5
+      "lote_class": "ASSUMPTION_short_term_lot"
     },
     {
-      "id": "PAD-8",
+      "id": "Pad H",
       "idpozo": 166179,
       "sigla": "PLU.Nq.LCa-3364(h)",
       "yacimiento": "LA CALERA",
@@ -198,35 +194,50 @@
       "agua_inyectada_m3": 127946.0,
       "etapas": 59,
       "agua_m3_por_etapa": 2168.6,
-      "flowback_disponible_m3": 3960.0,
-      "frac_en_dias": 9,
-      "demanda_proxima_m3": 5400,
-      "lat": -38.42479,
-      "lon": -68.94731,
+      "flowback_disponible_m3": 3500,
+      "frac_en_dias": 18,
+      "demanda_proxima_m3": 5000,
+      "lat": -38.62207,
+      "lon": -68.76569,
       "coords_class": "SIMULATED",
       "water_class": "REAL_PUBLIC→DERIVED",
       "flowback_class": "ASSUMPTION",
-      "lote_class": "ASSUMPTION_short_term_lot",
-      "agua_m3_por_etapa_eff": 1800
+      "lote_class": "ASSUMPTION_short_term_lot"
     }
   ],
   "disposals": [
     {
       "id": "SUM-1",
       "label": "Sumidero Norte",
-      "lat": -38.37,
-      "lon": -69.0,
+      "lat": -38.41658,
+      "lon": -68.95,
       "coords_class": "SIMULATED"
     },
     {
       "id": "SUM-2",
-      "label": "Sumidero Este",
-      "lat": -38.599999999999994,
-      "lon": -68.73,
+      "label": "Sumidero Sur",
+      "lat": -38.68514,
+      "lon": -68.95,
+      "coords_class": "SIMULATED"
+    },
+    {
+      "id": "SUM-3",
+      "label": "Sumidero Oeste",
+      "lat": -38.70856,
+      "lon": -69.52598,
       "coords_class": "SIMULATED"
     }
   ],
   "usa_and_local_analogs": [
+    {
+      "id": "sim-propio-2025-sumidero",
+      "region": "Registro propio (SIMULADO)",
+      "blend_pct": 0,
+      "distance_km": 24,
+      "outcome": "todo_a_sumidero",
+      "note": "Registro simulado: lote 2025 enviado entero a sumidero; nadie miró si había un pad cerca por fracturar.",
+      "source": "SIMULATED_registro_propio"
+    },
     {
       "id": "usa-permian-reuse-20",
       "region": "Permian (REFERENCE)",
@@ -283,5 +294,6 @@
       "note": "USD/m3 from provincial canon coverage 2026"
     }
   ],
-  "note_lot": "flowback_disponible_m3 es un LOTE operativo ASSUMPTION (no el 25% del pozo completo) para demo de asignación."
+  "note_lot": "flowback_disponible_m3 es un LOTE operativo ASSUMPTION (no el 25% del pozo completo) para demo de asignación.",
+  "policy_target_reuse_pct_class": "según prensa"
 }

@@ -90,8 +90,8 @@
       "publisher": "SSRH Neuquén",
       "source": "REFERENCE",
       "kind": "regulation",
-      "used_for": "Regla del canon, trazabilidad del destino del agua, incentivo piloto ≥10%.",
-      "metric_demo": "Trazabilidad Art.4 · piloto ≥10% · canon atado a gasoil",
+      "used_for": "Regla del canon, registro de destino del agua, incentivo piloto ≥10% (según prensa).",
+      "metric_demo": "Registro de destino (listo para la verificación que anuncia el Decreto 792/26 Art. 6) · piloto ≥10% (según prensa) · canon atado a gasoil",
       "engine_fields": ["pilot_reuse_min_pct", "traceability"]
     }
   ],
@@ -100,7 +100,7 @@
       "id": "sim_calidad_agua",
       "label": "Calidad del agua de cada pozo",
       "source": "SIMULATED",
-      "used_for": "Blend máximo ASSUMPTION 30% hasta confirmación de campo."
+      "used_for": "Blend máximo ASSUMPTION 20% (calidad B) hasta confirmación de campo."
     },
     {
       "id": "sim_plantas_tratamiento_reuso",
@@ -112,7 +112,7 @@
       "id": "sim_costos_tratar_flete",
       "label": "Costo de tratar y llevar en camión",
       "source": "ASSUMPTION",
-      "used_for": "Tratar USD 4,7–9,4/m³ REFERENCE · flete USD/m³·km ASSUMPTION."
+      "used_for": "Tratar USD 1–9,4/m³ (ref. EE.UU.); demo usa 3,0 ASSUMPTION · flete USD/m³·km ASSUMPTION."
     },
     {
       "id": "sim_calendario_fracturas",

@@ -64,3 +64,29 @@ def test_hoy_3_no_improvement_flag():
     d = build_demo("c_hoy_3")
     assert d["proposal_brief"]["improvement"]["yes"] is False
     assert "status quo" in d["proposal_brief"]["improvement"]["label"].lower()
+
+
+def test_pitch_lots_reuse_pays_far_goes_to_sump():
+    plan = propose_assignments(target_reuse_pct=10.0, stop_at_target=True)
+    reuse = [a for a in plan["assignments"] if a["to_type"] == "reuse_pad"]
+    assert all(a["costs"]["net_saving_usd"] > 0 for a in reuse)
+    ab = next(a for a in reuse if a["from_pad"] == "Pad A" and a["to"] == "Pad B")
+    assert ab["distance_km"] == 8.0
+    assert ab["blend_pct_on_demand"] == 20.0
+    assert 4200 <= ab["costs"]["net_saving_usd"] <= 4600
+    c = next(a for a in plan["assignments"] if a["from_pad"] == "Pad C")
+    assert c["to_type"] == "disposal"
+    assert c["reason"] == "flete_se_come_el_ahorro"
+    assert c["rejected_reuse"]["distance_km"] >= 55
+    assert c["rejected_reuse"]["net_saving_usd"] < 0
+    assert plan["kpi"]["net_saving_usd"] > 0
+
+
+def test_never_yes_with_negative_net_and_history_varies():
+    hist = set()
+    for case in list_cases():
+        brief = build_demo(case["id"])["proposal_brief"]
+        if brief["improvement"]["yes"]:
+            assert brief["improvement"]["net_saving_usd"] > 0
+        hist.add(brief["history"]["id"])
+    assert len(hist) == 3

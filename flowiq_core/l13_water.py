@@ -1,7 +1,11 @@
 """KnowRise L13 — reúso de agua recuperada (flowback) + trazabilidad.
 
 Problema: a dónde va cada lote (reúso en otro pad vs sumidero), con meta ≥10%
-piloto (Neuquén) y registro de decisión (trazabilidad tipo Disp. 260/26 / canon).
+piloto (Neuquén, según prensa) y registro de destino (listo para la verificación
+que anuncia el Decreto 792/26 Art. 6).
+
+Regla económica: un lote se reúsa solo si el neto es positivo:
+  canon evitado + sumidero evitado (flete + disposición) − tratamiento − flete pad→pad.
 
 Datos:
 - Adjunto IV agua_inyectada_m3 → REAL_PUBLIC (calibración por pozo/pad demo)
@@ -49,17 +53,23 @@ def _road_km(a: dict[str, Any], b: dict[str, Any], *, factor: float = 1.35) -> f
     return _hav_km(a, b) * factor
 
 
-def _cost_reuse(vol: float, dist_km: float, t: dict[str, float]) -> dict[str, float]:
+def _cost_reuse(
+    vol: float, dist_km: float, t: dict[str, float], *, sump_km: float = 0.0
+) -> dict[str, float]:
+    """Reúso vs mandar el mismo lote al sumidero más cercano (sump_km)."""
     treat = vol * float(t["treat_usd_per_m3"])
     haul = vol * dist_km * float(t["haul_usd_per_m3_km"])
-    # reusing avoids paying fresh canon on that volume (REFERENCE/ASSUMPTION framing)
+    # reusar evita comprar agua fresca (canon) y evita el viaje + tarifa de sumidero
     canon_saved = vol * float(t["canon_usd_per_m3_fresh"])
+    avoided_disposal = _cost_dispose(vol, sump_km, t)["total_spend_usd"]
     total = treat + haul
     return {
         "treat_usd": round(treat, 2),
         "haul_usd": round(haul, 2),
         "canon_saved_usd": round(canon_saved, 2),
+        "avoided_disposal_usd": round(avoided_disposal, 2),
         "net_usd": round(total - canon_saved, 2),
+        "net_saving_usd": round(canon_saved + avoided_disposal - total, 2),
         "total_spend_usd": round(total, 2),
     }
 
@@ -78,14 +88,13 @@ def _cost_dispose(vol: float, dist_km: float, t: dict[str, float]) -> dict[str, 
 
 
 def _fresh_water_cost_context(b: dict[str, Any]) -> dict[str, Any]:
-    """Canon Neuquén = gasoil (Disp.260/26) × FX BCRA → USD (REFERENCE)."""
+    """Canon Neuquén = gasoil × FX BCRA → USD (REFERENCE prensa)."""
     ctx = b.get("cost_context_neuquen") or {}
     t = b["tariffs_assumption"]
     # mediana oficial pitch ~78k; DERIVED Adjunto IV 2025 local ~77.024
     med = float(ctx.get("agua_m3_por_pozo_mediana_oficial") or 77024)
     c_now = float(t.get("canon_usd_per_m3_fresh") or 4.5)
     c_jan = float(t.get("canon_usd_per_m3_jan2027") or 5.41)
-    c_pre = float(t.get("canon_usd_per_m3_pre_july") or 2.97)
     pads_water = [float(p["agua_inyectada_m3"]) for p in b["pads"]]
     pads_water.sort()
     kit_med = pads_water[len(pads_water) // 2] if pads_water else med
@@ -102,10 +111,8 @@ def _fresh_water_cost_context(b: dict[str, Any]) -> dict[str, Any]:
         },
         "canon_usd_per_m3_vigente": c_now,
         "canon_usd_per_m3_enero_2027": c_jan,
-        "canon_usd_per_m3_pre_julio": c_pre,
         "canon_usd_por_pozo_mediana_oficial_vigente": round(med * c_now, 0),
         "canon_usd_por_pozo_mediana_oficial_enero_2027": round(med * c_jan, 0),
-        "canon_usd_por_pozo_mediana_oficial_pre_julio": round(med * c_pre, 0),
         "kit_pads_agua_inyectada_m3_median": round(kit_med, 1),
         "kit_pads_canon_usd_vigente_si_todo_fresco": round(kit_med * c_now, 0),
         "distance_model": "OSRM-style ASSUMPTION · haversine × 1.35",
@@ -142,7 +149,11 @@ def propose_assignments(
     reuse_budget = available * (target_pct / 100.0)
 
     sources = sorted(pads, key=lambda p: -float(p["flowback_disponible_m3"]))
-    sinks = sorted(pads, key=lambda p: float(p["frac_en_dias"]))
+    sinks = [p for p in pads if float(p["frac_en_dias"]) <= 14]
+
+    def nearest_sump(src: dict[str, Any]) -> tuple[dict[str, Any], float]:
+        d0 = min(disposals, key=lambda d: _road_km(src, d))
+        return d0, _road_km(src, d0)
 
     assignments: list[dict[str, Any]] = []
     reused_total = 0.0
@@ -151,8 +162,11 @@ def propose_assignments(
     remaining_by_src: dict[str, float] = {
         p["id"]: float(p["flowback_disponible_m3"]) for p in pads
     }
+    # mejor reúso que la IA miró y descartó por plata (neto ≤ 0), por pad origen
+    rejected: dict[str, dict[str, Any]] = {}
+    had_positive: set[str] = set()
 
-    # Greedy: keep picking best reuse until budget (or no candidates)
+    # Greedy: el lote con mayor ahorro neto por m³ primero, solo si el neto > 0
     while True:
         if stop_at_target and reused_total >= reuse_budget - 1e-6:
             break
@@ -161,31 +175,35 @@ def propose_assignments(
             remaining = remaining_by_src[src["id"]]
             if remaining < 200:
                 continue
-            if stop_at_target:
-                room_target = reuse_budget - reused_total
-                if room_target < 200:
-                    continue
-            else:
-                room_target = remaining
+            room_target = reuse_budget - reused_total if stop_at_target else remaining
+            if room_target < 200:
+                continue
+            _, sump_km = nearest_sump(src)
             for sk in sinks:
                 if sk["id"] == src["id"]:
                     continue
                 demand = float(sk["demanda_proxima_m3"])
-                already = used_sink_vol[sk["id"]]
-                room = max(0.0, demand * (max_blend / 100.0) - already)
-                if room < 200:
-                    continue
-                days = float(sk["frac_en_dias"])
-                if days > 14:
-                    continue
-                dist = _road_km(src, sk)  # OSRM-style ASSUMPTION
-                if dist > 45:
-                    continue
-                take = min(remaining, room, room_target if stop_at_target else remaining)
+                room = max(0.0, demand * (max_blend / 100.0) - used_sink_vol[sk["id"]])
+                take = min(remaining, room, room_target)
                 if take < 200:
                     continue
-                costs = _cost_reuse(take, dist, tariffs)
-                score = costs["net_usd"] + dist * 50 + days * 100
+                dist = _road_km(src, sk)  # OSRM-style ASSUMPTION
+                days = float(sk["frac_en_dias"])
+                costs = _cost_reuse(take, dist, tariffs, sump_km=sump_km)
+                per_m3 = costs["net_saving_usd"] / take
+                if per_m3 <= 0:
+                    prev = rejected.get(src["id"])
+                    if prev is None or per_m3 > prev["net_saving_per_m3"]:
+                        rejected[src["id"]] = {
+                            "to": sk["id"],
+                            "distance_km": round(dist, 1),
+                            "volume_m3": round(take, 1),
+                            "net_saving_per_m3": round(per_m3, 2),
+                            "net_saving_usd": costs["net_saving_usd"],
+                            "costs": costs,
+                        }
+                    continue
+                had_positive.add(src["id"])
                 cand = {
                     "from_pad": src["id"],
                     "to": sk["id"],
@@ -200,11 +218,12 @@ def propose_assignments(
                         f"Lote {take:.0f} m³ de {src['id']} → {sk['id']} "
                         f"({dist:.1f} km ruta), fractura en {days:.0f} d; "
                         f"mezcla ~{100.0 * take / demand:.0f}% (tope ASSUMPTION {max_blend:.0f}%). "
-                        f"Canon evitado ~USD {tariffs['canon_usd_per_m3_fresh']:.2f}/m³ vigente."
+                        f"Ahorro neto USD {costs['net_saving_usd']:,.0f} "
+                        "(canon + sumidero evitados − tratamiento − flete)."
                     ),
-                    "_score": score,
+                    "_score": (-per_m3, days),
                 }
-                if best is None or score < best["_score"]:
+                if best is None or cand["_score"] < best["_score"]:
                     best = cand
         if best is None:
             break
@@ -218,9 +237,21 @@ def propose_assignments(
         remaining = remaining_by_src[src["id"]]
         if remaining < 50:
             continue
-        d0 = min(disposals, key=lambda d: _road_km(src, d))
-        dist = _road_km(src, d0)
+        d0, dist = nearest_sump(src)
         costs = _cost_dispose(remaining, dist, tariffs)
+        rej = None if src["id"] in had_positive else rejected.get(src["id"])
+        if rej is not None:
+            reason = "flete_se_come_el_ahorro"
+            why_tail = (
+                f"reusar {rej['volume_m3']:.0f} m³ en {rej['to']} ({rej['distance_km']} km) "
+                f"da neto USD {rej['net_saving_usd']:,.0f}: el flete se come el ahorro."
+            )
+        elif stop_at_target and reused_total >= reuse_budget - 200:
+            reason = "meta_alcanzada"
+            why_tail = f"meta de reúso {target_pct:.0f}% ya cubierta."
+        else:
+            reason = "sin_cupo_de_mezcla"
+            why_tail = "sin pad por fracturar con cupo de mezcla."
         assignments.append(
             {
                 "from_pad": src["id"],
@@ -231,9 +262,11 @@ def propose_assignments(
                 "distance_km": round(dist, 1),
                 "distance_model": "OSRM_style_ASSUMPTION",
                 "costs": costs,
+                "reason": reason,
+                "rejected_reuse": rej,
                 "why": (
-                    f"Remanente {remaining:.0f} m³ de {src['id']} → {d0.get('label', d0['id'])} "
-                    f"({dist:.1f} km ruta): fuera del cupo de reúso {target_pct:.0f}% o sin sink útil."
+                    f"{remaining:.0f} m³ de {src['id']} → {d0.get('label', d0['id'])} "
+                    f"({dist:.1f} km ruta): {why_tail}"
                 ),
             }
         )
@@ -274,6 +307,8 @@ def propose_assignments(
         "baseline_all_dispose_usd": round(base_spend, 2),
         "canon_saved_usd": round(plan_canon_saved, 2),
         "improvement_vs_all_dispose_usd": round(base_spend - plan_spend + plan_canon_saved, 2),
+        # neto real del plan vs mandar todo a sumidero (incluye tratamiento y flete)
+        "net_saving_usd": round(base_spend - plan_spend + plan_canon_saved, 2),
         "canon_usd_per_m3_vigente": fresh_ctx["canon_usd_per_m3_vigente"],
         "canon_usd_per_m3_enero_2027": fresh_ctx["canon_usd_per_m3_enero_2027"],
         "treat_usd_per_m3": float(tariffs["treat_usd_per_m3"]),
@@ -285,6 +320,10 @@ def propose_assignments(
             "canon_saved_hoy_usd": sq["canon_saved_usd"],
             "canon_saved_extra_usd": round(plan_canon_saved - sq["canon_saved_usd"], 2),
             "plan_spend_hoy_usd": sq["plan_spend_usd"],
+            "net_saving_hoy_usd": sq["net_saving_usd"],
+            "net_saving_extra_usd": round(
+                base_spend - plan_spend + plan_canon_saved - sq["net_saving_usd"], 2
+            ),
         }
 
     return {
@@ -309,10 +348,11 @@ def build_l13_flow(*, collaborative: bool = False, target_reuse_pct: float | Non
         "title": "Reutilización de agua recuperada (flowback)",
         "status": "validated",
         "statement": (
-            "Desde julio 2026 el canon de agua en Neuquén está atado al gasoil (Disp. 260/26 / Dec. 792/26): "
+            "Desde julio 2026 el canon de agua en Neuquén está atado al gasoil (Dec. 792/26): "
             f"~USD {cost['canon_usd_per_m3_vigente']:.2f}/m³ hoy y ~USD {cost['canon_usd_per_m3_enero_2027']:.2f}/m³ "
-            "en enero 2027. Hoy ~3% del flowback se reusa y ~97% va a sumidero. "
-            "Hay que pasar a ≥10% (piloto / descuento) y decidir lote a lote: pad cercano vs sumidero."
+            "en enero 2027. Hoy ~3% del flowback se reusa y ~97% va a sumidero (estimación sectorial). "
+            "Meta ≥10% (piloto con descuento, según prensa): decidir lote a lote si conviene "
+            "reusar en un pad cercano o mandar al sumidero."
         ),
         "non_goals": [
             "No reemplazar al ingeniero de agua: propone y registra; el humano acepta/corrige.",
@@ -321,7 +361,7 @@ def build_l13_flow(*, collaborative: bool = False, target_reuse_pct: float | Non
         "success_metric": {
             "primary": "reuse_pct_vs_available_lot",
             "constraint": "no_risk_frac_stop_ASSUMPTION_buffer",
-            "regulatory": "traceability_record_per_lot",
+            "regulatory": "destination_record_per_lot (Dec. 792/26 Art. 6)",
         },
         "cost_context": cost,
     }
@@ -382,7 +422,8 @@ def build_l13_flow(*, collaborative: bool = False, target_reuse_pct: float | Non
         "cost_context": cost,
         "decision_rule": (
             "KnowRise propone destino por lote con la cuenta del canon vigente/ene-2027; "
-            "el operador acepta o corrige. Queda registro de trazabilidad (Disp. 260/26)."
+            "reúsa solo si el neto es positivo (incluye tratamiento y flete); el operador acepta o corrige. "
+            "Queda registro de destino (listo para la verificación que anuncia el Decreto 792/26 Art. 6)."
         ),
     }
 
@@ -395,18 +436,21 @@ def list_cases() -> list[dict[str, Any]]:
             "title": "Hoy ~3%",
             "blurb": "Status quo industria: casi todo a sumidero. Canon vigente se paga en agua fresca.",
             "target_reuse_pct": 3,
+            "analog_id": "sim-propio-2025-sumidero",
         },
         {
             "id": "c_pasar_10",
             "title": "Pasar a 10%",
-            "blurb": "Meta piloto Neuquén: descuento de canon. Reusar lotes cercanos; lejos → sumidero.",
+            "blurb": "Meta piloto Neuquén (descuento de canon según prensa). Reusar lotes cercanos; lejos → sumidero.",
             "target_reuse_pct": 10,
+            "analog_id": "usa-permian-reuse-20",
         },
         {
             "id": "c_pasar_15",
             "title": "Pasar a 15%",
             "blurb": "Un escalón más: más mezcla/logística, más canon evitado antes de ene-2027.",
             "target_reuse_pct": 15,
+            "analog_id": "usa-pareto-style",
         },
     ]
 
@@ -423,47 +467,53 @@ def _proposal_brief(
     assigns = plan["assignments"]
     reuse = [a for a in assigns if a.get("to_type") == "reuse_pad"]
     dispose = [a for a in assigns if a.get("to_type") == "disposal"]
-    best_hist = analogs[0] if analogs else {}
+    best_hist = next(
+        (a for a in analogs if a.get("id") == case.get("analog_id")),
+        analogs[0] if analogs else {},
+    )
     vs = kpi.get("vs_hoy_3pct") or {}
     target = float(kpi.get("target_reuse_pct") or case.get("target_reuse_pct") or 10)
     baseline = float(kpi.get("baseline_industry_reuse_pct") or 3)
-    improves_vs_hoy = bool(vs) and float(vs.get("canon_saved_extra_usd") or 0) > 0
-    improves_pilot = bool(kpi.get("meets_pilot_10pct")) and target >= 10
+    net = float(kpi.get("net_saving_usd") or 0)
+    net_extra = float(vs.get("net_saving_extra_usd") or 0) if vs else 0.0
     # "Hoy 3%" no es mejora; es el status quo
     if target <= baseline + 0.5:
         improves = False
         improve_label = "Sin mejora · es el status quo (~3%)"
         improve_detail = (
-            f"Con ~{kpi['reuse_pct']}% reúso se evita poco canon "
-            f"({kpi['canon_saved_usd']} USD) y no alcanza el piloto ≥10%."
+            f"Con ~{kpi['reuse_pct']}% reúso el neto es USD {net:,.0f} "
+            "y no alcanza el piloto ≥10% (según prensa)."
         )
     else:
-        improves = improves_vs_hoy or improves_pilot
-        improve_label = "Sí hay mejora" if improves else "Mejora débil / revisar"
-        bits = []
-        if improves_pilot:
-            bits.append("cumple piloto ≥10%")
-        if vs:
-            bits.append(
-                f"+{vs.get('canon_saved_extra_usd', 0):.0f} USD canon vs hoy 3%"
-            )
+        # nunca "Sí hay mejora" con neto ≤ 0: se muestra el neto real
+        improves = net > 0 and net_extra > 0
+        improve_label = (
+            f"Sí hay mejora · neto +USD {net:,.0f}"
+            if improves
+            else f"No conviene · neto USD {net:,.0f}"
+        )
+        bits = [f"neto vs hoy 3%: USD {net_extra:+,.0f}"]
+        if kpi.get("meets_pilot_10pct"):
+            bits.append("cumple piloto ≥10% (según prensa)")
         bits.append(f"reúso {baseline:.0f}% → {kpi['reuse_pct']}%")
         improve_detail = " · ".join(bits)
 
     how_lines = [
-        f"Reusar {len(reuse)} lote(s) en pads a ≤45 km con fractura ≤14 d "
-        f"(mezcla ≤30% ASSUMPTION)."
+        f"Reusar {len(reuse)} lote(s) con ahorro neto > 0 en pads con fractura ≤14 d "
+        "(mezcla ≤20% ASSUMPTION, calidad B)."
     ]
     for a in reuse[:3]:
         how_lines.append(
             f"{a['from_pad']} → {a['to']}: {a['volume_m3']} m³ · {a['distance_km']} km · "
-            f"frac en {a.get('frac_en_dias')} d"
+            f"frac en {a.get('frac_en_dias')} d · neto +USD {a['costs']['net_saving_usd']:,.0f}"
         )
     if len(reuse) > 3:
         how_lines.append(f"… y {len(reuse) - 3} reúso(s) más")
+    for a in dispose:
+        if a.get("reason") == "flete_se_come_el_ahorro":
+            how_lines.append(a["why"])
     how_lines.append(
-        f"El resto ({len(dispose)} remanentes, {kpi['disposed_m3']} m³) → sumidero "
-        "(flete se come el ahorro o sin cupo de mezcla)."
+        f"El resto ({len(dispose)} remanentes, {kpi['disposed_m3']} m³) → sumidero."
     )
 
     return {
@@ -478,7 +528,7 @@ def _proposal_brief(
                 "title": "Datos",
                 "line": (
                     "Adjunto IV REAL · Cap.IV REFERENCE · coords/mapa NQN · "
-                    "gasoil+BCRA canon · OSRM-style km · Disp.260/26"
+                    "gasoil+BCRA canon · OSRM-style km · Dec. 792/26"
                 ),
             },
             {
@@ -510,8 +560,24 @@ def _proposal_brief(
             "detail": improve_detail,
             "meets_pilot_10pct": bool(kpi.get("meets_pilot_10pct")),
             "vs_hoy_3pct_canon_extra_usd": (vs or {}).get("canon_saved_extra_usd"),
+            "net_saving_usd": net,
+            "vs_hoy_3pct_net_extra_usd": (vs or {}).get("net_saving_extra_usd"),
         },
         "how": how_lines,
+        "moves_dispose_flete": [
+            {
+                "from_pad": a["from_pad"],
+                "to": a["to"],
+                "to_label": a.get("to_label"),
+                "volume_m3": a["volume_m3"],
+                "distance_km": a["distance_km"],
+                "rejected_to": a["rejected_reuse"]["to"],
+                "rejected_distance_km": a["rejected_reuse"]["distance_km"],
+                "rejected_net_usd": a["rejected_reuse"]["net_saving_usd"],
+            }
+            for a in dispose
+            if a.get("reason") == "flete_se_come_el_ahorro"
+        ],
         "moves_reuse": [
             {
                 "from_pad": a["from_pad"],
@@ -521,6 +587,9 @@ def _proposal_brief(
                 "frac_en_dias": a.get("frac_en_dias"),
                 "blend_pct_on_demand": a.get("blend_pct_on_demand"),
                 "canon_saved_usd": (a.get("costs") or {}).get("canon_saved_usd"),
+                "treat_usd": (a.get("costs") or {}).get("treat_usd"),
+                "haul_usd": (a.get("costs") or {}).get("haul_usd"),
+                "net_saving_usd": (a.get("costs") or {}).get("net_saving_usd"),
             }
             for a in reuse
         ],
@@ -538,6 +607,7 @@ def _proposal_brief(
             or kpi.get("canon_usd_per_m3_vigente"),
             "meets_pilot_10pct": bool(kpi.get("meets_pilot_10pct")),
             "plan_spend_usd": kpi["plan_spend_usd"],
+            "net_saving_usd": net,
         },
     }
 
@@ -584,7 +654,7 @@ def register_decision(
     operator_note: str = "",
     corrections: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Paso 5: registro trazabilidad (equivalente operacional a lo que pide la provincia)."""
+    """Paso 5: registro de destino (listo para la verificación que anuncia el Decreto 792/26 Art. 6)."""
     REGISTRY_PATH.parent.mkdir(parents=True, exist_ok=True)
     rid = str(uuid.uuid4())
     record = {
@@ -596,7 +666,10 @@ def register_decision(
         "operator_note": operator_note,
         "assignments": assignments,
         "corrections": corrections or [],
-        "regulatory_frame": "Disp. 260/26 + piloto reúso ≥10% (trazabilidad de destino)",
+        "regulatory_frame": (
+            "Registro de destino (listo para la verificación que anuncia el Decreto 792/26 Art. 6) "
+            "· piloto reúso ≥10% según prensa"
+        ),
         "classification": "VALIDATED_EXPERIMENTAL_lab",
     }
     with REGISTRY_PATH.open("a", encoding="utf-8") as f:
@@ -633,7 +706,7 @@ def register_decision(
         "persisted": True,
         "path": str(REGISTRY_PATH),
         "ficha": {
-            "titulo": "Ficha de trazabilidad de destino de agua (demo)",
+            "titulo": "Registro de destino de agua (demo)",
             "record_id": rid,
             "n_lotes": len(assignments),
             "nota": operator_note,

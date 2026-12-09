@@ -40,7 +40,7 @@ export default function Header({
             <span className="text-[12px] font-medium text-white/70">Collective Engineering Intelligence</span>
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-white/55">
-            <span>Vaca Muerta · L17</span>
+            <span>Vaca Muerta · L13</span>
             <span className="text-white/25">·</span>
             <span>Org Experimental A</span>
             <span className="rounded border border-amber-300/50 px-1.5 py-px font-medium tracking-wide text-amber-200">

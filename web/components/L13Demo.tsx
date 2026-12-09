@@ -42,6 +42,19 @@ type ProposalBrief = {
     frac_en_dias?: number;
     blend_pct_on_demand?: number;
     canon_saved_usd?: number;
+    treat_usd?: number;
+    haul_usd?: number;
+    net_saving_usd?: number;
+  }>;
+  moves_dispose_flete?: Array<{
+    from_pad: string;
+    to: string;
+    to_label?: string;
+    volume_m3: number;
+    distance_km: number;
+    rejected_to: string;
+    rejected_distance_km: number;
+    rejected_net_usd: number;
   }>;
   dispose_summary: { n: number; volume_m3: number };
   result: {
@@ -53,6 +66,7 @@ type ProposalBrief = {
     canon_usd_per_m3?: number;
     meets_pilot_10pct: boolean;
     plan_spend_usd: number;
+    net_saving_usd?: number;
   };
 };
 
@@ -67,7 +81,6 @@ type DemoPayload = {
   cost_context?: {
     canon_usd_per_m3_vigente?: number;
     canon_usd_per_m3_enero_2027?: number;
-    canon_usd_per_m3_pre_julio?: number;
   };
   decision_rule: string;
 };
@@ -149,12 +162,11 @@ export default function L13Demo() {
         <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-950">
           Canon NQN
         </span>
-        <span className="tnum text-slate-300">pre {cost?.canon_usd_per_m3_pre_julio?.toFixed(2) ?? "2.97"}</span>
         <span className="tnum font-semibold text-amber-100">
           vigente {cost?.canon_usd_per_m3_vigente?.toFixed(2) ?? "4.50"}/m³
         </span>
         <span className="tnum text-red-200">ene-27 {cost?.canon_usd_per_m3_enero_2027?.toFixed(2) ?? "5.41"}/m³</span>
-        <span className="text-slate-500">Disp. 260/26</span>
+        <span className="text-slate-500">Dec. 792/26 · REFERENCE prensa</span>
       </div>
 
       <Panel>
@@ -275,13 +287,35 @@ export default function L13Demo() {
                   </div>
                   <div className="tnum text-slate-400">
                     {m.volume_m3.toLocaleString("es-AR")} m³ · {m.distance_km} km · frac {m.frac_en_dias} d
-                    {m.canon_saved_usd != null ? ` · canon ${usd(m.canon_saved_usd)}` : ""}
+                    {m.net_saving_usd != null ? (
+                      <span className="ml-1 font-semibold text-emerald-300">· neto +{usd(m.net_saving_usd)}</span>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+              {(brief.moves_dispose_flete || []).map((m) => (
+                <div
+                  key={`${m.from_pad}-${m.to}-flete`}
+                  className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 text-[12.5px]"
+                >
+                  <div>
+                    <span className="font-semibold text-white">
+                      {m.from_pad} → {m.to_label || m.to}
+                    </span>
+                    <span className="ml-2 rounded bg-slate-600/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-200">
+                      sumidero
+                    </span>
+                  </div>
+                  <div className="tnum text-slate-400">
+                    reusar en {m.rejected_to} ({m.rejected_distance_km} km) daría{" "}
+                    <span className="font-semibold text-red-300">{usd(m.rejected_net_usd)}</span>: el flete se come el
+                    ahorro
                   </div>
                 </div>
               ))}
               <div className="px-4 py-2.5 text-[12px] text-slate-400">
                 Sumidero: {brief.dispose_summary.n} remanentes ·{" "}
-                {brief.dispose_summary.volume_m3.toLocaleString("es-AR")} m³ (sin sink útil / fuera de cupo)
+                {brief.dispose_summary.volume_m3.toLocaleString("es-AR")} m³ (no conviene, sin cupo o meta cubierta)
               </div>
             </div>
           </Panel>
@@ -296,10 +330,17 @@ export default function L13Demo() {
               <div className="text-[11px] text-slate-400">meta {brief.result.target_reuse_pct}%</div>
             </div>
             <div>
-              <div className="text-[10px] uppercase text-slate-500">Canon evitado</div>
-              <div className="tnum text-[18px] font-semibold text-white">{usd(brief.result.canon_saved_usd)}</div>
+              <div className="text-[10px] uppercase text-slate-500">Ahorro neto</div>
+              <div
+                className={`tnum text-[18px] font-semibold ${
+                  (brief.result.net_saving_usd ?? 0) > 0 ? "text-emerald-200" : "text-red-200"
+                }`}
+              >
+                {usd(brief.result.net_saving_usd ?? 0)}
+              </div>
               <div className="text-[11px] text-slate-400">
-                @ USD {brief.result.canon_usd_per_m3?.toFixed(2) ?? "4.50"}/m³
+                canon evitado {usd(brief.result.canon_saved_usd)} @ USD{" "}
+                {brief.result.canon_usd_per_m3?.toFixed(2) ?? "4.50"}/m³ − tratamiento − flete
               </div>
             </div>
             <div>
@@ -320,7 +361,7 @@ export default function L13Demo() {
           </div>
 
           <Panel data-testid="l13-register">
-            <PanelHeader title="Registrar decisión" sub="Trazabilidad Disp. 260/26" />
+            <PanelHeader title="Registrar decisión" sub="Registro de destino (listo para la verificación que anuncia el Decreto 792/26 Art. 6)" />
             <div className="flex flex-wrap items-end gap-2 px-4 pb-4">
               <textarea
                 data-testid="l13-note"
