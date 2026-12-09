@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "demo" / "precomputed" / "demo_bundle.json"
 SCENARIOS = ROOT / "demo" / "scenarios.json"
 
-app = FastAPI(title="KnowRise / FlowIQ L17", version="3.2.0")
+app = FastAPI(title="KnowRise · L13 water reuse", version="3.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -75,17 +75,16 @@ def health() -> dict:
         "product": "KnowRise",
         "tagline": "From individual experience to collective intelligence",
         "engine": "knowrise-knowledge",
-        "optimizer": "knowledge-loop + optional OR-Tools/SimPy PLUS",
+        "optimizer": "L13 water reuse planner + knowledge registry",
         "llm_required": False,
         "llm_provider": cfg,
         "mode_label": "KnowRise · L13 reúso de agua · trazabilidad",
-
         "agent": {
             "available": False,
             "endpoint": "/api/agent/turn",
             "mode": "disabled_for_jury_demo",
             "llm": cfg.get("mode"),
-            "math_engine": "OR-Tools+SimPy",
+            "math_engine": "l13_water_assignments",
             "memory": "sqlite_local",
         },
         "bundle": BUNDLE.exists(),
@@ -101,7 +100,6 @@ def health() -> dict:
             "warning": "/api/logirise/early-warning",
             "datasets": "/api/logirise/datasets",
         },
-        "l17": {"endpoint": "/api/l17/demo", "cases": "/api/l17/cases", "role": "PLUS_optional_sand"},
     }
 
 

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "@/lib/api";
 import { ErrorNote, Panel, PanelHeader, Spinner } from "./ui";
 import L13Demo from "./L13Demo";
-import L17Demo from "./L17Demo";
 
 type EarlyWarning = {
   active: boolean;
@@ -34,9 +33,6 @@ type Dataset = {
   file_local?: string;
   period?: { min?: string; max?: string };
   metrics_used_in_engine?: {
-    sand_per_stage_t_p50?: number;
-    sand_per_stage_t_p10?: number;
-    sand_per_stage_t_p90?: number;
     stages_per_well_p50?: number;
     engine_field?: string;
     how?: string;
@@ -365,7 +361,7 @@ export default function LogiRiseFlow() {
               Demo L13 · destinos de flowback
             </h2>
             <p className="mt-0.5 text-[13px] text-slate-400">
-              Proponer → aceptar/corregir → registro. El mismo cerebro después sirve para arena/transporte.
+              Proponer → aceptar/corregir → registro de trazabilidad (Disp. 260/26).
             </p>
           </div>
           <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-200">
@@ -375,40 +371,9 @@ export default function LogiRiseFlow() {
         <L13Demo />
       </section>
 
-      <PlusL17Panel />
-
       <p className="px-1 pb-2 text-center text-[11px] text-slate-500">
         KnowRise · L13 · Adjunto IV REAL_PUBLIC · coords/lotes SIMULATED·ASSUMPTION · tarifas REFERENCE/ASSUMPTION
       </p>
     </div>
-  );
-}
-
-function PlusL17Panel() {
-  const [open, setOpen] = useState(false);
-  return (
-    <Panel data-testid="logirise-plus">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <div>
-          <div className="text-[13px] font-semibold text-slate-100">PLUS opcional · L17 arena / cambio de programa</div>
-          <p className="text-[12px] text-slate-400">
-            No es el pitch L13. Solo si el jurado pregunta por el mismo cerebro en arena.
-          </p>
-        </div>
-        <button
-          type="button"
-          data-testid="logirise-plus-toggle"
-          onClick={() => setOpen((v) => !v)}
-          className="rounded-md border border-slate-600 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-800"
-        >
-          {open ? "Ocultar PLUS" : "Abrir PLUS L17"}
-        </button>
-      </div>
-      {open ? (
-        <div className="border-t border-slate-800 px-2 py-3 sm:px-3">
-          <L17Demo />
-        </div>
-      ) : null}
-    </Panel>
   );
 }

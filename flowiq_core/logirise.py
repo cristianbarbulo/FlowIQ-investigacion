@@ -126,18 +126,13 @@ def adjunto_iv_real() -> dict[str, Any]:
             "sand_per_stage_t_p10": round(float(arena.get("p10") or 0), 2),
             "sand_per_stage_t_p90": round(float(arena.get("p90") or 0), 2),
             "stages_per_well_p50": stages.get("p50"),
-            "engine_field": "agua_inyectada_m3 (L13) + sand_per_stage_t (PLUS L17)",
-            "how": (
-                "L13: agua_inyectada_m3 por pozo REAL_PUBLIC → deriva demanda/lote demo. "
-                "PLUS L17: p50 arena/etapa → SimPy/OR-Tools."
-            ),
+            "engine_field": "agua_inyectada_m3",
+            "how": "L13: agua_inyectada_m3 por pozo REAL_PUBLIC → demanda/lote demo y destinos de flowback.",
         },
         "fields_in_csv_examples": [
             "agua_inyectada_m3",
             "formacion_productiva",
             "cantidad_fracturas",
-            "arena_bombeada_nacional_tn",
-            "arena_bombeada_importada_tn",
             "fecha_inicio_fractura",
             "fecha_fin_fractura",
             "empresa_informante",
@@ -151,7 +146,7 @@ def adjunto_iv_real() -> dict[str, Any]:
         ],
         "note": (
             f"Dataset público real: {calib.get('n_calibration', '?')} pozos calibrados VM. "
-            f"L13 usa agua_inyectada_m3; PLUS L17 usa p50 ≈ {p50:.0f} t arena/etapa."
+            "L13 usa el campo agua_inyectada_m3."
         ),
     }
 

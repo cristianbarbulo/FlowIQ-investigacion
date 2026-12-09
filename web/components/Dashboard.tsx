@@ -39,7 +39,7 @@ export default function Dashboard() {
             <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
               <span>Vaca Muerta Build</span>
               <span className="text-slate-700">·</span>
-              <span>Gestión del conocimiento · 5 problemas</span>
+              <span>L13 · reúso de agua · trazabilidad</span>
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2 text-[12px]">
