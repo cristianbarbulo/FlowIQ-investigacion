@@ -1,30 +1,20 @@
-# Guion 2+2 — formato Sabrina (oficial)
+# Pitch 2′ + 2′ — formato Sabrina (oficial)
 
-Uno habla · otro maneja la pantalla. Cero arquitectura. Cero números sin fuente.
+## Demo 2 min
 
-## 0:00–0:20 · Problema
+| Tiempo | Qué se ve | Qué se dice |
+|--------|-----------|-------------|
+| 0:00–0:20 | Laura · aviso | Son las 2:10. WhatsApp: el set no arranca martes, arranca jueves. Camiones ya en ruta (48→70–75 h). Cuadrilla citada. Hoy Laura llama uno por uno. |
+| 0:20–1:40 | Timeline rojo/verde → A/B → Aplicar | Pegá el aviso → impacto en rojo → **A histórico** y **B sistema** (solo si mejora) → Laura aplica → avisos. |
+| 1:40–2:00 | Etiquetas de fuente | Consumos Adjunto IV reales. Programa/camiones/cuadrillas simulados. Piloto: 1 set + planilla + ETA transportista. VeLO ve la ruta; nosotros la ventana. |
 
-Son las 2:10. Laura coordina arena. WhatsApp: el set 3 no arranca martes, arranca jueves (+14 h). Hay camiones en ruta (~70–75 h vs 48) y wireline citada. Hoy llama uno por uno.
+Uno habla, otro maneja pantalla. Cero arquitectura.
 
-## 0:20–1:40 · Demo
+## Q&A (≤30″)
 
-1. Pegar aviso → **Aplicar cambio de programa**
-2. Timeline en rojo: set corrido · 9 camiones antes · cuadrilla 14 h antes
-3. **A · Mejor histórico** siempre visible
-4. **B · Mejor del sistema** solo si mejora; si no, abstención
-5. Laura **Aplicar y avisar** → mensajes listos (no despacha solo)
-
-## 1:40–2:00 · Piloto
-
-Consumos Adjunto IV reales. Programa/posiciones simulados. Piloto: 1 set, planilla + ETA transportista. VeLO ve la ruta; nosotros la ventana.
-
-## Preguntas (≤30″)
-
-| Pregunta | Respuesta |
-|----------|-----------|
-| ¿Simulado? | Funciona el recálculo. Simulado: programa y posiciones. Real: Adjunto IV. |
-| ¿Datos? | Adjunto IV + calibración. Pedimos planilla set + ETA transportista. |
-| ¿IA se equivoca? | No despacha. Propone A/B; decide Laura. Si no mejora, no recomienda. |
-| ¿IA central? | Optimizador cuenta. El sistema entiende el cambio y evalúa opciones. |
-| ¿Adopción? | Coordinador de arena de operadora mediana. |
-| ¿Ya existe? | TMS mueve camiones. Nosotros alineamos la **ventana** del programa. |
+- **¿Funciona o simulado?** Funciona el recálculo A/B. Simulado: programa y flota. Real: Adjunto IV.
+- **¿Datos?** Adjunto IV + calibración. Piloto pediría planilla del set + ETA transportista.
+- **¿IA se equivoca?** No despacha. Si no mejora, abstiene. Decide Laura.
+- **¿IA central?** El optimizador cuenta. El sistema entiende el cambio y propone. Sin chat LLM en demo.
+- **¿Quién adopta?** Coordinador de arena de operadora mediana.
+- **¿Ya existe?** TMS mueve viajes. Nosotros reordenamos ventanas cuando cambia el programa.

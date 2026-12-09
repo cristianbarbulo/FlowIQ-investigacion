@@ -62,7 +62,7 @@ export function Panel({
 }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLElement>) {
   return (
     <section
-      className={`flex min-h-0 flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-[0_1px_0_rgba(15,23,42,0.03)] ${className}`}
+      className={`flex min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800/90 bg-slate-900/90 shadow-[0_8px_30px_rgba(0,0,0,0.25)] ${className}`}
       {...rest}
     >
       {children}
@@ -72,10 +72,10 @@ export function Panel({
 
 export function PanelHeader({ title, right, sub }: { title: string; right?: ReactNode; sub?: string }) {
   return (
-    <header className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-3 py-2">
+    <header className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
       <div className="min-w-0">
-        <h2 className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-petrol-900">{title}</h2>
-        {sub && <p className="truncate text-[11px] text-slate-500">{sub}</p>}
+        <h2 className="truncate text-[12px] font-semibold tracking-tight text-slate-100">{title}</h2>
+        {sub && <p className="mt-0.5 truncate text-[11px] text-slate-400">{sub}</p>}
       </div>
       {right}
     </header>
@@ -201,7 +201,7 @@ export function Button({
 
 export function ErrorNote({ message }: { message: string }) {
   return (
-    <div className="rounded border border-red-200 bg-red-50 px-2 py-1.5 text-[12px] text-red-700" role="alert">
+    <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 py-1.5 text-[12px] text-red-200" role="alert">
       {message}
     </div>
   );
@@ -211,7 +211,7 @@ export function KV({ k, v, mono }: { k: string; v: ReactNode; mono?: boolean }) 
   return (
     <div className="flex items-baseline justify-between gap-3 py-0.5 text-[12px]">
       <span className="text-slate-500">{k}</span>
-      <span className={`tnum text-right text-slate-800 ${mono ? "font-mono text-[11px]" : ""}`}>{v}</span>
+      <span className={`tnum text-right text-slate-200 ${mono ? "font-mono text-[11px]" : ""}`}>{v}</span>
     </div>
   );
 }

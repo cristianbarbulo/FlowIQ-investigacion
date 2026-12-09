@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FlowIQ — Collective Engineering Intelligence",
-  description: "FlowIQ L17 · Vaca Muerta · inteligencia colectiva operativa",
+  title: "FlowIQ · Decisiones operativas claras",
+  description: "FlowIQ L17 · cambio de programa · Vaca Muerta Build",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
