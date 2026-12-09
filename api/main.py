@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "demo" / "precomputed" / "demo_bundle.json"
 SCENARIOS = ROOT / "demo" / "scenarios.json"
 
-app = FastAPI(title="FlowIQ V3", version="3.0.0")
+app = FastAPI(title="LogiRise / FlowIQ L17", version="3.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -72,11 +72,13 @@ def health() -> dict:
     cfg = provider_configured()
     return {
         "status": "ok",
-        "engine": "l17-demo",
-        "optimizer": "OR-Tools CP-SAT + L17 replan",
+        "product": "LogiRise",
+        "tagline": "A logistics problem is a growth opportunity",
+        "engine": "logirise-knowledge",
+        "optimizer": "knowledge-loop + optional OR-Tools/SimPy PLUS",
         "llm_required": False,
         "llm_provider": cfg,
-        "mode_label": "Modo demo · Adjunto IV + REFERENCE viaje · SimPy+OR-Tools",
+        "mode_label": "LogiRise · problema validado · datasets sim · aviso D-1",
         "agent": {
             "available": False,
             "endpoint": "/api/agent/turn",
@@ -87,7 +89,12 @@ def health() -> dict:
         },
         "bundle": BUNDLE.exists(),
         "memory": "sqlite_local",
-        "l17": {"endpoint": "/api/l17/demo", "cases": "/api/l17/cases"},
+        "logirise": {
+            "endpoint": "/api/logirise/flow",
+            "warning": "/api/logirise/early-warning",
+            "datasets": "/api/logirise/datasets",
+        },
+        "l17": {"endpoint": "/api/l17/demo", "cases": "/api/l17/cases", "role": "PLUS_optional"},
     }
 
 
@@ -122,6 +129,127 @@ def l17_parse(body: L17In) -> dict:
     from flowiq_core.l17_demo import parse_program_change
 
     return parse_program_change(body.message or "")
+
+
+class L17OutcomeIn(BaseModel):
+    case_id: str
+    chosen_option: str  # A_historico | B_sistema | other
+    what_done: str = Field(min_length=1, max_length=2000)
+    result_note: str = Field(default="", max_length=2000)
+    observed_cost_usd: float | None = None
+    beat_historical: bool | None = None
+    persist: bool = True
+
+
+@app.post("/api/l17/outcome")
+def l17_outcome(body: L17OutcomeIn) -> dict:
+    """Laura informa (opcional) qué hizo y qué obtuvo — no obligatorio por pasada."""
+    from flowiq_core.experience import Experience
+    from flowiq_core.l17_demo import get_case
+    from flowiq_core.memory_store import CollectiveMemoryStore
+
+    case = get_case(body.case_id)
+    observed = {
+        "result_note": body.result_note,
+        "observed_cost_usd": body.observed_cost_usd,
+        "beat_historical": body.beat_historical,
+        "chosen_option": body.chosen_option,
+    }
+    out: dict[str, Any] = {
+        "status": "noted",
+        "optional": True,
+        "case_id": case.id,
+        "chosen_option": body.chosen_option,
+        "what_done": body.what_done,
+        "observed": observed,
+        "persisted": False,
+        "id": None,
+    }
+    if body.persist:
+        store = CollectiveMemoryStore()
+        exp = Experience(
+            id=str(uuid.uuid4()),
+            org="org_experimental_A",
+            problem_type="l17_laura_outcome",
+            context={
+                "case_id": case.id,
+                "case_title": case.title,
+                "material": "sand",
+                "shift_h": case.shift_h,
+            },
+            missing_info=[],
+            decision=body.what_done,
+            policy=body.chosen_option,
+            expected={},
+            observed=observed,
+            constraints={"fracture_must_not_stop": True},
+            evidence_level="simulated",
+            model_version="logirise-l17",
+        )
+        eid = store.save_experience(
+            exp,
+            author_experimental="Laura",
+            limitations="Feedback humano opcional de demo; no es validación de campo.",
+            applicability={"material": "sand", "case_id": case.id},
+        )
+        out["persisted"] = True
+        out["id"] = eid
+        out["status"] = "saved_experimental"
+    return out
+
+
+class LogiRiseIn(BaseModel):
+    collaborative: bool = False
+    record: bool = False
+    chosen_action: str | None = None
+
+
+@app.get("/api/logirise/product")
+def logirise_product() -> dict:
+    from flowiq_core.logirise import PRODUCT, EXAMPLE_PROBLEM
+
+    return {"product": PRODUCT, "example_problem": EXAMPLE_PROBLEM}
+
+
+@app.get("/api/logirise/datasets")
+def logirise_datasets() -> dict:
+    from flowiq_core.logirise import list_datasets
+
+    return {"datasets": list_datasets()}
+
+
+@app.get("/api/logirise/adjunto-iv")
+def logirise_adjunto_iv() -> dict:
+    """Detalle del dataset REAL_PUBLIC (Adjunto IV) usado en el motor."""
+    from flowiq_core.logirise import adjunto_iv_real
+
+    return adjunto_iv_real()
+
+
+
+@app.get("/api/logirise/early-warning")
+def logirise_early_warning() -> dict:
+    from flowiq_core.logirise import early_warning
+
+    return early_warning()
+
+
+@app.get("/api/logirise/flow")
+def logirise_flow_get(collaborative: bool = False) -> dict:
+    from flowiq_core.logirise import build_flow
+
+    return build_flow(collaborative=collaborative)
+
+
+@app.post("/api/logirise/flow")
+def logirise_flow_post(body: LogiRiseIn) -> dict:
+    from flowiq_core.logirise import build_flow
+
+    return build_flow(
+        collaborative=body.collaborative,
+        record=body.record,
+        chosen_action=body.chosen_action,
+    )
 
 
 @app.get("/api/sources")

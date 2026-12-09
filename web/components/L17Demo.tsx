@@ -81,7 +81,15 @@ type L17DemoPayload = {
     };
   };
   recommended_option_id: string;
-  decision: { actor: string; rule: string };
+  verdict?: {
+    propose_b: boolean;
+    recommended: string;
+    headline: string;
+    why: string;
+    in_criollo: string[];
+    numbers: Record<string, number | string>;
+  };
+  decision: { actor: string; rule: string; optional_feedback?: string };
   messages_if_apply: Array<{ to: string; body: string }>;
   honesty: { real_public: string; reference?: string; simulated: string; not_included: string };
   engine?: {
@@ -91,6 +99,14 @@ type L17DemoPayload = {
       system_ortools: EngineRun;
     };
     pipeline: string[];
+    verdict?: {
+      propose_b: boolean;
+      recommended: string;
+      headline: string;
+      why: string;
+      in_criollo: string[];
+      numbers: Record<string, number | string>;
+    };
   };
   cases_available?: CaseInfo[];
 };
@@ -143,11 +159,22 @@ export default function L17Demo() {
   const [err, setErr] = useState<string | null>(null);
   const [applied, setApplied] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [whatDone, setWhatDone] = useState("");
+  const [resultNote, setResultNote] = useState("");
+  const [observedCost, setObservedCost] = useState("");
+  const [beatHistorical, setBeatHistorical] = useState(false);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackOk, setFeedbackOk] = useState<string | null>(null);
+  const [feedbackErr, setFeedbackErr] = useState<string | null>(null);
 
   const run = useCallback(async (text: string, id?: string) => {
     setBusy(true);
     setErr(null);
     setApplied(null);
+    setFeedbackOk(null);
+    setFeedbackErr(null);
+    setShowFeedback(false);
     try {
       const res = await fetch(`${API_URL}/api/l17/demo`, {
         method: "POST",
@@ -167,6 +194,40 @@ export default function L17Demo() {
       setBusy(false);
     }
   }, []);
+
+  const submitLauraOutcome = useCallback(async () => {
+    if (!whatDone.trim() || !chosen) return;
+    setFeedbackBusy(true);
+    setFeedbackErr(null);
+    setFeedbackOk(null);
+    try {
+      const cost = observedCost.trim() ? Number(observedCost.replace(",", ".")) : null;
+      const res = await fetch(`${API_URL}/api/l17/outcome`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          case_id: caseId,
+          chosen_option: chosen,
+          what_done: whatDone.trim(),
+          result_note: resultNote.trim(),
+          observed_cost_usd: Number.isFinite(cost as number) ? cost : null,
+          beat_historical: beatHistorical,
+          persist: true,
+        }),
+      });
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      const body = (await res.json()) as { id?: string; status?: string; persisted?: boolean };
+      setFeedbackOk(
+        body.persisted
+          ? `Registrado en memoria (${body.id?.slice(0, 8) ?? "ok"}…). Opcional — no cambia el motor de esta pasada.`
+          : "Anotado (sin persistir).",
+      );
+    } catch (e) {
+      setFeedbackErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setFeedbackBusy(false);
+    }
+  }, [beatHistorical, caseId, chosen, observedCost, resultNote, whatDone]);
 
   useEffect(() => {
     void run(DEFAULT_MSG, "c1_pad_no_liberado");
@@ -203,35 +264,58 @@ export default function L17Demo() {
         </div>
 
         <div className="px-4 pb-3">
-          <div className="mb-1.5 text-[10.5px] uppercase tracking-wider text-slate-500">
-            Casos concretos (5)
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Problemas validados · tocá uno
+            </div>
+            <div className="text-[11px] text-slate-500">{cases.length || 5} casos · resultado por problema</div>
           </div>
-          <div className="flex flex-wrap gap-1.5" data-testid="l17-cases">
-            {(cases.length ? cases : [{ id: "c1_pad_no_liberado", title: "PAD no liberado · +14 h", message: DEFAULT_MSG } as CaseInfo]).map(
-              (c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  data-testid={`l17-case-${c.id}`}
-                  disabled={busy}
-                  onClick={() => {
-                    setMsg(c.message);
-                    setCaseId(c.id);
-                    void run(c.message, c.id);
-                  }}
-                  className={`rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
-                    caseId === c.id
-                      ? "border-sky-500/60 bg-sky-500/15 text-sky-100"
-                      : "border-slate-700 text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  <div className="font-medium">{c.title}</div>
-                </button>
-              ),
-            )}
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="l17-cases">
+            {(cases.length
+              ? cases
+              : [{ id: "c1_pad_no_liberado", title: "PAD no liberado · +14 h", message: DEFAULT_MSG, blurb: "" } as CaseInfo]
+            ).map((c, idx) => (
+              <button
+                key={c.id}
+                type="button"
+                data-testid={`l17-case-${c.id}`}
+                disabled={busy}
+                onClick={() => {
+                  setMsg(c.message);
+                  setCaseId(c.id);
+                  void run(c.message, c.id);
+                }}
+                className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                  caseId === c.id
+                    ? "border-sky-400/70 bg-sky-500/20 text-sky-50 shadow-[0_0_0_1px_rgba(56,189,248,0.25)]"
+                    : "border-slate-700 bg-slate-950/50 text-slate-200 hover:border-slate-500 hover:bg-slate-800/80"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                      caseId === c.id ? "bg-sky-400 text-slate-950" : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-[12.5px] font-semibold leading-snug">{c.title}</div>
+                    <div className="truncate text-[10.5px] text-slate-400">
+                      {c.pad ? `${c.pad} · ` : ""}
+                      {c.shift_h != null
+                        ? `${c.kind === "program_advance" ? "−" : "+"}${Math.abs(c.shift_h)} h`
+                        : c.kind}
+                    </div>
+                  </div>
+                </div>
+              </button>
+            ))}
           </div>
           {data?.case?.blurb ? (
-            <p className="mt-2 text-[11px] text-slate-500">{data.case.blurb}</p>
+            <p className="mt-2.5 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-[12px] text-slate-300">
+              {data.case.blurb}
+            </p>
           ) : null}
         </div>
 
@@ -441,52 +525,185 @@ export default function L17Demo() {
               title="3 · Evidencia de motor (esta pasada)"
               sub="Misma física SimPy + Adjunto IV; cambia solo la política"
             />
-            <div className="grid gap-2 px-4 pb-3 sm:grid-cols-3">
-              <Metric
-                label="No actuar (freeze)"
-                value={`${usd(data.engine?.passes.noop_no_policy.cost_with_pending_usd ?? 0)} · ${data.engine?.passes.noop_no_policy.stages_done ?? 0} et.`}
-              />
-              <Metric
-                label="A histórico"
-                value={`${usd(data.engine?.passes.historical.cost_with_pending_usd ?? 0)} · ${data.engine?.passes.historical.policy ?? ""}`}
-              />
-              <Metric
-                label="B OR-Tools"
-                value={`${eng?.solver_calls ?? 0}× ${eng?.last_solver_status ?? "—"} · ${eng?.elapsed_s ?? "?"}s`}
-              />
-            </div>
-            <ol className="space-y-1 px-4 pb-4 text-[11px] text-slate-400">
-              {(data.engine?.pipeline ?? []).map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            {(() => {
+              const v = data.verdict || data.engine?.verdict;
+              return (
+                <div className="space-y-3 px-4 pb-4">
+                  {v ? (
+                    <div
+                      data-testid="l17-verdict"
+                      className={`rounded-xl border px-3.5 py-3 ${
+                        v.propose_b
+                          ? "border-emerald-500/40 bg-emerald-500/10"
+                          : "border-amber-500/40 bg-amber-500/10"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Tag tone={v.propose_b ? "emerald" : "amber"}>
+                          {v.propose_b ? "PROPONE B" : "NO PROPONE B · ABSTENCIÓN"}
+                        </Tag>
+                        <span className="text-[11px] text-slate-400">recomendado: {v.recommended}</span>
+                      </div>
+                      <p className="mt-2 text-[14px] font-semibold text-white">{v.headline}</p>
+                      <p className="mt-1 text-[12.5px] leading-relaxed text-slate-200">{v.why}</p>
+                      <ul className="mt-2 space-y-1 text-[12px] text-slate-300">
+                        {v.in_criollo.map((line) => (
+                          <li key={line} className="flex gap-2">
+                            <span className="text-sky-400">·</span>
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <Metric
+                      label="No actuar (freeze)"
+                      value={`${usd(data.engine?.passes.noop_no_policy.cost_with_pending_usd ?? 0)} · ${data.engine?.passes.noop_no_policy.stages_done ?? 0} et.`}
+                    />
+                    <Metric
+                      label="A histórico"
+                      value={`${usd(data.engine?.passes.historical.cost_with_pending_usd ?? 0)} · ${data.engine?.passes.historical.policy ?? ""}`}
+                    />
+                    <Metric
+                      label="B OR-Tools"
+                      value={`${usd(eng?.cost_with_pending_usd ?? 0)} · ${eng?.solver_calls ?? 0}× ${eng?.last_solver_status ?? "—"}`}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Números de{" "}
+                    <span className="font-medium text-slate-400">esta pasada real</span> (SimPy + CP-SAT). No son
+                    inventados ni precomputados de otro caso.
+                  </p>
+                  <ol className="space-y-1 text-[11px] text-slate-400">
+                    {(data.engine?.pipeline ?? []).map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+              );
+            })()}
           </Panel>
 
-          <Panel>
+          <Panel data-testid="l17-laura">
             <PanelHeader title="4 · Decide Laura" sub={data.decision.rule} />
-            <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
-              <button
-                type="button"
-                data-testid="l17-apply"
-                disabled={!chosen}
-                onClick={() => setApplied(chosen)}
-                className="rounded-lg bg-emerald-500 px-3 py-2.5 text-[12px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
-              >
-                Aplicar y avisar
-              </button>
-              <Tag tone="sky">Recomendado: {data.recommended_option_id}</Tag>
-            </div>
-            {applied ? (
-              <div className="space-y-2 border-t border-slate-800 px-4 py-3" data-testid="l17-messages">
-                <p className="text-[12px] font-medium text-slate-200">Avisos listos (no despacha solo):</p>
-                {data.messages_if_apply.map((m) => (
-                  <div key={m.to} className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[12px]">
-                    <div className="font-semibold text-slate-100">Para: {m.to}</div>
-                    <div className="mt-1 text-slate-400">{m.body}</div>
-                  </div>
-                ))}
+            <div className="space-y-3 px-4 pb-4">
+              <p className="text-[12.5px] leading-relaxed text-slate-300">
+                El sistema <span className="font-semibold text-white">propone</span>; Laura{" "}
+                <span className="font-semibold text-white">decide</span>. No despacha solo. Registrar el resultado
+                después es <span className="text-emerald-300">opcional</span>
+                {data.decision.optional_feedback ? ` — ${data.decision.optional_feedback}` : "."}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="l17-apply"
+                  disabled={!chosen}
+                  onClick={() => setApplied(chosen)}
+                  className="rounded-lg bg-emerald-500 px-3 py-2.5 text-[12px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  Aplicar y avisar
+                </button>
+                <Tag tone="sky">Recomendado: {data.recommended_option_id}</Tag>
+                <Tag tone={chosen === "B_sistema" ? "emerald" : "slate"}>Elegido: {chosen ?? "—"}</Tag>
               </div>
-            ) : null}
+
+              {applied ? (
+                <div className="space-y-2 border-t border-slate-800 pt-3" data-testid="l17-messages">
+                  <p className="text-[12px] font-medium text-slate-200">Avisos listos (no despacha solo):</p>
+                  {data.messages_if_apply.map((m) => (
+                    <div key={m.to} className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[12px]">
+                      <div className="font-semibold text-slate-100">Para: {m.to}</div>
+                      <div className="mt-1 text-slate-400">{m.body}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="border-t border-slate-800 pt-3">
+                <button
+                  type="button"
+                  data-testid="l17-feedback-toggle"
+                  onClick={() => setShowFeedback((v) => !v)}
+                  className="rounded-lg border border-slate-600 px-3 py-2 text-[12px] text-slate-200 hover:bg-slate-800"
+                >
+                  {showFeedback ? "Ocultar informe opcional" : "Informar qué hice y qué obtuve (opcional)"}
+                </button>
+                {showFeedback ? (
+                  <div className="mt-3 space-y-2" data-testid="l17-feedback">
+                    <p className="text-[11px] text-slate-400">
+                      Sirve para memoria colectiva. Podés anotar si mejoraste al histórico. No es obligatorio.
+                    </p>
+                    <label className="block text-[12px]">
+                      <span className="mb-1 block text-[10.5px] uppercase tracking-wider text-slate-500">
+                        Qué hice
+                      </span>
+                      <textarea
+                        data-testid="l17-feedback-done"
+                        value={whatDone}
+                        onChange={(e) => setWhatDone(e.target.value)}
+                        rows={2}
+                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] text-slate-100 focus:border-sky-500/60 focus:outline-none"
+                        placeholder="Ej: apliqué B, reordené ETA, no sobrecompré…"
+                      />
+                    </label>
+                    <label className="block text-[12px]">
+                      <span className="mb-1 block text-[10.5px] uppercase tracking-wider text-slate-500">
+                        Resultado que obtuve
+                      </span>
+                      <textarea
+                        data-testid="l17-feedback-result"
+                        value={resultNote}
+                        onChange={(e) => setResultNote(e.target.value)}
+                        rows={2}
+                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] text-slate-100 focus:border-sky-500/60 focus:outline-none"
+                        placeholder="Ej: set no paró; menos wait; costo observado…"
+                      />
+                    </label>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="text-[12px]">
+                        <span className="mb-1 block text-[10.5px] uppercase tracking-wider text-slate-500">
+                          Costo observado USD (opcional)
+                        </span>
+                        <input
+                          data-testid="l17-feedback-cost"
+                          value={observedCost}
+                          onChange={(e) => setObservedCost(e.target.value)}
+                          inputMode="decimal"
+                          className="w-36 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-[13px] text-slate-100"
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-300">
+                        <input
+                          data-testid="l17-feedback-beat"
+                          type="checkbox"
+                          checked={beatHistorical}
+                          onChange={(e) => setBeatHistorical(e.target.checked)}
+                          className="accent-emerald-500"
+                        />
+                        Mejoré al mejor histórico
+                      </label>
+                      <button
+                        type="button"
+                        data-testid="l17-feedback-save"
+                        disabled={feedbackBusy || !whatDone.trim() || !chosen}
+                        onClick={() => void submitLauraOutcome()}
+                        className="rounded-lg bg-sky-500 px-3 py-2 text-[12px] font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                      >
+                        {feedbackBusy ? "Guardando…" : "Guardar en memoria"}
+                      </button>
+                    </div>
+                    {feedbackOk ? (
+                      <p data-testid="l17-feedback-ok" className="text-[12px] text-emerald-300">
+                        {feedbackOk}
+                      </p>
+                    ) : null}
+                    {feedbackErr ? <ErrorNote message={feedbackErr} /> : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </Panel>
 
           <p className="px-1 text-[11px] text-slate-500">

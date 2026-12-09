@@ -1,0 +1,47 @@
+{
+  "dataset_id": "weather_sim_v1",
+  "source": "SIMULATED",
+  "provider_label": "Clima / viento (simulado — no conectado en vivo)",
+  "location": "Loma Campana / Añelo",
+  "forecast": [
+    {
+      "date": "2026-12-08",
+      "label": "hoy",
+      "wind_kmh_max": 38,
+      "condition": "ráfagas moderadas",
+      "ops_note": "Operación normal; cintas OK."
+    },
+    {
+      "date": "2026-12-09",
+      "label": "mañana",
+      "wind_kmh_max": 72,
+      "condition": "viento fuerte + polvo",
+      "ops_note": "Histórico: con >65 km/h se ralentiza descarga de sand boxes y se tiende a pedir arena de más el día previo."
+    },
+    {
+      "date": "2026-12-10",
+      "label": "pasado",
+      "wind_kmh_max": 45,
+      "condition": "mejorando",
+      "ops_note": "Ventana para recuperar ritmo sin reponer stock muerto."
+    }
+  ],
+  "historical_analogs": [
+    {
+      "id": "wx-hist-17",
+      "date": "2025-09-17",
+      "wind_kmh_max": 74,
+      "what_happened": "Se adelantaron 180 t extra 'por viento'. El set no paró; quedaron ~95 t ociosas 6 días.",
+      "sand_overbuy_t": 95,
+      "fracture_stopped": false
+    },
+    {
+      "id": "wx-hist-03",
+      "date": "2025-11-03",
+      "wind_kmh_max": 68,
+      "what_happened": "Aviso D-1 + reorden de ETA; sin sobrecompra. Set continuo.",
+      "sand_overbuy_t": 0,
+      "fracture_stopped": false
+    }
+  ]
+}

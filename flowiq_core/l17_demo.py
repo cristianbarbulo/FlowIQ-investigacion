@@ -462,6 +462,57 @@ def build_demo(message: str | None = None, case_id: str | None = None) -> dict[s
     recommended = "B_sistema" if opt_b["show"] else "A_historico"
     calib = _calib()
 
+    delta_b_vs_a = hist_cost - sys_cost
+    delta_a_vs_noop = noop_cost - hist_cost
+    if opt_b["show"]:
+        why = (
+            f"B mejora a A en ~USD {delta_b_vs_a:,.0f} y también a no actuar. "
+            f"Por eso el sistema PROPONE B (OR-Tools {syst['last_solver_status']}, "
+            f"{syst['solver_calls']} llamadas). Laura igual decide."
+        )
+        propose = True
+    else:
+        why = (
+            f"B corrió CP-SAT ({syst['solver_calls']}× {syst['last_solver_status']}) pero "
+            f"su costo (~USD {sys_cost:,.0f}) no mejora al histórico A (~USD {hist_cost:,.0f}). "
+            "Abstención: no se propone cambio injustificado. Recomendado = A."
+        )
+        propose = False
+
+    verdict = {
+        "propose_b": propose,
+        "recommended": recommended,
+        "headline": (
+            "Se propone B · el motor encontró un plan más barato"
+            if propose
+            else "No se propone B · abstención (histórico sigue mejor o empatado)"
+        ),
+        "why": why,
+        "in_criollo": [
+            f"Misma física: SimPy + arena/etapa Adjunto IV p50 ≈ {arena_p50_t():.0f} t. Solo cambia la política.",
+            f"No actuar cuesta ~USD {noop_cost:,.0f} ({noop['stages_done']} etapas).",
+            f"A (histórico) cuesta ~USD {hist_cost:,.0f} · ahorro vs no actuar ~USD {delta_a_vs_noop:,.0f}.",
+            (
+                f"B (OR-Tools) cuesta ~USD {sys_cost:,.0f} · vs A ahorra ~USD {delta_b_vs_a:,.0f} → se muestra como opción."
+                if propose
+                else f"B (OR-Tools) cuesta ~USD {sys_cost:,.0f} · no gana a A → no se recomienda (motor sí corrió)."
+            ),
+            "Laura puede elegir A, B (si está), u otra acción y más tarde registrar qué pasó (opcional).",
+        ],
+        "numbers": {
+            "noop_usd": round(noop_cost, 2),
+            "historical_usd": round(hist_cost, 2),
+            "system_usd": round(sys_cost, 2),
+            "saving_a_vs_noop_usd": round(delta_a_vs_noop, 2),
+            "saving_b_vs_a_usd": round(delta_b_vs_a, 2),
+            "solver_calls_b": int(syst["solver_calls"]),
+            "solver_status_b": syst["last_solver_status"],
+            "stages_noop": noop["stages_done"],
+            "stages_a": hist["stages_done"],
+            "stages_b": syst["stages_done"],
+        },
+    }
+
     return {
         "case": {
             "id": case.id,
@@ -524,9 +575,14 @@ def build_demo(message: str | None = None, case_id: str | None = None) -> dict[s
         "impact": impact,
         "options": {"historical": opt_a, "system": opt_b},
         "recommended_option_id": recommended,
+        "verdict": verdict,
         "decision": {
             "actor": "Laura",
-            "rule": "FlowIQ propone; una persona decide. No despacha solo.",
+            "rule": "LogiRise/FlowIQ propone; una persona decide. No despacha solo.",
+            "optional_feedback": (
+                "Cuando quiera, Laura puede informar qué hizo y qué resultado obtuvo "
+                "(incluso si mejoró al histórico). No es obligatorio en cada pasada."
+            ),
         },
         "messages_if_apply": [
             {
@@ -558,6 +614,7 @@ def build_demo(message: str | None = None, case_id: str | None = None) -> dict[s
                 "5. Comparar cost_with_pending; B solo si mejora",
             ],
             "adjunto_iv_p50_t": arena_p50_t(),
+            "verdict": verdict,
         },
         "honesty": {
             "real_public": "Adjunto IV (arena/etapa calibrada)",

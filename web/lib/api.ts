@@ -41,6 +41,11 @@ const post = <T>(path: string, body: unknown) => request<T>(path, { method: "POS
 
 export const api = {
   health: () => request<Health>("/api/health"),
+  logiriseFlow: (collaborative = false, record = false) =>
+    post<Record<string, unknown>>("/api/logirise/flow", { collaborative, record }),
+  logiriseEarlyWarning: () => request<Record<string, unknown>>("/api/logirise/early-warning"),
+  logiriseDatasets: () => request<{ datasets: unknown[] }>("/api/logirise/datasets"),
+
   scenarios: () => request<ScenarioList>("/api/scenarios"),
   scenario: (id: string) => request<ScenarioDetail>(`/api/scenarios/${encodeURIComponent(id)}`),
   sources: () => request<Source[]>("/api/sources"),

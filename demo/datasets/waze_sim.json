@@ -1,0 +1,29 @@
+{
+  "dataset_id": "waze_sim_v1",
+  "source": "SIMULATED",
+  "provider_label": "Waze (simulado — no conectado en vivo)",
+  "as_of": "2026-12-08T18:00:00-03:00",
+  "corridor": "Entre Ríos / Río Negro → Loma Campana",
+  "events": [
+    {
+      "id": "wz-01",
+      "ts": "2026-12-08T14:20:00-03:00",
+      "type": "congestion",
+      "severity_min": 42,
+      "severity_delta_vs_baseline_min": 28,
+      "segment": "RN22 tramo Añelo",
+      "severity": "high",
+      "note": "Cola recurrente por obras; afecta ETA de sand boxes."
+    },
+    {
+      "id": "wz-02",
+      "ts": "2026-12-08T21:05:00-03:00",
+      "type": "incident",
+      "severity_min": 65,
+      "severity_delta_vs_baseline_min": 40,
+      "segment": "Acceso pad LC-290",
+      "severity": "medium",
+      "note": "Corte parcial; reordenar ventanas de llegada evita acumular cajas de más."
+    }
+  ]
+}

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FlowIQ · Decisiones operativas claras",
-  description: "FlowIQ L17 · cambio de programa · Vaca Muerta Build",
+  title: "LogiRise · A logistics problem is a growth opportunity",
+  description: "LogiRise · knowledge loop · 5 problemas · SimPy + OR-Tools · Vaca Muerta",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

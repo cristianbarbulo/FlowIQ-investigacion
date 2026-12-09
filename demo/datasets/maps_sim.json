@@ -1,0 +1,28 @@
+{
+  "dataset_id": "google_maps_sim_v1",
+  "source": "SIMULATED",
+  "provider_label": "Google Maps (simulado — no conectado en vivo)",
+  "as_of": "2026-12-08T18:00:00-03:00",
+  "routes": [
+    {
+      "id": "gm-depot-a-pad",
+      "from": "Depósito intermedio A",
+      "to": "Pad LC-290",
+      "distance_km": 118,
+      "eta_h_baseline": 2.4,
+      "eta_h_now": 3.1,
+      "traffic_factor": 1.29,
+      "note": "ETA estirado; si se compra/manda de más 'por si acaso', crece stock muerto."
+    },
+    {
+      "id": "gm-quarry-depot",
+      "from": "Cantera REFERENCE",
+      "to": "Depósito intermedio A",
+      "distance_km": 420,
+      "eta_h_baseline": 9.5,
+      "eta_h_now": 11.2,
+      "traffic_factor": 1.18,
+      "note": "Lead time largo → sobrecompra histórica para no frenar el set."
+    }
+  ]
+}
