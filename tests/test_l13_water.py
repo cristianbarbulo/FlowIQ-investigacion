@@ -46,6 +46,11 @@ def test_demo_and_register():
     assert d["product"]["challenge"] == "L13"
     assert d["kpi"]["meets_pilot_10pct"] is True
     assert d["cost_context"]["canon_usd_per_m3_vigente"] == 4.5
+    brief = d["proposal_brief"]
+    assert brief["improvement"]["yes"] is True
+    assert len(brief["flow_trail"]) == 4
+    assert brief["result"]["reuse_pct"] >= 9.5
+    assert brief["moves_reuse"]
     out = register_decision(
         case_id="c_pasar_10",
         accepted=True,
@@ -53,3 +58,9 @@ def test_demo_and_register():
         operator_note="Acepto plan 10%",
     )
     assert out["persisted"] is True
+
+
+def test_hoy_3_no_improvement_flag():
+    d = build_demo("c_hoy_3")
+    assert d["proposal_brief"]["improvement"]["yes"] is False
+    assert "status quo" in d["proposal_brief"]["improvement"]["label"].lower()

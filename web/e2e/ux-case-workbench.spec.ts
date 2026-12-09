@@ -9,7 +9,8 @@ test.describe("UX L13 presentación", () => {
     await expect(page.getByTestId("l13-case-c_hoy_3")).toBeVisible();
     await expect(page.getByTestId("l13-case-c_pasar_10")).toBeVisible();
     await expect(page.getByTestId("l13-case-c_pasar_15")).toBeVisible();
-    await expect(page.getByTestId("l13-assignments")).toBeVisible({ timeout: 30000 });
-    await expect(page.getByTestId("l13-canon-banner")).toContainText("Canon Neuquén");
+    await expect(page.getByTestId("l13-flow-trail")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("l13-improvement")).toBeVisible();
+    await expect(page.getByTestId("l13-canon-banner")).toContainText("Canon");
   });
 });

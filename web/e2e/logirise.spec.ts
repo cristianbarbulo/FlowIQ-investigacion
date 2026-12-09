@@ -38,10 +38,10 @@ test.describe("KnowRise L13 water reuse", () => {
     await expect(page.getByTestId("knowrise-pitch")).toBeVisible({ timeout: 25000 });
     await expect(page.getByTestId("l13-demo")).toBeVisible({ timeout: 20000 });
     await expect(page.getByTestId("l13-canon-banner")).toBeVisible({ timeout: 30000 });
-    await expect(page.getByTestId("l13-case-c_hoy_3")).toBeVisible();
-    await expect(page.getByTestId("l13-case-c_pasar_10")).toBeVisible();
-    await expect(page.getByTestId("l13-case-c_pasar_15")).toBeVisible();
-    await expect(page.getByTestId("l13-kpi")).toContainText("%", { timeout: 30000 });
+    await expect(page.getByTestId("l13-flow-trail")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("l13-improvement")).toBeVisible();
+    await expect(page.getByTestId("l13-history")).toBeVisible();
+    await expect(page.getByTestId("l13-kpi")).toContainText("%");
     await page.getByTestId("l13-accept").click();
     await expect(page.getByTestId("l13-reg-ok")).toBeVisible({ timeout: 15000 });
   });

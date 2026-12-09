@@ -13,74 +13,62 @@ type Assignment = {
   to_label?: string;
   volume_m3: number;
   distance_km: number;
-  frac_en_dias?: number;
-  blend_pct_on_demand?: number;
-  why: string;
-  costs: {
-    total_spend_usd: number;
-    canon_saved_usd?: number;
-    net_usd?: number;
-    haul_usd?: number;
-    treat_usd?: number;
-    disposal_usd?: number;
+  costs: { total_spend_usd: number; canon_saved_usd?: number };
+};
+
+type ProposalBrief = {
+  flow_trail: Array<{ n: number; title: string; line: string }>;
+  history: {
+    id?: string;
+    summary?: string;
+    blend_pct?: number;
+    distance_km?: number;
+    outcome?: string;
+    source?: string;
   };
-};
-
-type Pad = {
-  id: string;
-  yacimiento: string;
-  flowback_disponible_m3: number;
-  demanda_proxima_m3: number;
-  frac_en_dias: number;
-  agua_inyectada_m3: number;
-  water_class?: string;
-  coords_class?: string;
-};
-
-type CostContext = {
-  headline?: string;
-  canon_usd_per_m3_vigente?: number;
-  canon_usd_per_m3_enero_2027?: number;
-  canon_usd_per_m3_pre_julio?: number;
-  agua_m3_por_pozo_mediana_oficial?: number;
-  canon_usd_por_pozo_mediana_oficial_vigente?: number;
-  canon_usd_por_pozo_mediana_oficial_enero_2027?: number;
-  canon_usd_por_pozo_pre_descuento_aprox?: number;
-  treat_usd_per_m3_range?: number[];
-  reuse_service_usd_per_m3_provincia?: number;
+  improvement: {
+    yes: boolean;
+    label: string;
+    detail: string;
+    meets_pilot_10pct: boolean;
+    vs_hoy_3pct_canon_extra_usd?: number;
+  };
+  how: string[];
+  moves_reuse: Array<{
+    from_pad: string;
+    to: string;
+    volume_m3: number;
+    distance_km: number;
+    frac_en_dias?: number;
+    blend_pct_on_demand?: number;
+    canon_saved_usd?: number;
+  }>;
+  dispose_summary: { n: number; volume_m3: number };
+  result: {
+    reuse_pct: number;
+    target_reuse_pct: number;
+    reused_m3: number;
+    disposed_m3: number;
+    canon_saved_usd: number;
+    canon_usd_per_m3?: number;
+    meets_pilot_10pct: boolean;
+    plan_spend_usd: number;
+  };
 };
 
 type DemoPayload = {
   case?: CaseInfo;
   cases_available?: CaseInfo[];
   persona: { name: string; role: string; context: string };
-  pads: Pad[];
-  disposals: Array<{ id: string; label: string }>;
-  kpi: {
-    available_m3: number;
-    reused_m3: number;
-    disposed_m3: number;
-    reuse_pct: number;
-    target_reuse_pct: number;
-    baseline_industry_reuse_pct?: number;
-    meets_pilot_10pct: boolean;
-    plan_spend_usd: number;
-    baseline_all_dispose_usd: number;
-    canon_saved_usd: number;
-    improvement_vs_all_dispose_usd: number;
-    canon_usd_per_m3_vigente?: number;
-    canon_usd_per_m3_enero_2027?: number;
-    treat_usd_per_m3?: number;
-    vs_hoy_3pct?: {
-      reuse_pct_hoy: number;
-      canon_saved_hoy_usd: number;
-      canon_saved_extra_usd: number;
-      plan_spend_hoy_usd: number;
-    };
-  };
-  cost_context?: CostContext;
+  proposal_brief?: ProposalBrief;
   plan_view?: { assignments: Assignment[] };
   plan?: { assignments: Assignment[] };
+  kpi?: { reuse_pct: number; meets_pilot_10pct: boolean };
+  cost_context?: {
+    canon_usd_per_m3_vigente?: number;
+    canon_usd_per_m3_enero_2027?: number;
+    canon_usd_per_m3_pre_julio?: number;
+  };
   decision_rule: string;
 };
 
@@ -124,8 +112,8 @@ export default function L13Demo() {
 
   const assigns = data?.plan_view?.assignments || data?.plan?.assignments || [];
   const cases = data?.cases_available || [];
+  const brief = data?.proposal_brief;
   const cost = data?.cost_context;
-  const kpi = data?.kpi;
 
   const register = async (accepted: boolean) => {
     setRegBusy(true);
@@ -143,9 +131,7 @@ export default function L13Demo() {
       });
       if (!res.ok) throw new Error(`${res.status}`);
       const body = (await res.json()) as { id?: string; ficha?: { titulo?: string } };
-      setRegOk(
-        `${body.ficha?.titulo || "Registro OK"} · id ${body.id?.slice(0, 8) || "—"}… (trazabilidad demo)`,
-      );
+      setRegOk(`${body.ficha?.titulo || "Registro OK"} · ${body.id?.slice(0, 8) || "—"}…`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -155,105 +141,46 @@ export default function L13Demo() {
 
   return (
     <div className="space-y-4" data-testid="l13-demo">
-      {cost ? (
-        <div
-          data-testid="l13-canon-banner"
-          className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-950/50 via-slate-950 to-slate-950 px-4 py-4 sm:px-5"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-950">
-              Canon Neuquén
-            </span>
-            <span className="rounded-md border border-amber-400/40 px-1.5 py-0.5 text-[10px] uppercase text-amber-100">
-              REFERENCE · Disp. 260/26 · Dec. 792/26
-            </span>
-          </div>
-          <p className="mt-2 text-[14px] font-semibold text-white">{cost.headline}</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2">
-              <div className="text-[10px] uppercase text-slate-500">Pre-julio</div>
-              <div className="tnum text-[18px] font-semibold text-slate-200">
-                USD {cost.canon_usd_per_m3_pre_julio?.toFixed(2) ?? "2.97"}/m³
-              </div>
-            </div>
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2">
-              <div className="text-[10px] uppercase text-amber-200/80">Vigente (jul-2026)</div>
-              <div className="tnum text-[18px] font-semibold text-amber-50">
-                USD {cost.canon_usd_per_m3_vigente?.toFixed(2) ?? "4.50"}/m³
-              </div>
-            </div>
-            <div className="rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2">
-              <div className="text-[10px] uppercase text-red-200/80">Enero 2027</div>
-              <div className="tnum text-[18px] font-semibold text-red-50">
-                USD {cost.canon_usd_per_m3_enero_2027?.toFixed(2) ?? "5.41"}/m³
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2">
-              <div className="text-[10px] uppercase text-slate-500">~USD / pozo (78.000 m³)</div>
-              <div className="tnum text-[15px] font-semibold text-white">
-                {usd(cost.canon_usd_por_pozo_mediana_oficial_vigente || 351000)} →{" "}
-                {usd(cost.canon_usd_por_pozo_mediana_oficial_enero_2027 || 422000)}
-              </div>
-              <div className="text-[10px] text-slate-500">
-                con descuentos pitch ~{usd(cost.canon_usd_por_pozo_pre_descuento_aprox || 230000)}
-              </div>
-            </div>
-          </div>
-          <p className="mt-2 text-[11px] text-slate-400">
-            Tratar: USD {cost.treat_usd_per_m3_range?.[0] ?? 4.7}–{cost.treat_usd_per_m3_range?.[1] ?? 9.4}/m³
-            (REFERENCE) · servicio reúso provincia ~USD {cost.reuse_service_usd_per_m3_provincia ?? 3.5}/m³
-          </p>
-        </div>
-      ) : null}
+      {/* Canon compacto */}
+      <div
+        data-testid="l13-canon-banner"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-[12px] text-amber-50"
+      >
+        <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-950">
+          Canon NQN
+        </span>
+        <span className="tnum text-slate-300">pre {cost?.canon_usd_per_m3_pre_julio?.toFixed(2) ?? "2.97"}</span>
+        <span className="tnum font-semibold text-amber-100">
+          vigente {cost?.canon_usd_per_m3_vigente?.toFixed(2) ?? "4.50"}/m³
+        </span>
+        <span className="tnum text-red-200">ene-27 {cost?.canon_usd_per_m3_enero_2027?.toFixed(2) ?? "5.41"}/m³</span>
+        <span className="text-slate-500">Disp. 260/26</span>
+      </div>
 
       <Panel>
         <PanelHeader
-          title={`${data?.persona.name ?? "Mariano"} · ${data?.persona.role ?? "Ingeniero de agua"}`}
-          sub={data?.persona.context}
+          title={`${data?.persona.name ?? "Mariano"} · agua`}
+          sub="Elegí meta → propuesta corta → aceptar/registrar"
         />
         <div className="space-y-3 px-4 pb-4">
-          <div className="flex flex-wrap gap-2 text-[10px] font-medium uppercase tracking-wide">
-            <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-200">
-              L13 · reúso flowback
-            </span>
-            <span className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-200">
-              Adjunto IV · REAL_PUBLIC
-            </span>
-            <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-amber-200">
-              Coords / lotes · SIMULATED+ASSUMPTION
-            </span>
+          <div className="grid gap-2 sm:grid-cols-3" data-testid="l13-cases">
+            {cases.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                data-testid={`l13-case-${c.id}`}
+                disabled={busy}
+                onClick={() => void run(c.id)}
+                className={`rounded-xl border px-3 py-2.5 text-left text-[12px] transition ${
+                  caseId === c.id
+                    ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-50"
+                    : "border-slate-700 bg-slate-950/50 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                <span className="font-semibold">{c.title}</span>
+              </button>
+            ))}
           </div>
-
-          <div>
-            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Problemas · cuánto reusar
-            </div>
-            <div className="grid gap-2 sm:grid-cols-3" data-testid="l13-cases">
-              {cases.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  data-testid={`l13-case-${c.id}`}
-                  disabled={busy}
-                  onClick={() => void run(c.id)}
-                  className={`rounded-xl border px-3 py-2.5 text-left text-[12px] transition ${
-                    caseId === c.id
-                      ? "border-emerald-400/70 bg-emerald-500/15 text-emerald-50"
-                      : "border-slate-700 bg-slate-950/50 text-slate-200 hover:bg-slate-800"
-                  }`}
-                >
-                  <span className="block font-semibold">{c.title}</span>
-                  <span className="mt-0.5 block text-[11px] text-slate-400">
-                    meta {c.target_reuse_pct ?? "—"}%
-                  </span>
-                </button>
-              ))}
-            </div>
-            {data?.case?.blurb ? (
-              <p className="mt-2 text-[12px] text-slate-400">{data.case.blurb}</p>
-            ) : null}
-          </div>
-
           <button
             type="button"
             data-testid="l13-propose"
@@ -261,151 +188,168 @@ export default function L13Demo() {
             onClick={() => void run(caseId)}
             className="rounded-lg bg-emerald-500 px-3 py-2 text-[12px] font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
           >
-            {busy ? "Calculando destinos…" : "Proponer destinos de cada lote"}
+            {busy ? "Calculando…" : "Proponer"}
           </button>
           {err ? <ErrorNote message={err} /> : null}
         </div>
       </Panel>
 
-      {!data || busy ? (
-        <Panel className="items-center justify-center py-10">
+      {!data || busy || !brief ? (
+        <Panel className="items-center justify-center py-8">
           <span className="flex items-center gap-2 text-[12px] text-slate-400">
-            <Spinner /> Pads + distancias + canon Neuquén…
+            <Spinner /> Armando propuesta…
           </span>
         </Panel>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-4" data-testid="l13-kpi">
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5">
-              <div className="text-[10px] uppercase tracking-wider text-emerald-300/80">Reúso del lote</div>
-              <div className="tnum text-[22px] font-semibold text-white">{kpi?.reuse_pct}%</div>
-              <div className="text-[11px] text-slate-400">
-                meta {kpi?.target_reuse_pct}% · industria hoy ~{kpi?.baseline_industry_reuse_pct ?? 3}%
+          {/* Flujo que llegó a la propuesta */}
+          <Panel data-testid="l13-flow-trail">
+            <PanelHeader title="Flujo hasta la propuesta" sub="1 → 2 → 3 → 4" />
+            <ol className="grid gap-px bg-slate-800 sm:grid-cols-4">
+              {brief.flow_trail.map((s) => (
+                <li key={s.n} className="bg-slate-900 px-3 py-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">
+                    {s.n}. {s.title}
+                  </div>
+                  <p className="mt-1 text-[11.5px] leading-snug text-slate-300">{s.line}</p>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+
+          {/* Histórico + Mejora */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Panel data-testid="l13-history">
+              <PanelHeader title="Histórico similar" sub={brief.history.source || "REFERENCE"} />
+              <div className="space-y-2 px-4 pb-4 text-[12.5px]">
+                <p className="text-slate-200">
+                  Blend ~{brief.history.blend_pct ?? "—"}% · {brief.history.distance_km ?? "—"} km ·{" "}
+                  <span className="font-medium text-emerald-200">{brief.history.outcome || "—"}</span>
+                </p>
+                <p className="text-[12px] leading-snug text-slate-400">{brief.history.summary}</p>
               </div>
-            </div>
-            <div className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5">
-              <div className="text-[10px] uppercase tracking-wider text-slate-500">Canon evitado</div>
-              <div className="tnum text-[18px] font-semibold text-white">{usd(kpi?.canon_saved_usd || 0)}</div>
-              <div className="text-[11px] text-slate-400">
-                a USD {kpi?.canon_usd_per_m3_vigente?.toFixed(2) ?? "4.50"}/m³ vigente
+            </Panel>
+
+            <div
+              data-testid="l13-improvement"
+              className={`rounded-xl border px-4 py-3 ${
+                brief.improvement.yes
+                  ? "border-emerald-500/40 bg-emerald-500/10"
+                  : "border-slate-600 bg-slate-900/80"
+              }`}
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">¿Hay mejora?</div>
+              <div
+                className={`mt-1 text-[17px] font-semibold ${
+                  brief.improvement.yes ? "text-emerald-100" : "text-slate-200"
+                }`}
+              >
+                {brief.improvement.label}
               </div>
-            </div>
-            <div className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5">
-              <div className="text-[10px] uppercase tracking-wider text-slate-500">Piloto ≥10%</div>
-              <div className="text-[18px] font-semibold text-white">
-                {kpi?.meets_pilot_10pct ? "CUMPLE" : "NO"}
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5">
-              <div className="text-[10px] uppercase tracking-wider text-slate-500">Vs hoy 3%</div>
-              <div className="tnum text-[15px] font-semibold text-white">
-                {kpi?.vs_hoy_3pct
-                  ? `+${usd(kpi.vs_hoy_3pct.canon_saved_extra_usd)} canon`
-                  : "baseline industria"}
+              <p className="mt-1 text-[12px] leading-snug text-slate-300">{brief.improvement.detail}</p>
+              <div className="mt-2 text-[11px] text-slate-500">
+                Piloto ≥10%:{" "}
+                <span className="font-semibold text-slate-200">
+                  {brief.improvement.meets_pilot_10pct ? "sí" : "no"}
+                </span>
               </div>
             </div>
           </div>
 
-          <Panel data-testid="l13-pads">
-            <PanelHeader
-              title="Pads · flowback disponible y fractura próxima"
-              sub="Agua pozo REAL_PUBLIC (Adjunto IV) · lote/coords demo"
-            />
+          {/* Cómo + resultado */}
+          <Panel data-testid="l13-assignments">
+            <PanelHeader title="Cómo hacerlo" sub="Solo movimientos de reúso · sumidero resumido" />
             <div className="divide-y divide-slate-800">
-              {data.pads.map((p) => (
+              {brief.moves_reuse.map((m) => (
                 <div
-                  key={p.id}
+                  key={`${m.from_pad}-${m.to}`}
                   className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 text-[12.5px]"
                 >
                   <div>
-                    <span className="font-semibold text-white">{p.id}</span>
-                    <span className="ml-2 text-slate-400">{p.yacimiento}</span>
+                    <span className="font-semibold text-white">
+                      {m.from_pad} → {m.to}
+                    </span>
+                    <span className="ml-2 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-200">
+                      reúso
+                    </span>
                   </div>
-                  <div className="tnum text-slate-300">
-                    lote {p.flowback_disponible_m3.toLocaleString("es-AR")} m³ · demanda{" "}
-                    {p.demanda_proxima_m3.toLocaleString("es-AR")} m³ · frac en {p.frac_en_dias} d
+                  <div className="tnum text-slate-400">
+                    {m.volume_m3.toLocaleString("es-AR")} m³ · {m.distance_km} km · frac {m.frac_en_dias} d
+                    {m.canon_saved_usd != null ? ` · canon ${usd(m.canon_saved_usd)}` : ""}
                   </div>
                 </div>
               ))}
+              <div className="px-4 py-2.5 text-[12px] text-slate-400">
+                Sumidero: {brief.dispose_summary.n} remanentes ·{" "}
+                {brief.dispose_summary.volume_m3.toLocaleString("es-AR")} m³ (sin sink útil / fuera de cupo)
+              </div>
             </div>
           </Panel>
 
-          <Panel data-testid="l13-assignments">
-            <PanelHeader
-              title="Propuesta · destino de cada lote"
-              sub="Reúso cercano vs sumidero · tratar 4,7–9,4 USD/m³ REFERENCE · flete ASSUMPTION"
-            />
-            <div className="divide-y divide-slate-800">
-              {assigns.map((a, i) => (
-                <div key={`${a.from_pad}-${a.to}-${i}`} className="px-4 py-3 text-[12.5px]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-white">
-                      {a.from_pad} → {a.to_type === "disposal" ? a.to_label || a.to : a.to}
-                    </span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
-                        a.to_type === "reuse_pad"
-                          ? "bg-emerald-500/20 text-emerald-200"
-                          : "bg-amber-500/20 text-amber-200"
-                      }`}
-                    >
-                      {a.to_type === "reuse_pad" ? "reúso" : "sumidero"}
-                    </span>
-                    <span className="tnum text-slate-400">
-                      {a.volume_m3.toLocaleString("es-AR")} m³ · {a.distance_km} km
-                    </span>
-                  </div>
-                  <p className="mt-1 text-slate-400">{a.why}</p>
-                  <p className="mt-1 tnum text-[11px] text-slate-500">
-                    gasto {usd(a.costs.total_spend_usd)}
-                    {a.costs.canon_saved_usd ? ` · canon evitado ${usd(a.costs.canon_saved_usd)}` : ""}
-                  </p>
-                </div>
-              ))}
+          <div
+            className="grid gap-3 rounded-xl border border-slate-700 bg-slate-900/90 p-4 sm:grid-cols-4"
+            data-testid="l13-kpi"
+          >
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">Resultado reúso</div>
+              <div className="tnum text-[22px] font-semibold text-white">{brief.result.reuse_pct}%</div>
+              <div className="text-[11px] text-slate-400">meta {brief.result.target_reuse_pct}%</div>
             </div>
-            <div className="border-t border-slate-800 px-4 py-3 text-[12px] text-slate-300">
-              Plan {usd(kpi?.plan_spend_usd || 0)} · tirar todo a sumidero {usd(kpi?.baseline_all_dispose_usd || 0)} ·
-              canon evitado {usd(kpi?.canon_saved_usd || 0)}
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">Canon evitado</div>
+              <div className="tnum text-[18px] font-semibold text-white">{usd(brief.result.canon_saved_usd)}</div>
+              <div className="text-[11px] text-slate-400">
+                @ USD {brief.result.canon_usd_per_m3?.toFixed(2) ?? "4.50"}/m³
+              </div>
             </div>
-          </Panel>
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">Volumen</div>
+              <div className="tnum text-[15px] font-semibold text-white">
+                {brief.result.reused_m3.toLocaleString("es-AR")} m³ reuso
+              </div>
+              <div className="tnum text-[11px] text-slate-400">
+                {brief.result.disposed_m3.toLocaleString("es-AR")} m³ sumidero
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">Piloto</div>
+              <div className="text-[18px] font-semibold text-white">
+                {brief.result.meets_pilot_10pct ? "CUMPLE" : "NO"}
+              </div>
+            </div>
+          </div>
 
           <Panel data-testid="l13-register">
-            <PanelHeader
-              title="Registro / trazabilidad"
-              sub="Aceptar o corregir — ficha Disp. 260/26 · misma memoria del equipo"
-            />
-            <div className="space-y-3 px-4 pb-4">
-              <p className="text-[12.5px] text-slate-300">{data.decision_rule}</p>
+            <PanelHeader title="Registrar decisión" sub="Trazabilidad Disp. 260/26" />
+            <div className="flex flex-wrap items-end gap-2 px-4 pb-4">
               <textarea
                 data-testid="l13-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                rows={2}
-                placeholder="Nota del operador (opcional)…"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] text-slate-100"
+                rows={1}
+                placeholder="Nota (opcional)"
+                className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[13px] text-slate-100"
               />
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  data-testid="l13-accept"
-                  disabled={regBusy}
-                  onClick={() => void register(true)}
-                  className="rounded-lg bg-emerald-500 px-3 py-2 text-[12px] font-semibold text-slate-950 disabled:opacity-50"
-                >
-                  Aceptar y registrar
-                </button>
-                <button
-                  type="button"
-                  data-testid="l13-correct"
-                  disabled={regBusy}
-                  onClick={() => void register(false)}
-                  className="rounded-lg border border-slate-600 px-3 py-2 text-[12px] text-slate-200 disabled:opacity-50"
-                >
-                  Anotar corrección / registrar igual
-                </button>
-              </div>
+              <button
+                type="button"
+                data-testid="l13-accept"
+                disabled={regBusy}
+                onClick={() => void register(true)}
+                className="rounded-lg bg-emerald-500 px-3 py-2 text-[12px] font-semibold text-slate-950 disabled:opacity-50"
+              >
+                Aceptar
+              </button>
+              <button
+                type="button"
+                data-testid="l13-correct"
+                disabled={regBusy}
+                onClick={() => void register(false)}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-[12px] text-slate-200 disabled:opacity-50"
+              >
+                Corregir
+              </button>
               {regOk ? (
-                <p data-testid="l13-reg-ok" className="text-[12px] text-emerald-300">
+                <p data-testid="l13-reg-ok" className="w-full text-[12px] text-emerald-300">
                   {regOk}
                 </p>
               ) : null}

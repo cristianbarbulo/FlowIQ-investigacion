@@ -393,6 +393,134 @@ def list_cases() -> list[dict[str, Any]]:
     ]
 
 
+def _proposal_brief(
+    *,
+    case: dict[str, Any],
+    plan: dict[str, Any],
+    analogs: list[dict[str, Any]],
+    cost: dict[str, Any],
+) -> dict[str, Any]:
+    """Tarjeta corta para la UI: flujo → histórico → mejora → cómo → resultado."""
+    kpi = plan["kpi"]
+    assigns = plan["assignments"]
+    reuse = [a for a in assigns if a.get("to_type") == "reuse_pad"]
+    dispose = [a for a in assigns if a.get("to_type") == "disposal"]
+    best_hist = analogs[0] if analogs else {}
+    vs = kpi.get("vs_hoy_3pct") or {}
+    target = float(kpi.get("target_reuse_pct") or case.get("target_reuse_pct") or 10)
+    baseline = float(kpi.get("baseline_industry_reuse_pct") or 3)
+    improves_vs_hoy = bool(vs) and float(vs.get("canon_saved_extra_usd") or 0) > 0
+    improves_pilot = bool(kpi.get("meets_pilot_10pct")) and target >= 10
+    # "Hoy 3%" no es mejora; es el status quo
+    if target <= baseline + 0.5:
+        improves = False
+        improve_label = "Sin mejora · es el status quo (~3%)"
+        improve_detail = (
+            f"Con ~{kpi['reuse_pct']}% reúso se evita poco canon "
+            f"({kpi['canon_saved_usd']} USD) y no alcanza el piloto ≥10%."
+        )
+    else:
+        improves = improves_vs_hoy or improves_pilot
+        improve_label = "Sí hay mejora" if improves else "Mejora débil / revisar"
+        bits = []
+        if improves_pilot:
+            bits.append("cumple piloto ≥10%")
+        if vs:
+            bits.append(
+                f"+{vs.get('canon_saved_extra_usd', 0):.0f} USD canon vs hoy 3%"
+            )
+        bits.append(f"reúso {baseline:.0f}% → {kpi['reuse_pct']}%")
+        improve_detail = " · ".join(bits)
+
+    how_lines = [
+        f"Reusar {len(reuse)} lote(s) en pads a ≤45 km con fractura ≤14 d "
+        f"(mezcla ≤30% ASSUMPTION)."
+    ]
+    for a in reuse[:3]:
+        how_lines.append(
+            f"{a['from_pad']} → {a['to']}: {a['volume_m3']} m³ · {a['distance_km']} km · "
+            f"frac en {a.get('frac_en_dias')} d"
+        )
+    if len(reuse) > 3:
+        how_lines.append(f"… y {len(reuse) - 3} reúso(s) más")
+    how_lines.append(
+        f"El resto ({len(dispose)} remanentes, {kpi['disposed_m3']} m³) → sumidero "
+        "(flete se come el ahorro o sin cupo de mezcla)."
+    )
+
+    return {
+        "flow_trail": [
+            {
+                "n": 1,
+                "title": "Problema",
+                "line": f"Pasar de ~{baseline:.0f}% a {target:.0f}% reúso · canon Neuquén vigente",
+            },
+            {
+                "n": 2,
+                "title": "Datos",
+                "line": "Adjunto IV agua_m3 REAL + pads/sumideros demo + tarifas REFERENCE",
+            },
+            {
+                "n": 3,
+                "title": "Histórico",
+                "line": (
+                    f"{best_hist.get('region') or best_hist.get('when') or 'REFERENCE'}: "
+                    f"blend ~{best_hist.get('blend_pct', '—')}% · "
+                    f"{best_hist.get('distance_km', '—')} km · {best_hist.get('outcome', '—')}"
+                ),
+            },
+            {
+                "n": 4,
+                "title": "Propuesta",
+                "line": f"{len(reuse)} reúso + {len(dispose)} sumidero · meta {target:.0f}%",
+            },
+        ],
+        "history": {
+            "id": best_hist.get("id"),
+            "summary": best_hist.get("note") or best_hist.get("summary"),
+            "blend_pct": best_hist.get("blend_pct"),
+            "distance_km": best_hist.get("distance_km"),
+            "outcome": best_hist.get("outcome"),
+            "source": best_hist.get("source"),
+        },
+        "improvement": {
+            "yes": improves,
+            "label": improve_label,
+            "detail": improve_detail,
+            "meets_pilot_10pct": bool(kpi.get("meets_pilot_10pct")),
+            "vs_hoy_3pct_canon_extra_usd": (vs or {}).get("canon_saved_extra_usd"),
+        },
+        "how": how_lines,
+        "moves_reuse": [
+            {
+                "from_pad": a["from_pad"],
+                "to": a["to"],
+                "volume_m3": a["volume_m3"],
+                "distance_km": a["distance_km"],
+                "frac_en_dias": a.get("frac_en_dias"),
+                "blend_pct_on_demand": a.get("blend_pct_on_demand"),
+                "canon_saved_usd": (a.get("costs") or {}).get("canon_saved_usd"),
+            }
+            for a in reuse
+        ],
+        "dispose_summary": {
+            "n": len(dispose),
+            "volume_m3": kpi["disposed_m3"],
+        },
+        "result": {
+            "reuse_pct": kpi["reuse_pct"],
+            "target_reuse_pct": target,
+            "reused_m3": kpi["reused_m3"],
+            "disposed_m3": kpi["disposed_m3"],
+            "canon_saved_usd": kpi["canon_saved_usd"],
+            "canon_usd_per_m3": cost.get("canon_usd_per_m3_vigente")
+            or kpi.get("canon_usd_per_m3_vigente"),
+            "meets_pilot_10pct": bool(kpi.get("meets_pilot_10pct")),
+            "plan_spend_usd": kpi["plan_spend_usd"],
+        },
+    }
+
+
 def build_demo(case_id: str | None = None) -> dict[str, Any]:
     cases = list_cases()
     case = next((c for c in cases if c["id"] == case_id), cases[0])
@@ -400,12 +528,22 @@ def build_demo(case_id: str | None = None) -> dict[str, Any]:
     flow = build_l13_flow(collaborative=False, target_reuse_pct=target)
     plan = flow["plan"]
     assigns = list(plan["assignments"])
+    analogs = (flow.get("steps") or [{}])[2].get("payload", {}).get("items") or []
+    # prefer shareable REFERENCE first
+    analogs = [a for a in analogs if a.get("shareable", True)] or analogs
+    brief = _proposal_brief(
+        case=case,
+        plan={**plan, "assignments": assigns},
+        analogs=analogs,
+        cost=flow.get("cost_context") or {},
+    )
 
     return {
         **flow,
         "case": case,
         "cases_available": cases,
         "plan_view": {**plan, "assignments": assigns},
+        "proposal_brief": brief,
         "persona": {
             "name": "Mariano",
             "role": "Ingeniero de agua / coordinación de fluidos",
